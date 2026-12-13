@@ -6,9 +6,10 @@ import { Calendar, MapPin, ArrowRight, ShieldCheck, Star } from 'lucide-react';
 interface TripRowItemProps {
   trip: any;
   index: number;
+  detailBasePath?: string;
 }
 
-export function TripRowItem({ trip, index }: TripRowItemProps) {
+export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowItemProps) {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
     const date = new Date(dateStr);
@@ -35,7 +36,7 @@ export function TripRowItem({ trip, index }: TripRowItemProps) {
   const citiesCount = trip.citiesCount || (routeStops.length > 1 ? routeStops.length : 4);
   const transitMode = trip.mode === 'train' ? 'Train & Coach' : 'Force Urbania';
   const registrationDeposit = trip.registrationAmount || 999;
-  const tripTargetUrl = `/trip/${trip.slug || trip.id}`;
+  const tripTargetUrl = `${detailBasePath}/${trip.slug || trip.id}`;
 
   return (
     <div className="w-full max-w-5xl mx-auto rounded-2xl overflow-hidden border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)] hover:border-orange-500/40 transition-all duration-300 shadow-sm hover:shadow-xl group">

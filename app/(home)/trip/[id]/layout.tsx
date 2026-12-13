@@ -1,25 +1,12 @@
 import { Metadata } from 'next';
-import { db } from '@/config/firebase';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE_NAME, SITE_URL, canonicalUrl } from '@/lib/seo';
+import { findTripDocByIdOrSlug } from '@/lib/trips-data';
 
 type Props = {
   params: Promise<{ id: string }>;
   children: React.ReactNode;
 };
-
-async function findTripDoc(idOrSlug: string) {
-  let tripDoc = await db.collection('trips').doc(idOrSlug).get();
-  if (!tripDoc.exists) {
-    const slugSnap = await db.collection('trips').where('slug', '==', idOrSlug).limit(1).get();
-    if (!slugSnap.empty) tripDoc = slugSnap.docs[0];
-  }
-  if (!tripDoc.exists) {
-    const aliasSnap = await db.collection('trips').where('aliases', 'array-contains', idOrSlug).limit(1).get();
-    if (!aliasSnap.empty) tripDoc = aliasSnap.docs[0];
-  }
-  return tripDoc;
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -31,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   let destination = 'India';
 
   try {
-    const tripDoc = await findTripDoc(id);
+    const tripDoc = await findTripDocByIdOrSlug(id);
     if (tripDoc.exists) {
       const data = tripDoc.data();
       title = data?.title || title;
@@ -99,7 +86,7 @@ export default async function TripLayout({
   let tripJsonLd = null;
   let breadcrumbJsonLd = null;
   try {
-    const tripDoc = await findTripDoc(id);
+    const tripDoc = await findTripDocByIdOrSlug(id);
     if (tripDoc.exists) {
       const data = tripDoc.data();
       const canonicalPath = `/trip/${data?.slug || tripDoc.id}`;

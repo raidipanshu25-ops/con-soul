@@ -35,7 +35,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LoginModal } from "@/components/auth/LoginModal";
 
 const NAV_LINKS = [
-  { label: "Trips", href: "/trips" },
+  { label: "Upcoming Trips", href: "/upcoming-trips" },
   { label: "Past Trips", href: "/past-trips" },
   { label: "Captains", href: "/captains" },
 ] as const;

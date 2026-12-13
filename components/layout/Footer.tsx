@@ -5,15 +5,18 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   const destinations = [
+    { name: "Upcoming Trips", href: "/upcoming-trips" },
     { name: "Goa", href: "/past-trips" },
-    { name: "Himalayas", href: "/past-trips" },
+    { name: "Himalayas", href: "/upcoming-trips" },
     { name: "Rajasthan", href: "/past-trips" },
     { name: "Kerala", href: "/past-trips" },
   ];
 
   const company = [
     { name: "About Us", href: "/about" },
+    { name: "Upcoming Trips", href: "/upcoming-trips" },
     { name: "Past Trips", href: "/past-trips" },
+    { name: "All Trips", href: "/trips" },
     { name: "Contact", href: "/contact" },
   ];
 

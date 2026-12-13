@@ -2,7 +2,7 @@
 
 import { EditTrip } from "@/types/Trip";
 import { TripRowItem } from "@/components/trips/TripRowItem";
-import { Sparkles, Compass } from "lucide-react";
+import { Sparkles, Compass, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 interface UpcomingTripsProps {
@@ -48,11 +48,22 @@ export function UpcomingTrips({ trips }: UpcomingTripsProps) {
 
         {/* Real Trips List formatted in Blueprint Layout Style */}
         {displayTrips.length > 0 ? (
-          <div className="flex flex-col gap-6 md:gap-8">
-            {displayTrips.map((trip, index) => (
-              <TripRowItem key={trip.id || index} trip={trip} index={index} />
-            ))}
-          </div>
+          <>
+            <div className="flex flex-col gap-6 md:gap-8">
+              {displayTrips.map((trip, index) => (
+                <TripRowItem key={trip.id || index} trip={trip} index={index} />
+              ))}
+            </div>
+            <div className="mt-10 text-center">
+              <Link
+                href="/upcoming-trips"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[var(--color-border-hover)] hover:border-orange-500/50 bg-[var(--color-canvas-raised)] text-sm font-bold text-[var(--color-ink)] hover:text-orange-500 transition-all shadow-sm"
+              >
+                Explore All Upcoming Trips
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </>
         ) : (
           <div className="max-w-md mx-auto text-center py-14 px-6 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)] shadow-sm">
             <Compass className="w-12 h-12 text-orange-500 mx-auto mb-4 opacity-80" />
