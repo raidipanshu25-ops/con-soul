@@ -35,7 +35,7 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
         bookingId,
     } = params;
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://con-soul.vercel.app";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://consoulindia.social";
     const logoUrl = `${appUrl}/images/logo.png`;
 
     const isFullyConfirmed = status === "confirmed";
@@ -240,7 +240,7 @@ export async function sendTrainTicketEmail(params: TrainTicketEmailParams) {
         seatNumber,
     } = params;
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://con-soul.vercel.app";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://consoulindia.social";
     const logoUrl = `${appUrl}/images/logo.png`;
 
     const subject = `🎫 Train Ticket Allotted – ${tripName} | CONSOUL INDIA Travel`;

@@ -5,16 +5,21 @@ import BottomTabBar from '@/components/layout/BottomTabBar';
 import { Users, Shield, Sparkles, Heart, MapPin, Mountain, Star, Compass, Calendar, Phone, Instagram, Mail } from 'lucide-react';
 import Link from 'next/link';
 
+import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/lib/seo';
+
 export const metadata: Metadata = {
-  title: "About CONSOUL INDIA — India's Youth Group Travel Platform",
-  description: "CONSOUL INDIA organises curated youth group trips across India — from Himalayas to Goa, Rajasthan to Kerala. Learn about our mission and join 300+ happy travelers.",
+  title: "About CONSOUL INDIA — Group Travel, Youth Travel & Institute Trips",
+  description: "CONSOUL INDIA (consoulindia.social) organises curated group travel, youth travel & institute expeditions across India — Himalayas, Goa, Uttarakhand & Kerala. Join 300+ happy travelers.",
+  keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "About CONSOUL INDIA — India's Youth Group Travel Platform",
-    description: "Learn about our mission to make group travel affordable and unforgettable for young Indians.",
-    url: 'https://con-soul.in/about',
+    title: "About CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel",
+    description: "Learn about our mission to make group travel affordable and unforgettable for young Indians and college students.",
+    url: canonicalUrl('/about'),
+    siteName: SITE_NAME,
+    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'About CONSOUL INDIA' }],
   },
   alternates: {
-    canonical: 'https://con-soul.in/about',
+    canonical: canonicalUrl('/about'),
   },
 };
 

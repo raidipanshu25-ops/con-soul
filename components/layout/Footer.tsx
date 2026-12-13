@@ -166,7 +166,7 @@ export default function Footer() {
       <div className="border-t border-border px-5 md:px-9 py-5">
         <div className="mx-auto max-w-[1440px] flex flex-col gap-4 md:flex-row md:items-center md:justify-between text-[12px] uppercase tracking-[0.08em] font-medium text-muted-foreground">
           <span>© {currentYear} CONSOUL INDIA</span>
-          <span>con-soul.in</span>
+          <span>consoulindia.social</span>
           <div className="flex items-center gap-3">
             <span>Payments:</span>
             {["UPI", "Visa", "Mastercard", "Razorpay"].map((method) => (

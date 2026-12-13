@@ -7,18 +7,28 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import BottomTabBar from '@/components/layout/BottomTabBar';
 import { db } from '@/config/firebase';
 
+import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/lib/seo';
+
 export const metadata: Metadata = {
-    title: 'Past Trips & Reviews — CONSOUL INDIA Travel',
-    description: 'Explore completed group trips by CONSOUL INDIA and read reviews from 300+ happy travelers across Himalayas, Goa, Rajasthan and Kerala.',
-    keywords: 'consoul past trips, consoul reviews, group trip reviews india, youth travel reviews, consoul trip gallery',
+    title: 'Past Trips & Traveler Reviews',
+    description: 'Explore completed group travel, youth travel & institute trips by CONSOUL INDIA (consoulindia.social). Read verified reviews from 300+ travelers across Himalayas, Goa, Uttarakhand & Vizag.',
+    keywords: [
+        ...CORE_SEO_KEYWORDS,
+        'consoul reviews',
+        'consoul past trips',
+        'group trip reviews India',
+        'youth travel reviews India',
+    ],
     openGraph: {
-        title: 'Past Trips & Reviews — CONSOUL INDIA',
-        description: 'See completed group trips and read honest reviews from 300+ happy travelers.',
-        url: 'https://con-soul.in/past-trips',
+        title: 'Past Trips & Reviews | CONSOUL INDIA',
+        description: 'See completed youth & institute group trips and read verified reviews from 300+ travelers.',
+        url: canonicalUrl('/past-trips'),
+        siteName: SITE_NAME,
         type: 'website',
+        images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA Past Trips & Reviews' }],
     },
     alternates: {
-        canonical: 'https://con-soul.in/past-trips',
+        canonical: canonicalUrl('/past-trips'),
     },
 };
 

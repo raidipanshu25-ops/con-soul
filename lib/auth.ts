@@ -111,6 +111,8 @@ export const authOptions: NextAuthOptions = {
                 const parsedUrl = new URL(url);
                 // Allow redirects to our production domain, Vercel deployments, or localhost
                 if (
+                    parsedUrl.hostname === "consoulindia.social" ||
+                    parsedUrl.hostname.endsWith(".consoulindia.social") ||
                     parsedUrl.hostname === "con-soul.in" ||
                     parsedUrl.hostname.endsWith(".con-soul.in") ||
                     parsedUrl.hostname.endsWith(".vercel.app") ||

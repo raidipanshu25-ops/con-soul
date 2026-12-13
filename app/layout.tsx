@@ -6,6 +6,13 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { JsonLd } from "@/components/seo/JsonLd";
 import { GoogleAnalytics } from "@/components/seo/GoogleAnalytics";
+import {
+  SITE_URL,
+  SITE_NAME,
+  CORE_SEO_KEYWORDS,
+  CONTACT_EMAIL,
+  INSTAGRAM_URL,
+} from "@/lib/seo";
 import NextTopLoader from 'nextjs-toploader';
 import localFont from 'next/font/local';
 import { Inter, Montserrat, Anton } from 'next/font/google';
@@ -64,43 +71,30 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://con-soul.in'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "CONSOUL INDIA — Youth Group Travel India | Himalayas, Goa & More",
+    default: "CONSOUL INDIA | Group Travel, Youth Travel & Institute Travel Across India",
     template: "%s | CONSOUL INDIA"
   },
-  description: "CONSOUL INDIA is India's youth group travel platform. Curated group trips to Himalayas, Goa, Rajasthan & Kerala. Starting from Bilaspur, CG. Join 300+ young travelers.",
-  keywords: [
-    'CONSOUL INDIA','CONSOUL','consoul','consoulindia','consoul india',
-    'CONSOUL INDIA travel','consoul india travel','consoul travel',
-    'consoul.in','con-soul.in','con-soul',
-    'group trip','group trips India','group tour India',
-    'strangers trip','strangers trip India','travel with strangers',
-    'college students trip','college trip India','college group tour',
-    'youth group travel India','youth travel India','youth travel platform',
-    'adventure trips India','group travel platform India',
-    'affordable group trips India','budget group trips for students',
-    'solo travel group India','travel for college students India',
-    'group trips Himalayas','Goa group trip','Rajasthan group travel',
-    'group trips from Bilaspur','youth travel Chhattisgarh',
-    'Uttarakhand group trip','Vizag group tour','Rishikesh group tour',
-  ],
-  authors: [{ name: "CONSOUL INDIA" }],
-  creator: "CONSOUL INDIA",
-  publisher: "CONSOUL INDIA",
+  description: "CONSOUL (CONSOUL INDIA) is India's premier group travel, youth travel & institute travel platform. Join 300+ young travelers and college squads to Manali, Himalayas, Goa & more.",
+  applicationName: SITE_NAME,
+  keywords: CORE_SEO_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://con-soul.in',
-    siteName: 'CONSOUL INDIA',
-    title: 'CONSOUL INDIA — Youth Group Travel India',
-    description: "Curated group trips to Himalayas, Goa & Kerala. Join 300+ young explorers.",
-    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA' }],
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel India',
+    description: "Explore curated group travel, youth expeditions & institute college trips across Himalayas, Goa, Uttarakhand & Kerala with CONSOUL.",
+    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CONSOUL INDIA — Youth Group Travel India',
-    description: 'Group trips to Himalayas, Goa & more for young explorers.',
+    title: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel',
+    description: 'Curated group travel, youth trips & institute expeditions across Himalayas, Goa & more with CONSOUL.',
     images: ['/images/og-cover.jpg'],
   },
   robots: {
@@ -131,18 +125,37 @@ export default function RootLayout({
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "CONSOUL INDIA",
-    "alternateName": ["CONSOUL", "consoul", "consoulindia", "consoul india", "con-soul", "con-soul.in", "consoul travel", "consoul india travel"],
-    "url": "https://con-soul.in",
-    "logo": { "@type": "ImageObject", "url": "https://con-soul.in/images/logo.png" },
-    "description": "India's youth group travel platform. Group trips to Himalayas, Goa, Rajasthan and Kerala for young explorers. Based in Bilaspur, Chhattisgarh.",
+    "name": SITE_NAME,
+    "alternateName": [
+      "CONSOUL",
+      "consoul",
+      "consoulindia",
+      "consoulindia.social",
+      "consoul india",
+      "consoul travel",
+      "consoul india travel",
+      "con-soul",
+      "con-soul.in"
+    ],
+    "url": SITE_URL,
+    "logo": { "@type": "ImageObject", "url": `${SITE_URL}/images/logo.png` },
+    "description": "India's curated group travel, youth travel & institute travel platform. Organizing group expeditions for college students, campuses and young explorers across India.",
     "foundingLocation": { "@type": "Place", "name": "Bilaspur, Chhattisgarh, India" },
     "areaServed": { "@type": "Country", "name": "India" },
-    "knowsAbout": ["Group Travel","Youth Travel","Adventure Tourism","Himalayan Trips","Beach Travel"],
-    "sameAs": ["https://www.instagram.com/consoul.in"],
+    "knowsAbout": [
+      "Group Travel",
+      "Youth Travel",
+      "Institute Travel",
+      "College Group Trips",
+      "Student Community Expeditions",
+      "Adventure Tourism",
+      "Himalayan Trips",
+      "Beach Travel"
+    ],
+    "sameAs": [INSTAGRAM_URL],
     "contactPoint": {
       "@type": "ContactPoint",
-      "email": "con.sol.082025@gmail.com",
+      "email": CONTACT_EMAIL,
       "contactType": "customer service",
       "areaServed": "IN",
       "availableLanguage": ["English","Hindi"]
@@ -152,10 +165,12 @@ export default function RootLayout({
   const travelAgencyJsonLd = {
     "@context": "https://schema.org",
     "@type": "TravelAgency",
-    "name": "CONSOUL INDIA",
-    "url": "https://con-soul.in",
-    "email": "con.sol.082025@gmail.com",
-    "description": "India's youth group travel platform. Starting from Bilaspur, Chhattisgarh.",
+    "name": SITE_NAME,
+    "alternateName": ["CONSOUL", "consoulindia.social", "CONSOUL Group Travel"],
+    "url": SITE_URL,
+    "email": CONTACT_EMAIL,
+    "image": `${SITE_URL}/images/og-cover.jpg`,
+    "description": "India's group travel, youth travel and institute travel platform organizing curated college and young adult trips across Himalayas, Goa, Rajasthan & Kerala.",
     "address": {
       "@type": "PostalAddress",
       "addressLocality": "Bilaspur",
@@ -165,21 +180,22 @@ export default function RootLayout({
     "priceRange": "₹₹",
     "aggregateRating": {
       "@type": "AggregateRating",
-      "ratingValue": "5",
+      "ratingValue": "4.9",
       "reviewCount": "300",
       "bestRating": "5"
     },
-    "sameAs": ["https://www.instagram.com/consoul.in"]
+    "sameAs": [INSTAGRAM_URL]
   };
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "name": "CONSOUL INDIA",
-    "url": "https://con-soul.in",
+    "name": SITE_NAME,
+    "alternateName": ["CONSOUL", "CONSOUL INDIA", "consoulindia.social"],
+    "url": SITE_URL,
     "potentialAction": {
       "@type": "SearchAction",
-      "target": { "@type": "EntryPoint", "urlTemplate": "https://con-soul.in/trips?q={search_term_string}" },
+      "target": { "@type": "EntryPoint", "urlTemplate": `${SITE_URL}/trips?q={search_term_string}` },
       "query-input": "required name=search_term_string"
     }
   };

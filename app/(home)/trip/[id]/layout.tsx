@@ -1,43 +1,84 @@
 import { Metadata } from 'next';
 import { db } from '@/config/firebase';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { SITE_NAME, SITE_URL, canonicalUrl } from '@/lib/seo';
 
 type Props = {
   params: Promise<{ id: string }>;
   children: React.ReactNode;
 };
 
+async function findTripDoc(idOrSlug: string) {
+  let tripDoc = await db.collection('trips').doc(idOrSlug).get();
+  if (!tripDoc.exists) {
+    const slugSnap = await db.collection('trips').where('slug', '==', idOrSlug).limit(1).get();
+    if (!slugSnap.empty) tripDoc = slugSnap.docs[0];
+  }
+  if (!tripDoc.exists) {
+    const aliasSnap = await db.collection('trips').where('aliases', 'array-contains', idOrSlug).limit(1).get();
+    if (!aliasSnap.empty) tripDoc = aliasSnap.docs[0];
+  }
+  return tripDoc;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  
-  let title = 'Trip Details';
-  let description = 'Explore this curated group trip by CONSOUL INDIA — India\'s youth group travel platform.';
+
+  let title = 'Group Expedition Itinerary';
+  let description = 'Explore this curated group travel, youth travel & institute trip by CONSOUL INDIA.';
   let image = '/images/og-cover.jpg';
-  
+  let canonicalPath = `/trip/${id}`;
+  let destination = 'India';
+
   try {
-    const tripDoc = await db.collection('trips').doc(id).get();
+    const tripDoc = await findTripDoc(id);
     if (tripDoc.exists) {
       const data = tripDoc.data();
       title = data?.title || title;
-      description = data?.description || `Join ${title} — a curated group trip by CONSOUL INDIA. ${data?.duration || ''} of adventure, culture and unforgettable memories.`;
+      destination = data?.destination || destination;
+      canonicalPath = `/trip/${data?.slug || tripDoc.id}`;
+      const cleanDesc = (data?.description || '').replace(/\s+/g, ' ').trim();
+      description = cleanDesc
+        ? `${cleanDesc.slice(0, 152)}${cleanDesc.length > 152 ? '...' : ''}`
+        : `Join ${title} to ${destination} — curated youth & institute group travel by CONSOUL INDIA (${data?.duration || 'Multi-day'}).`;
       image = data?.coverImage || data?.images?.[0]?.url || image;
     }
   } catch (e) {
     // fallback to defaults
   }
-  
+
+  const fullUrl = canonicalUrl(canonicalPath);
+
   return {
-    title,
+    title: `${title} — Group Trip Itinerary`,
     description,
+    keywords: [
+      title,
+      destination,
+      'CONSOUL',
+      'CONSOUL INDIA',
+      'group travel India',
+      'youth travel India',
+      'institute travel India',
+      `${destination} group trip`,
+      `${destination} youth trip`,
+    ],
     openGraph: {
       title: `${title} | CONSOUL INDIA`,
       description,
       type: 'article',
-      url: `https://con-soul.in/trip/${id}`,
-      images: [{ url: image, width: 1200, height: 630 }],
+      url: fullUrl,
+      siteName: SITE_NAME,
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | CONSOUL INDIA`,
+      description,
+      images: [image],
     },
     alternates: {
-      canonical: `https://con-soul.in/trip/${id}`,
+      canonical: fullUrl,
     },
   };
 }
@@ -51,30 +92,33 @@ export default async function TripLayout({
 }) {
   const { id } = await params;
 
-  // Fetch trip data for structured data
   let tripJsonLd = null;
+  let breadcrumbJsonLd = null;
   try {
-    const tripDoc = await db.collection('trips').doc(id).get();
+    const tripDoc = await findTripDoc(id);
     if (tripDoc.exists) {
       const data = tripDoc.data();
+      const canonicalPath = `/trip/${data?.slug || tripDoc.id}`;
+      const tripUrl = canonicalUrl(canonicalPath);
+
       tripJsonLd = {
         "@context": "https://schema.org",
         "@type": "TouristTrip",
         "name": data?.title,
         "description": data?.description,
-        "touristType": "Youth Group Travelers",
+        "touristType": ["Youth Group Travelers", "College & Institute Groups", "Solo Young Travelers"],
         "image": data?.images?.map((img: any) => img.url) || [],
-        "url": `https://con-soul.in/trip/${id}`,
+        "url": tripUrl,
         "provider": {
           "@type": "TravelAgency",
-          "name": "CONSOUL INDIA",
-          "url": "https://con-soul.in"
+          "name": SITE_NAME,
+          "url": SITE_URL,
         },
         ...(data?.startDate && {
           "itinerary": {
             "@type": "ItemList",
             "name": `${data.title} Itinerary`,
-          }
+          },
         }),
         ...(data?.price && {
           "offers": {
@@ -84,10 +128,20 @@ export default async function TripLayout({
             "availability": data?.status === 'published'
               ? "https://schema.org/InStock"
               : "https://schema.org/SoldOut",
-            "url": `https://con-soul.in/trip/${id}`,
+            "url": tripUrl,
             "validFrom": data?.createdAt || new Date().toISOString(),
-          }
+          },
         }),
+      };
+
+      breadcrumbJsonLd = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+          { "@type": "ListItem", "position": 2, "name": "Trips", "item": canonicalUrl('/trips') },
+          { "@type": "ListItem", "position": 3, "name": data?.title || 'Trip', "item": tripUrl },
+        ],
       };
     }
   } catch (e) {
@@ -97,6 +151,7 @@ export default async function TripLayout({
   return (
     <>
       {tripJsonLd && <JsonLd data={tripJsonLd} />}
+      {breadcrumbJsonLd && <JsonLd data={breadcrumbJsonLd} />}
       {children}
     </>
   );

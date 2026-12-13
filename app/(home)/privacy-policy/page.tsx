@@ -6,10 +6,10 @@ import BottomTabBar from '@/components/layout/BottomTabBar';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — CONSOUL INDIA Travel",
-  description: "Your privacy is paramount. Learn how CONSOUL INDIA protects your personal information and data when using con-soul.in.",
+  title: "Privacy Policy",
+  description: "Your privacy is paramount. Learn how CONSOUL INDIA protects your personal information and data when using consoulindia.social.",
   alternates: {
-    canonical: 'https://con-soul.in/privacy-policy',
+    canonical: 'https://consoulindia.social/privacy-policy',
   },
 };
 

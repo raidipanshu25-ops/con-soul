@@ -6,10 +6,10 @@ import BottomTabBar from '@/components/layout/BottomTabBar';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — CONSOUL INDIA Travel",
-  description: "Read CONSOUL INDIA Travel's terms and conditions, booking agreements, participant guidelines, and travel policies.",
+  title: "Terms & Conditions",
+  description: "Read CONSOUL INDIA Travel's terms and conditions, booking agreements, participant guidelines, and group travel policies on consoulindia.social.",
   alternates: {
-    canonical: 'https://con-soul.in/terms',
+    canonical: 'https://consoulindia.social/terms',
   },
 };
 
@@ -47,7 +47,7 @@ export default function TermsPage() {
                 </h2>
               </div>
               <p className="text-muted-foreground leading-relaxed text-base">
-                By accessing our website (<strong className="text-foreground">con-soul.in</strong>) or booking any trip, experience, or package with <strong className="text-foreground">CONSOUL INDIA Travel</strong>, you agree to be bound by these Terms and Conditions, our Privacy Policy, and our Cancellation & Refund Policy. If you do not agree with any part of these terms, please do not use our services or complete a booking.
+                By accessing our website (<strong className="text-foreground">consoulindia.social</strong>) or booking any trip, experience, or package with <strong className="text-foreground">CONSOUL INDIA Travel</strong>, you agree to be bound by these Terms and Conditions, our Privacy Policy, and our Cancellation & Refund Policy. If you do not agree with any part of these terms, please do not use our services or complete a booking.
               </p>
             </section>
 

@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { db } from '@/config/firebase';
+import { SITE_NAME, canonicalUrl } from '@/lib/seo';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -7,16 +8,16 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  
-  let title = 'Past Trip Details';
-  let description = 'Explore this completed group trip by CONSOUL INDIA and read reviews from fellow travelers.';
+
+  let title = 'Past Trip Details & Reviews';
+  let description = 'Explore this completed youth & institute group trip by CONSOUL INDIA and read verified reviews from travelers.';
   let image = '/images/og-cover.jpg';
-  
+  let canonicalSegment = id;
+  let destination = 'India';
+
   try {
-    // Try direct ID lookup first
     let tripDoc = await db.collection('trips').doc(id).get();
-    
-    // If not found, try slug lookup
+
     if (!tripDoc.exists) {
       const slugQuery = await db.collection('trips')
         .where('slug', '==', id)
@@ -26,30 +27,63 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         tripDoc = slugQuery.docs[0];
       }
     }
-    
+
+    if (!tripDoc.exists) {
+      const aliasQuery = await db.collection('trips')
+        .where('aliases', 'array-contains', id)
+        .limit(1)
+        .get();
+      if (!aliasQuery.empty) {
+        tripDoc = aliasQuery.docs[0];
+      }
+    }
+
     if (tripDoc.exists) {
       const data = tripDoc.data();
       title = data?.title || title;
-      description = data?.description || `Relive ${title} — a completed group trip by CONSOUL INDIA. See photos and reviews from fellow travelers.`;
+      destination = data?.destination || destination;
+      canonicalSegment = data?.slug || tripDoc.id;
+      const cleanDesc = (data?.description || '').replace(/\s+/g, ' ').trim();
+      description = cleanDesc
+        ? `${cleanDesc.slice(0, 152)}${cleanDesc.length > 152 ? '...' : ''}`
+        : `Relive ${title} to ${destination} — a completed youth & institute group trip by CONSOUL INDIA. Read verified traveler reviews.`;
       image = data?.coverImage || data?.images?.[0]?.url || image;
     }
   } catch (e) {
     // fallback to defaults
   }
-  
-  const slug = id;
+
+  const pageUrl = canonicalUrl(`/past-trips/${canonicalSegment}`);
+
   return {
-    title,
+    title: `${title} — Reviews & Memories`,
     description,
+    keywords: [
+      title,
+      `${title} reviews`,
+      destination,
+      'CONSOUL',
+      'CONSOUL INDIA',
+      'group travel reviews',
+      'youth travel reviews India',
+      'institute travel India',
+    ],
     openGraph: {
-      title: `${title} — Trip Review | CONSOUL INDIA`,
+      title: `${title} — Trip Reviews | CONSOUL INDIA`,
       description,
       type: 'article',
-      url: `https://con-soul.in/past-trips/${slug}`,
-      images: [{ url: image, width: 1200, height: 630 }],
+      url: pageUrl,
+      siteName: SITE_NAME,
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} — Reviews | CONSOUL INDIA`,
+      description,
+      images: [image],
     },
     alternates: {
-      canonical: `https://con-soul.in/past-trips/${slug}`,
+      canonical: pageUrl,
     },
   };
 }

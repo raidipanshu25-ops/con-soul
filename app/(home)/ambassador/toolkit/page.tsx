@@ -52,7 +52,7 @@ CONSOUL is organising the SICKEST college trips this season — Rishikesh, Goa, 
 ✅ Hostel/camp stays with bonfire nights
 ✅ Budget-friendly — starts at ₹3,999
 
-Use my promo code for an exclusive discount! DM me for the code or book at con-soul.in 🚀
+Use my promo code for an exclusive discount! DM me for the code or book at consoulindia.social 🚀
 
 Seats filling fast — don't miss out! 🙌`,
       },
@@ -67,7 +67,7 @@ Only 6 seats remaining — if you've been thinking about it, NOW is the time.
 
 DM me for the promo code → extra discount guaranteed 💰
 
-Book: con-soul.in
+Book: consoulindia.social
 Dates: Check the website for upcoming batches
 
 Don't regret later! 🤙`,
@@ -87,7 +87,7 @@ Parents worried? Share this 👇
 
 This is NOT your random college trip. It's CONSOUL. ✨
 
-Book safely: con-soul.in`,
+Book safely: consoulindia.social`,
       },
     ],
   },
@@ -182,8 +182,8 @@ We understand your concerns about your child's safety during group travel. Here'
 • Background-verified professionals
 • Minimum 2 leaders per group of 20 students
 
-For any questions, reach us at: support@con-soul.in
-Website: con-soul.in
+For any questions, reach us at: con.sol.082025@gmail.com
+Website: consoulindia.social
 
 — Team CONSOUL`,
       },

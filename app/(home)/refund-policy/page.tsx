@@ -6,10 +6,10 @@ import BottomTabBar from '@/components/layout/BottomTabBar';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: "Cancellation & Refund Policy — CONSOUL INDIA Travel",
-  description: "Understand CONSOUL INDIA's booking cancellation and refund policy. Learn about the 15-day non-refundable registration timeline and refund terms.",
+  title: "Cancellation & Refund Policy",
+  description: "Understand CONSOUL INDIA's booking cancellation and refund policy on consoulindia.social. Learn about the 15-day non-refundable registration timeline and refund terms.",
   alternates: {
-    canonical: 'https://con-soul.in/refund-policy',
+    canonical: 'https://consoulindia.social/refund-policy',
   },
 };
 

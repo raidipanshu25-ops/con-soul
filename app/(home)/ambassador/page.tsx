@@ -88,7 +88,7 @@ export default function AmbassadorOverviewPage() {
 
   const handleWhatsAppShare = () => {
     const message = encodeURIComponent(
-      `🎒 Hey! Book your next trip with CONSOUL and use my promo code "${stats?.promoCode}" for an exclusive discount! 🏔️\n\nBook here: https://con-soul.in`
+      `🎒 Hey! Book your next trip with CONSOUL and use my promo code "${stats?.promoCode}" for an exclusive discount! 🏔️\n\nBook here: https://consoulindia.social`
     );
     window.open(`https://wa.me/?text=${message}`, "_blank");
   };

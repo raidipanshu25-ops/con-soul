@@ -1,45 +1,57 @@
-// app/sitemap.ts
-import { MetadataRoute } from 'next'
+import { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/seo";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
+
+function toValidDate(val: unknown, fallback: Date): Date {
+  if (!val || typeof val !== "string") return fallback;
+  const parsed = new Date(val);
+  return isNaN(parsed.getTime()) ? fallback : parsed;
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = 'https://con-soul.in'
-  const now = new Date().toISOString()
+  const base = SITE_URL;
+  const nowDate = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${base}`,                lastModified: now, changeFrequency: 'weekly',  priority: 1.0 },
-    { url: `${base}/past-trips`,     lastModified: now, changeFrequency: 'weekly',  priority: 0.9 },
-    { url: `${base}/about`,          lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${base}/contact`,        lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${base}/privacy-policy`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
-    { url: `${base}/terms`,           lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
-    { url: `${base}/refund-policy`,  lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
-    // ❌ DO NOT include: /auth/login, /my-trips, /profile (auth-gated — will 302 redirect)
-  ]
+    { url: base,                      lastModified: nowDate, changeFrequency: "daily",   priority: 1.0 },
+    { url: `${base}/trips`,           lastModified: nowDate, changeFrequency: "daily",   priority: 0.95 },
+    { url: `${base}/past-trips`,      lastModified: nowDate, changeFrequency: "weekly",  priority: 0.9 },
+    { url: `${base}/ambassadors`,     lastModified: nowDate, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/captains`,        lastModified: nowDate, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/about`,           lastModified: nowDate, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/contact`,         lastModified: nowDate, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/privacy-policy`,  lastModified: nowDate, changeFrequency: "yearly",  priority: 0.3 },
+    { url: `${base}/terms`,           lastModified: nowDate, changeFrequency: "yearly",  priority: 0.3 },
+    { url: `${base}/refund-policy`,   lastModified: nowDate, changeFrequency: "yearly",  priority: 0.3 },
+  ];
 
-  // Dynamic trip pages from Firestore
   let tripPages: MetadataRoute.Sitemap = [];
   try {
-    const { db } = await import('@/config/firebase');
-    const tripsSnapshot = await db.collection('trips').get();
-    tripPages = tripsSnapshot.docs.map((doc) => {
-      const data = doc.data();
-      const status = data.status || 'archived';
-      // Published trips use /trip/[id], completed trips use /past-trips/[slug or id]
-      const prefix = status === 'published' ? '/trip' : '/past-trips';
-      const identifier = (status !== 'published' && data.slug) ? data.slug : doc.id;
-      return {
-        url: `${base}${prefix}/${identifier}`,
-        lastModified: data.updatedAt || now,
-        changeFrequency: 'monthly' as const,
-        priority: status === 'published' ? 0.9 : 0.8,
-      };
-    });
+    const { db } = await import("@/config/firebase");
+    const tripsSnapshot = await db.collection("trips").get();
+    tripPages = tripsSnapshot.docs
+      .filter((doc) => {
+        const status = doc.data()?.status;
+        return status === "published" || status === "completed";
+      })
+      .map((doc) => {
+        const data = doc.data();
+        const status = data.status;
+        const prefix = status === "published" ? "/trip" : "/past-trips";
+        // Match canonical slug URLs linked from homepage & catalogs
+        const identifier = data.slug || doc.id;
+        return {
+          url: `${base}${prefix}/${identifier}`,
+          lastModified: toValidDate(data.updatedAt || data.createdAt, nowDate),
+          changeFrequency: status === "published" ? ("weekly" as const) : ("monthly" as const),
+          priority: status === "published" ? 0.9 : 0.8,
+        };
+      });
   } catch (error) {
-    console.error('Sitemap: Failed to fetch trips', error);
+    console.error("Sitemap: Failed to fetch trips", error);
     tripPages = [];
   }
 
-  return [...staticPages, ...tripPages]
-}
+  return [...staticPages, ...tripPages];
+}

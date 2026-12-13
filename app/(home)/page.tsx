@@ -13,18 +13,30 @@ import Header from "@/components/layout/Header";
 import BottomTabBar from "@/components/layout/BottomTabBar";
 import Link from "next/link";
 
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
+
 export const metadata: Metadata = {
-  title: "CONSOUL INDIA | Youth Group Travel India — Himalayas, Goa, Rajasthan & More",
-  description: "CONSOUL INDIA is India's #1 youth group travel platform. Join 300+ young travelers on curated group trips to Himalayas, Goa, Rajasthan, Kerala & more. Book your next adventure at con-soul.in",
-  keywords: 'CONSOUL INDIA, CONSOUL, consoul, consoulindia, consoul india, consoul india travel, consoul travel, con-soul, con-soul.in, group trip, strangers trip, strangers trip India, travel with strangers, college students trip, college trip India, college group tour, youth group travel india, youth travel platform, group trips india, adventure travel, himalayas trip, goa group trip, rajasthan travel, kerala backpacking, budget travel india, young travelers india, affordable group trips for students',
+  title: {
+    absolute: "CONSOUL INDIA | Group Travel, Youth Travel & Institute Trips Across India",
+  },
+  description: "CONSOUL (CONSOUL INDIA) is India's premier group travel, youth travel & institute travel community at consoulindia.social. Join 300+ young travelers and college squads to Manali, Himalayas, Goa, Uttarakhand & more.",
+  keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "CONSOUL INDIA | Youth Group Travel India",
-    description: "India's youth group travel platform. Join 300+ travelers on curated group trips across Himalayas, Goa, Rajasthan & Kerala.",
+    title: "CONSOUL INDIA | Group Travel, Youth Travel & Institute Travel India",
+    description: "Curated group travel, youth expeditions & institute college trips across Manali, Himalayas, Goa & Kerala with CONSOUL.",
     type: 'website',
-    url: "https://con-soul.in",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Group Travel & Youth Expeditions' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Trips',
+    description: 'Join 300+ travelers and college squads on curated youth group expeditions across India.',
+    images: ['/images/og-cover.jpg'],
   },
   alternates: {
-    canonical: "https://con-soul.in",
+    canonical: SITE_URL,
   },
 };
 

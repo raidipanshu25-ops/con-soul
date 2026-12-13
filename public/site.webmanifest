@@ -1,10 +1,11 @@
 {
-  "name": "CONSOUL",
+  "name": "CONSOUL INDIA",
   "short_name": "CONSOUL",
-  "description": "India's youth group travel platform. Curated group trips to Himalayas, Goa, Rajasthan & Kerala.",
+  "description": "India's premier group travel, youth travel & institute travel platform. Curated group trips to Himalayas, Goa, Rajasthan & Kerala.",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0c0c0c",
+  "background_color": "#F8F6F2",
   "theme_color": "#ea580c",
   "orientation": "portrait",
   "categories": [
