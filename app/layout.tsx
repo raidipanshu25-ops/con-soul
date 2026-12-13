@@ -73,10 +73,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "CONSOUL INDIA | Group Travel, Youth Travel & Institute Travel Across India",
+    default: "CONSOUL INDIA | Pan-India Group Travel, Youth & Verified Institute Community",
     template: "%s | CONSOUL INDIA"
   },
-  description: "CONSOUL (CONSOUL INDIA) is India's premier group travel, youth travel & institute travel platform. Join 300+ young travelers and college squads to Manali, Himalayas, Goa & more.",
+  description: "CONSOUL (CONSOUL INDIA) is a pan-India group travel, youth travel & verified institute community — built as a safe space for female & student travelers (verified by university/institute ID cards) to exchange culture, thoughts, ideas & careers across India.",
   applicationName: SITE_NAME,
   keywords: CORE_SEO_KEYWORDS,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
@@ -87,14 +87,14 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: SITE_URL,
     siteName: SITE_NAME,
-    title: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel India',
-    description: "Explore curated group travel, youth expeditions & institute college trips across Himalayas, Goa, Uttarakhand & Kerala with CONSOUL.",
-    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel' }],
+    title: 'CONSOUL INDIA — Pan-India Group Travel, Youth Travel & Verified Institute Community',
+    description: "More than trips: a female-safe pan-India youth community verified via university & institute ID cards to explore India and exchange culture, thoughts, ideas & careers.",
+    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Safe Pan-India Group Travel & Cross-Campus Community' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Travel',
-    description: 'Curated group travel, youth trips & institute expeditions across Himalayas, Goa & more with CONSOUL.',
+    title: 'CONSOUL INDIA — Pan-India Group, Youth & Institute Travel',
+    description: 'Verified via university & institute ID cards: safe pan-India group travel & cross-campus community for culture, thoughts, ideas & career exchange.',
     images: ['/images/og-cover.jpg'],
   },
   robots: {
@@ -139,18 +139,20 @@ export default function RootLayout({
     ],
     "url": SITE_URL,
     "logo": { "@type": "ImageObject", "url": `${SITE_URL}/images/logo.png` },
-    "description": "India's curated group travel, youth travel & institute travel platform. Organizing group expeditions for college students, campuses and young explorers across India.",
+    "description": "CONSOUL INDIA is a pan-India group travel, youth travel and institute community expanding nationwide—not just for trips, but as a female-safe space verified by University/Institute ID cards where students and young minds exchange culture, thoughts, ideas, and career perspectives.",
     "foundingLocation": { "@type": "Place", "name": "Bilaspur, Chhattisgarh, India" },
     "areaServed": { "@type": "Country", "name": "India" },
     "knowsAbout": [
+      "Pan-India Travel",
       "Group Travel",
       "Youth Travel",
       "Institute Travel",
-      "College Group Trips",
-      "Student Community Expeditions",
-      "Adventure Tourism",
-      "Himalayan Trips",
-      "Beach Travel"
+      "Cultural Exchange",
+      "Idea & Career Exchange",
+      "Female-Safe Group Travel",
+      "Verified University & Institute ID Onboarding",
+      "College & Campus Community Expeditions",
+      "Adventure Tourism"
     ],
     "sameAs": [INSTAGRAM_URL],
     "contactPoint": {
@@ -170,7 +172,7 @@ export default function RootLayout({
     "url": SITE_URL,
     "email": CONTACT_EMAIL,
     "image": `${SITE_URL}/images/og-cover.jpg`,
-    "description": "India's group travel, youth travel and institute travel platform organizing curated college and young adult trips across Himalayas, Goa, Rajasthan & Kerala.",
+    "description": "Pan-India group travel, youth travel & verified institute travel platform organizing female-safe expeditions for university-verified travelers to explore India and exchange culture, thoughts, ideas and careers.",
     "address": {
       "@type": "PostalAddress",
       "addressLocality": "Bilaspur",

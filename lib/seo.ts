@@ -20,7 +20,23 @@ export const CORE_SEO_KEYWORDS: string[] = [
   "con-soul",
   "con-soul.in",
 
-  // Core search intents requested (Group Travel, Youth Travel, Institute Travel)
+  // Broad Pan-India Travel & Tours
+  "travel India",
+  "India travel",
+  "pan India travel",
+  "pan India group travel",
+  "tour packages India",
+  "backpacking India",
+  "holiday trips India",
+  "weekend getaways India",
+  "adventure travel India",
+  "adventure tours India",
+  "budget travel India",
+  "solo travel India",
+  "solo group travel India",
+  "travel community India",
+
+  // Group, Youth & Institute Travel
   "group travel",
   "group travel India",
   "group trips India",
@@ -43,23 +59,45 @@ export const CORE_SEO_KEYWORDS: string[] = [
   "campus group travel",
   "student travel India",
   "student group tours India",
-  "budget college trips India",
-
-  // Community & destination keywords
+  "pan India college travel",
   "strangers trip India",
   "travel with strangers India",
-  "solo group travel India",
-  "affordable group trips for students",
+
+  // Cultural, Thoughts, Idea & Career Exchange Vision
+  "cultural exchange travel India",
+  "student networking travel India",
+  "cross campus travel community",
+  "idea exchange travel community",
+  "career networking trips India",
+  "travel for culture and ideas",
+  "youth leadership travel India",
+  "IIT NIT IIM college trips",
+
+  // Female Safety & Verified Institute ID Verification
+  "safe travel for female travelers India",
+  "female friendly group trips India",
+  "women safe youth travel India",
+  "safe group travel for girls India",
+  "verified institute ID card travel",
+  "verified university student travel India",
+  "ID verified group trips India",
+  "safe college trips India",
+
+  // Popular Destinations across Pan-India
   "Manali Sissu Kasol group trip",
   "Himalayas youth group trip",
   "Goa group trip",
   "Uttarakhand youth trip",
   "Rishikesh Mussoorie group trip",
   "Spiti Valley expedition",
+  "Kashmir group tour",
+  "Meghalaya Sikkim group travel",
   "Rajasthan group tour",
   "Kerala youth backpacking",
-  "Bilaspur group trips",
-  "Chhattisgarh youth travel",
+  "Andaman island trip",
+  "Varanasi Hampi group trip",
+  "Vizag Araku trip",
+  "Bilaspur Chhattisgarh group trips",
 ];
 
 /**

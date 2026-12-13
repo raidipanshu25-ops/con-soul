@@ -17,22 +17,22 @@ import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "CONSOUL INDIA | Group Travel, Youth Travel & Institute Trips Across India",
+    absolute: "CONSOUL INDIA | Pan-India Group Travel, Youth & Verified Institute Community",
   },
-  description: "CONSOUL (CONSOUL INDIA) is India's premier group travel, youth travel & institute travel community at consoulindia.social. Join 300+ young travelers and college squads to Manali, Himalayas, Goa, Uttarakhand & more.",
+  description: "CONSOUL (CONSOUL INDIA) at consoulindia.social — Pan-India travel, youth & institute group expeditions built safe for female travelers with verified university/institute ID cards to exchange culture, thoughts, ideas & careers across India.",
   keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "CONSOUL INDIA | Group Travel, Youth Travel & Institute Travel India",
-    description: "Curated group travel, youth expeditions & institute college trips across Manali, Himalayas, Goa & Kerala with CONSOUL.",
+    title: "CONSOUL INDIA | Pan-India Group Travel, Youth Travel & Verified Institute Community",
+    description: "Beyond trips: a pan-India female-safe travel community where travelers verified with official institute/university ID cards connect to exchange culture, thoughts, ideas & careers.",
     type: 'website',
     url: SITE_URL,
     siteName: SITE_NAME,
-    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Group Travel & Youth Expeditions' }],
+    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Pan-India Group Travel & Verified Campus Community' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CONSOUL INDIA — Group Travel, Youth Travel & Institute Trips',
-    description: 'Join 300+ travelers and college squads on curated youth group expeditions across India.',
+    title: 'CONSOUL INDIA — Pan-India Group Travel & Verified Youth Community',
+    description: 'Female-safe pan-India group travel verified via official university & institute ID cards — travel together and exchange culture, thoughts, ideas & careers.',
     images: ['/images/og-cover.jpg'],
   },
   alternates: {

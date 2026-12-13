@@ -3,20 +3,21 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Upcoming Group Trips, Youth & Institute Expeditions",
+  title: "Upcoming Pan-India Group Trips, Youth & Verified Institute Expeditions",
   description:
-    "Browse upcoming group travel, youth travel & institute college expeditions by CONSOUL INDIA — Manali, Sissu, Kasol, Himalayas, Goa & more. Reserve your seat with easy deposit.",
+    "Explore pan-India group trips, backpacking tours & institute expeditions by CONSOUL INDIA. University & institute ID verification ensures female-safe community travel centered on culture, thoughts, ideas & careers.",
   keywords: [
     ...CORE_SEO_KEYWORDS,
     "upcoming group trips India",
+    "pan India travel departures",
     "Manali New Year group trip",
-    "book youth group travel India",
-    "college group tour packages India",
+    "safe female group travel India",
+    "verified institute ID group tours",
   ],
   openGraph: {
-    title: "Upcoming Group Travel & Youth Trips | CONSOUL INDIA",
+    title: "Upcoming Pan-India Travel & Verified Youth Trips | CONSOUL INDIA",
     description:
-      "Curated youth group expeditions & institute trips across Himalayas and coastal India with CONSOUL INDIA.",
+      "Female-safe pan-India group expeditions verified via university/institute ID cards — connecting travelers to share culture, thoughts, ideas & careers.",
     type: "website",
     url: canonicalUrl("/trips"),
     siteName: SITE_NAME,
@@ -24,8 +25,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Upcoming Group Trips | CONSOUL INDIA",
-    description: "Explore upcoming youth and institute group travel departures by CONSOUL.",
+    title: "Upcoming Pan-India Group Trips | CONSOUL INDIA",
+    description: "Safe pan-India youth and verified institute group travel for culture, ideas & career connections.",
     images: ["/images/og-cover.jpg"],
   },
   alternates: {

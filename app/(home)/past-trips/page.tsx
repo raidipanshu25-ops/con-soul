@@ -10,18 +10,18 @@ import { db } from '@/config/firebase';
 import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
-    title: 'Past Trips & Traveler Reviews',
-    description: 'Explore completed group travel, youth travel & institute trips by CONSOUL INDIA (consoulindia.social). Read verified reviews from 300+ travelers across Himalayas, Goa, Uttarakhand & Vizag.',
+    title: 'Past Trips & Verified Community Reviews',
+    description: 'Explore completed pan-India travel, youth travel & verified institute trips on consoulindia.social. Read stories from female travelers & university peers on culture, ideas, safety & memories.',
     keywords: [
         ...CORE_SEO_KEYWORDS,
         'consoul reviews',
         'consoul past trips',
-        'group trip reviews India',
-        'youth travel reviews India',
+        'female safe group trip reviews India',
+        'verified college student travel reviews',
     ],
     openGraph: {
-        title: 'Past Trips & Reviews | CONSOUL INDIA',
-        description: 'See completed youth & institute group trips and read verified reviews from 300+ travelers.',
+        title: 'Past Trips & Community Reviews | CONSOUL INDIA',
+        description: 'Verified reviews from pan-India youth & institute travelers on safety, cultural exchange, ideas & unforgettable journeys.',
         url: canonicalUrl('/past-trips'),
         siteName: SITE_NAME,
         type: 'website',

@@ -64,9 +64,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       destination,
       'CONSOUL',
       'CONSOUL INDIA',
+      'pan India group travel',
       'group travel reviews',
       'youth travel reviews India',
       'institute travel India',
+      'safe travel for female travelers',
+      'verified institute ID card travel',
+      'cultural and career exchange travel',
     ],
     openGraph: {
       title: `${title} — Trip Reviews | CONSOUL INDIA`,

@@ -2,15 +2,15 @@ import { Metadata } from "next";
 import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Trip Captains — Lead Youth & Institute Expeditions",
+  title: "Trip Captains — Lead Safe Pan-India Youth & Institute Expeditions",
   description:
-    "Join CONSOUL INDIA as an expedition Captain. Lead group travel squads of 18-24 college students and young travelers safely across India.",
+    "Become a CONSOUL INDIA expedition Captain. Guide female-safe, institute-ID-verified pan-India travel squads built for cultural, thought, idea & career exchange.",
   keywords: [
     ...CORE_SEO_KEYWORDS,
     "CONSOUL trip captain",
-    "youth travel leader India",
-    "college trip coordinator",
-    "institute tour leader",
+    "female-safe travel leader India",
+    "verified institute expedition captain",
+    "pan India travel host",
   ],
   openGraph: {
     title: "Trip Captains | CONSOUL INDIA Group Travel",
