@@ -53,15 +53,39 @@ const getCategoryBadgeClass = (category?: string) => {
 
 async function getPastTrips(): Promise<Trip[]> {
     try {
-        // Query Firestore directly instead of self-fetching the API route
-        const snapshot = await db.collection('trips')
-            .where('status', '==', 'completed')
-            .orderBy('createdAt', 'desc')
-            .limit(50)
-            .get();
+        // Query trips and approved reviews directly in parallel so real review counts always display
+        const [snapshot, reviewsSnapshot] = await Promise.all([
+            db.collection('trips')
+                .where('status', '==', 'completed')
+                .orderBy('createdAt', 'desc')
+                .limit(50)
+                .get(),
+            db.collection('reviews')
+                .where('status', '==', 'approved')
+                .get(),
+        ]);
+
+        const reviewsByTrip: Record<string, { count: number; totalRating: number }> = {};
+        reviewsSnapshot.docs.forEach((revDoc) => {
+            const rev = revDoc.data();
+            const tId = rev.tripId;
+            if (!tId) return;
+            if (!reviewsByTrip[tId]) {
+                reviewsByTrip[tId] = { count: 0, totalRating: 0 };
+            }
+            reviewsByTrip[tId].count += 1;
+            reviewsByTrip[tId].totalRating += Number(rev.rating || 5);
+        });
 
         return snapshot.docs.map((doc) => {
             const data = doc.data();
+            const statsById = reviewsByTrip[doc.id];
+            const statsBySlug = data.slug ? reviewsByTrip[data.slug] : undefined;
+            const totalCount = (statsById?.count || 0) + (statsBySlug?.count || 0);
+            const totalRating = (statsById?.totalRating || 0) + (statsBySlug?.totalRating || 0);
+            const computedRating = totalCount > 0 ? totalRating / totalCount : (data.rating || 0);
+            const computedCount = totalCount > 0 ? totalCount : (data.reviewCount || 0);
+
             return {
                 id: doc.id,
                 slug: data.slug || '',
@@ -74,8 +98,8 @@ async function getPastTrips(): Promise<Trip[]> {
                 duration: data.duration || '',
                 maxParticipants: data.maxParticipants || 0,
                 currentParticipants: data.currentParticipants || 0,
-                rating: data.rating || 0,
-                reviewCount: data.reviewCount || 0,
+                rating: computedRating,
+                reviewCount: computedCount,
             };
         });
     } catch (error) {
@@ -130,13 +154,13 @@ export default async function PastTripsPage() {
                                         <span className="w-1.5 h-1.5 bg-green-400 rounded-full"></span>
                                         Completed
                                     </div>
-                                    <div className={`absolute top-4 left-4 px-3 py-1 backdrop-blur-md text-xs font-semibold rounded-full border ${getCategoryBadgeClass(trip.category)}`}>
+                                    <div className="absolute top-4 left-4 px-3 py-1 bg-black/60 backdrop-blur-md text-white text-xs font-semibold rounded-full border border-white/20">
                                         {trip.category}
                                     </div>
                                 </div>
 
                                 <CardHeader className="pb-3">
-                                    <h3 className="text-xl font-bold text-foreground line-clamp-2 group-hover:text-foreground/80 transition-colors">
+                                    <h3 className="text-xl font-bold text-foreground line-clamp-2 group-hover:text-orange-500 transition-colors">
                                         {trip.title}
                                     </h3>
                                     <p className="text-sm text-muted-foreground line-clamp-2 mt-2">
@@ -145,23 +169,27 @@ export default async function PastTripsPage() {
                                 </CardHeader>
 
                                 <CardContent className="pb-3">
-                                    {/* Rating */}
-                                    {trip.rating !== undefined && trip.rating > 0 && (
+                                    {/* Rating & Reviews Count */}
+                                    {trip.reviewCount !== undefined && trip.reviewCount > 0 ? (
                                         <div className="flex items-center gap-2 mb-4">
                                             <div className="flex items-center gap-1">
                                                 {[...Array(5)].map((_, i) => (
                                                     <Star
                                                         key={i}
-                                                        className={`w-4 h-4 ${i < Math.floor(trip.rating!)
+                                                        className={`w-4 h-4 ${i < Math.round(trip.rating || 5)
                                                             ? 'fill-amber-400 text-amber-400'
                                                             : 'fill-muted text-muted'
                                                             }`}
                                                     />
                                                 ))}
                                             </div>
-                                            <span className="text-sm font-semibold text-foreground">{trip.rating.toFixed(1)}</span>
-                                            <span className="text-sm text-muted-foreground">({trip.reviewCount || 0} reviews)</span>
+                                            <span className="text-sm font-semibold text-foreground">{(trip.rating || 5).toFixed(1)}</span>
+                                            <span className="text-sm text-muted-foreground">
+                                                ({trip.reviewCount} {trip.reviewCount === 1 ? 'review' : 'reviews'})
+                                            </span>
                                         </div>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground mb-4">Be the first traveler to leave a review</p>
                                     )}
 
                                     {/* Trip Info */}
@@ -192,8 +220,10 @@ export default async function PastTripsPage() {
 
                                 <CardFooter className='flex justify-center p-[1.5rem]'>
                                     <Link href={`/past-trips/${trip.slug || trip.id}`} className="w-full">
-                                        <button className="w-full bg-foreground hover:bg-foreground/80 text-background font-semibold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 group shadow-sm">
-                                            View Details & Reviews
+                                        <button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 group shadow-sm cursor-pointer">
+                                            {trip.reviewCount && trip.reviewCount > 0
+                                                ? `View Trip & ${trip.reviewCount} Review${trip.reviewCount === 1 ? '' : 's'}`
+                                                : 'View Details & Reviews'}
                                             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                         </button>
                                     </Link>

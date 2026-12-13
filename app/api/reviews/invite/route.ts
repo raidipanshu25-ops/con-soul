@@ -25,8 +25,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const data = inviteReviewSchema.parse(body);
 
-    // 1. Verify trip exists
-    const tripSnapshot = await db.collection("trips").doc(data.tripId).get();
+    // 1. Verify trip exists (supports ID or slug)
+    let tripSnapshot = await db.collection("trips").doc(data.tripId).get();
+    if (!tripSnapshot.exists) {
+      const slugSnap = await db.collection("trips").where("slug", "==", data.tripId).limit(1).get();
+      if (!slugSnap.empty) {
+        tripSnapshot = slugSnap.docs[0];
+      }
+    }
     if (!tripSnapshot.exists) {
       return NextResponse.json(
         { message: "Trip not found. The invite link may be invalid." },
@@ -34,10 +40,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const canonicalTripId = tripSnapshot.id;
+
     // 2. Prevent duplicate reviews (same email + same trip)
     const existingReview = await db.collection("reviews")
       .where("email", "==", data.email)
-      .where("tripId", "==", data.tripId)
+      .where("tripId", "==", canonicalTripId)
       .get();
 
     if (!existingReview.empty) {
@@ -49,7 +57,7 @@ export async function POST(request: NextRequest) {
 
     // 3. Save review as pending
     await db.collection("reviews").add({
-      tripId: data.tripId,
+      tripId: canonicalTripId,
       name: data.name,
       userName: data.name,
       email: data.email,

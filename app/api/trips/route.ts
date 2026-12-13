@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
             const data = doc.data();
             return {
                 id: doc.id,
+                slug: data.slug || "",
                 title: data.title || "",
                 destination: data.destination || "",
                 category: data.category || "",

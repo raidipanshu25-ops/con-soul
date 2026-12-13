@@ -25,6 +25,7 @@ interface Review {
 
 interface Trip {
     id: string;
+    slug?: string;
     title: string;
     destination: string;
     images: { url: string }[];
@@ -156,8 +157,13 @@ export function PreviousTrips({ pastTrips, reviews }: PreviousTripsProps) {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                            {pastTrips.map((trip) => (
-                                <Link href={`/past-trips/${trip.id}`} key={trip.id} className="group">
+                            {pastTrips.map((trip) => {
+                                const tripReviews = reviews.filter((r) => r.tripId === trip.id || (trip.slug && r.tripId === trip.slug));
+                                const avg = tripReviews.length > 0
+                                    ? (tripReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / tripReviews.length).toFixed(1)
+                                    : null;
+                                return (
+                                <Link href={`/past-trips/${trip.slug || trip.id}`} key={trip.id} className="group">
                                     <div className="relative h-64 rounded-2xl overflow-hidden border border-border bg-muted">
                                         {trip.images && trip.images.length > 0 ? (
                                             <img
@@ -171,10 +177,16 @@ export function PreviousTrips({ pastTrips, reviews }: PreviousTripsProps) {
 
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-60 transition-opacity" />
 
-                                        <div className="absolute top-4 left-4">
-                                            <span className={`px-3 py-1 backdrop-blur-md border rounded-full text-xs font-semibold ${getCategoryBadgeClass(trip.category)}`}>
+                                        <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                                            <span className="px-3 py-1 bg-black/60 backdrop-blur-md border border-white/20 text-white rounded-full text-xs font-semibold">
                                                 {trip.category}
                                             </span>
+                                            {tripReviews.length > 0 && avg && (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-black/65 backdrop-blur-md border border-white/20 rounded-full text-xs font-bold text-white">
+                                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                                    {avg} ({tripReviews.length})
+                                                </span>
+                                            )}
                                         </div>
 
                                         <div className="absolute bottom-0 left-0 right-0 p-6 translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
@@ -194,7 +206,8 @@ export function PreviousTrips({ pastTrips, reviews }: PreviousTripsProps) {
                                         </div>
                                     </div>
                                 </Link>
-                            ))}
+                                );
+                            })}
                         </div>
 
                         <div className="mt-12 text-center">

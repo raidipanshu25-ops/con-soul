@@ -124,7 +124,7 @@ export default function JoinTripPage() {
                     </div>
 
                     <JoinTripForm
-                        tripId={tripId}
+                        tripId={trip.id}
                         tripTitle={trip.title}
                         tripPrice={trip.price}
                         userEmail={session?.user?.email || ""}

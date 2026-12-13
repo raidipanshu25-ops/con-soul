@@ -37,23 +37,49 @@ export async function GET(request: NextRequest) {
     let query: FirebaseFirestore.Query = db.collection("reviews");
 
     if (tripId) {
-      query = query.where("tripId", "==", tripId);
+      // Resolve slug/alias -> canonical trip document ID so reviews always match
+      let resolvedIds = new Set<string>([tripId]);
+      const docSnap = await db.collection("trips").doc(tripId).get();
+      if (!docSnap.exists) {
+        const slugSnap = await db.collection("trips").where("slug", "==", tripId).limit(1).get();
+        if (!slugSnap.empty) {
+          resolvedIds.add(slugSnap.docs[0].id);
+        } else {
+          const aliasSnap = await db.collection("trips").where("aliases", "array-contains", tripId).limit(1).get();
+          if (!aliasSnap.empty) {
+            resolvedIds.add(aliasSnap.docs[0].id);
+          }
+        }
+      } else {
+        const slugVal = docSnap.data()?.slug;
+        if (slugVal) resolvedIds.add(slugVal);
+      }
+
+      const idList = Array.from(resolvedIds);
+      query = idList.length > 1
+        ? query.where("tripId", "in", idList)
+        : query.where("tripId", "==", tripId);
     }
 
     const snapshot = await query.get();
     const data = snapshot.docs.map((doc: any) => {
       const docData = doc.data();
+      const resolvedName = docData.userName || docData.name || "Anonymous";
 
       // Admin gets full data; public only gets name + review content
       if (isAdmin) {
-        return { id: doc.id, ...docData };
+        return {
+          id: doc.id,
+          ...docData,
+          userName: resolvedName,
+        };
       }
 
       // Public response — strip sensitive fields
       return {
         id: doc.id,
         tripId: docData.tripId,
-        userName: docData.name || docData.userName || "Anonymous",
+        userName: resolvedName,
         userImage: docData.userImage || null,
         rating: docData.rating,
         comment: docData.comment,
@@ -65,6 +91,7 @@ export async function GET(request: NextRequest) {
         certifiedHighlight: docData.certifiedHighlight,
         personalityBadge: docData.personalityBadge,
         fomoScore: docData.fomoScore,
+        honestTake: docData.honestTake,
         likes: docData.likes || 0,
         status: docData.status,
         createdAt: docData.createdAt,
@@ -138,7 +165,13 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const tripSnapshot = await db.collection("trips").doc(data.tripId).get();
+      let tripSnapshot = await db.collection("trips").doc(data.tripId).get();
+      if (!tripSnapshot.exists) {
+        const slugSnap = await db.collection("trips").where("slug", "==", data.tripId).limit(1).get();
+        if (!slugSnap.empty) {
+          tripSnapshot = slugSnap.docs[0];
+        }
+      }
 
       if (!tripSnapshot.exists) {
         return NextResponse.json(
@@ -148,7 +181,7 @@ export async function POST(request: NextRequest) {
       }
 
       const tripData = tripSnapshot.data();
-      if (tripData?.completed !== true) {
+      if (tripData?.status !== "completed" && tripData?.completed !== true) {
         return NextResponse.json(
           { message: "Trip is not completed yet" },
           { status: 400 }
@@ -156,8 +189,9 @@ export async function POST(request: NextRequest) {
       }
 
       await db.collection("reviews").add({
-        tripId: data.tripId,
+        tripId: tripSnapshot.id,
         name: data.name,
+        userName: data.name,
         email: data.email,
         phone: data.phone || null,
         rating: data.rating,

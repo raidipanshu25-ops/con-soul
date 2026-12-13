@@ -53,6 +53,7 @@ interface ItineraryDay {
 
 interface Trip {
   id: string;
+  slug?: string;
   title: string;
   destination: string;
   category: string;
@@ -452,25 +453,65 @@ export default function TripPage() {
       ? `${startDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${endDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
       : currentTrip.duration || 'Flexible Dates';
 
-  const getBookingCTA = () => {
+  const isCompletedTrip = currentTrip.status === 'completed';
+
+  const getBookingCTA = (compact = false) => {
+    const sizeClasses = compact
+      ? 'py-2.5 px-5 text-xs md:text-sm'
+      : 'py-3.5 px-7 text-sm md:text-base';
+
+    if (isCompletedTrip) {
+      return (
+        <Link href={`/past-trips/${currentTrip.slug || currentTrip.id}`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+          <button className={`w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white font-bold ${sizeClasses} rounded-full transition-all shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 cursor-pointer`}>
+            View Past Reviews <ArrowRight className="w-4 h-4" />
+          </button>
+        </Link>
+      );
+    }
+
     if (!booking) {
       return (
-        <Link href={`/trip/${currentTrip.id}/join`} className="block w-full">
-          <button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-6 rounded-full transition-all text-sm tracking-wide">
-            Select Dates
+        <Link href={`/trip/${currentTrip.id}/join`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+          <button className={`w-full sm:w-auto bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold ${sizeClasses} rounded-full transition-all shadow-lg shadow-orange-500/30 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 tracking-wide cursor-pointer`}>
+            Book Now <ArrowRight className="w-4 h-4" />
           </button>
         </Link>
       );
     }
     switch (booking.status) {
       case 'confirmed':
-        return (<button className="w-full bg-emerald-600 text-white font-bold py-3.5 px-6 rounded-full cursor-default flex items-center justify-center gap-2"><CheckCircle2 className="w-5 h-5" /> Booking Confirmed</button>);
+        return (
+          <Link href={`/my-trips/${booking.id}`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+            <button className={`w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold ${sizeClasses} rounded-full flex items-center justify-center gap-2 transition-colors cursor-pointer`}>
+              <CheckCircle2 className="w-4 h-4" /> Booking Confirmed
+            </button>
+          </Link>
+        );
       case 'registrationConfirmed':
-        return (<Link href={`/my-trips/${booking.id}`} className="block w-full"><button className="w-full bg-amber-500 text-black font-bold py-3.5 px-6 rounded-full flex items-center justify-center gap-2 hover:bg-amber-400 transition-colors"><CheckCircle2 className="w-5 h-5" /> Registration Confirmed</button></Link>);
+        return (
+          <Link href={`/my-trips/${booking.id}`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+            <button className={`w-full sm:w-auto bg-amber-500 text-black font-bold ${sizeClasses} rounded-full flex items-center justify-center gap-2 hover:bg-amber-400 transition-colors cursor-pointer`}>
+              <CheckCircle2 className="w-4 h-4" /> Seat Reserved
+            </button>
+          </Link>
+        );
       case 'pending':
-        return (<button className="w-full bg-yellow-600/80 text-white font-bold py-3.5 px-6 rounded-full cursor-default flex items-center justify-center gap-2"><Clock className="w-5 h-5" /> Booking Pending</button>);
+        return (
+          <Link href={`/my-trips/${booking.id}`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+            <button className={`w-full sm:w-auto bg-yellow-600/90 hover:bg-yellow-600 text-white font-bold ${sizeClasses} rounded-full flex items-center justify-center gap-2 transition-colors cursor-pointer`}>
+              <Clock className="w-4 h-4" /> Booking Pending
+            </button>
+          </Link>
+        );
       default:
-        return (<Link href={`/trip/${currentTrip.id}/join`} className="block w-full"><button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-6 rounded-full transition-all text-sm">Select Dates</button></Link>);
+        return (
+          <Link href={`/trip/${currentTrip.id}/join`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+            <button className={`w-full sm:w-auto bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold ${sizeClasses} rounded-full transition-all shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 cursor-pointer`}>
+              Book Now <ArrowRight className="w-4 h-4" />
+            </button>
+          </Link>
+        );
     }
   };
 
@@ -494,7 +535,7 @@ export default function TripPage() {
 
   return (
     <>
-      <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] pb-24 md:pb-0 font-sans selection:bg-orange-500 selection:text-white">
+      <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] pb-40 md:pb-24 font-sans selection:bg-orange-500 selection:text-white">
         <Header />
 
         {/* ═══════════════════════════════════════════════════════════
@@ -560,6 +601,25 @@ export default function TripPage() {
                       <Users className="w-4 h-4 text-orange-400" />
                       Max {currentTrip.maxParticipants} People
                     </span>
+                  </div>
+
+                  {/* Hero Action CTAs */}
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    {getBookingCTA(false)}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('map-itinerary');
+                        const el = document.getElementById('tab-section-map-itinerary');
+                        if (el) {
+                          const y = el.getBoundingClientRect().top + window.scrollY - 72;
+                          window.scrollTo({ top: y, behavior: 'smooth' });
+                        }
+                      }}
+                      className="w-full sm:w-auto px-6 py-3.5 rounded-full border border-white/30 bg-black/35 hover:bg-black/55 backdrop-blur-md text-white font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      Explore Itinerary <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -645,11 +705,11 @@ export default function TripPage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            2. CONTIKI-STYLE 3-TAB NAVIGATION (Overview | Map & Itinerary | FAQs)
+            2. CONTIKI-STYLE 3-TAB NAVIGATION (Overview | Map & Itinerary | FAQs) + BOOK CTA
         ═══════════════════════════════════════════════════════════ */}
-        <div className={`sticky top-0 z-30 bg-[var(--color-canvas)] border-b border-[var(--color-border-subtle)] transition-shadow ${scrolled ? 'shadow-md' : ''}`}>
-          <div className="container mx-auto max-w-5xl px-4">
-            <nav className="flex items-center gap-6 md:gap-8">
+        <div className={`sticky top-0 z-30 bg-[var(--color-canvas)]/95 backdrop-blur-xl border-b border-[var(--color-border-subtle)] transition-shadow ${scrolled ? 'shadow-md' : ''}`}>
+          <div className="container mx-auto max-w-5xl px-4 flex items-center justify-between gap-3">
+            <nav className="flex items-center gap-5 md:gap-8 overflow-x-auto scrollbar-none">
               {TAB_SECTIONS.map((tab) => (
                 <button
                   key={tab.id}
@@ -658,7 +718,7 @@ export default function TripPage() {
                     const el = document.getElementById(`tab-section-${tab.id}`);
                     if (el) { const y = el.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: y, behavior: 'smooth' }); }
                   }}
-                  className={`py-4 text-sm md:text-base font-bold transition-all border-b-3 ${
+                  className={`py-4 text-sm md:text-base font-bold transition-all border-b-3 whitespace-nowrap cursor-pointer ${
                     activeTab === tab.id
                       ? 'text-orange-500 border-orange-500'
                       : 'text-[var(--color-ink-faint)] border-transparent hover:text-[var(--color-ink)]'
@@ -668,6 +728,14 @@ export default function TripPage() {
                 </button>
               ))}
             </nav>
+
+            <div className="flex items-center gap-3 shrink-0 py-2">
+              <div className="hidden md:block text-right">
+                <p className="text-[10px] uppercase tracking-wider text-[var(--color-ink-faint)] font-bold">From</p>
+                <p className="text-sm font-black text-[var(--color-ink)] leading-none">{'\u20B9'}{currentTrip.price.toLocaleString('en-IN')}</p>
+              </div>
+              {getBookingCTA(true)}
+            </div>
           </div>
         </div>
 
@@ -703,6 +771,14 @@ export default function TripPage() {
                 <p className="text-xs text-[var(--color-ink-faint)] uppercase tracking-wider mb-1">Accommodation</p>
                 <p className="text-sm text-[var(--color-ink-muted)]">Handpicked Stays (Triple Sharing)</p>
               </div>
+            </div>
+
+            {/* Direct Overview Booking Action */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+              {getBookingCTA(false)}
+              <span className="text-xs text-[var(--color-ink-muted)] font-medium">
+                Reserve your spot with just {'\u20B9'}{depositAmount.toLocaleString('en-IN')} token
+              </span>
             </div>
 
             {/* What's included — Contiki-style vertical icon list */}
@@ -942,6 +1018,12 @@ export default function TripPage() {
                     <p className="text-xs text-[var(--color-ink-muted)] font-medium">24/7 support</p>
                   </div>
                 </div>
+                <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  {getBookingCTA(false)}
+                  <p className="text-xs text-[var(--color-ink-muted)]">
+                    Total package {'\u20B9'}{currentTrip.price.toLocaleString('en-IN')} pp &middot; Instant confirmation
+                  </p>
+                </div>
               </div>
             </section>
           </div>
@@ -1121,32 +1203,33 @@ export default function TripPage() {
         )}
 
         {/* ═══════════════════════════════════════════════════════════
-            8. STICKY BOTTOM BAR — Contiki-style (mobile + desktop)
+            8. STICKY BOTTOM BAR — sits cleanly above BottomTabBar on mobile
         ═══════════════════════════════════════════════════════════ */}
-        <div className="fixed bottom-0 left-0 right-0 bg-[var(--color-canvas-raised)]/95 backdrop-blur-xl border-t border-[var(--color-border-subtle)] py-3 px-4 z-40 shadow-[0_-2px_20px_rgba(0,0,0,0.1)]">
-          <div className="container mx-auto max-w-5xl flex items-center justify-between gap-4">
-            {/* Left: Trip name + stats */}
-            <div className="flex items-center gap-4 min-w-0">
-              <h3 className="text-base md:text-lg font-bold text-orange-500 truncate">{currentTrip.title}</h3>
-              <div className="hidden sm:flex items-center gap-3 text-xs text-[var(--color-ink-muted)] font-medium shrink-0">
-                <span>{totalDaysCount} <span className="text-[var(--color-ink-faint)]">Days</span></span>
-                <span className="text-[var(--color-border-subtle)]">|</span>
-                <span>{currentTrip.countriesCount || 1} <span className="text-[var(--color-ink-faint)]">{currentTrip.countriesCount && currentTrip.countriesCount > 1 ? 'Countries' : 'Region'}</span></span>
-                <span className="text-[var(--color-border-subtle)]">|</span>
-                <span>{currentTrip.citiesCount || (currentTrip.itinerary?.length || 4)} <span className="text-[var(--color-ink-faint)]">Stops</span></span>
+        <div className="fixed bottom-[68px] md:bottom-0 left-0 right-0 bg-[var(--color-canvas-raised)]/95 backdrop-blur-xl border-t border-[var(--color-border-subtle)] py-3 px-4 z-40 shadow-[0_-2px_20px_rgba(0,0,0,0.1)]">
+          <div className="container mx-auto max-w-5xl flex items-center justify-between gap-3">
+            {/* Left: Trip name + price + stats */}
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <h3 className="text-sm md:text-lg font-bold text-orange-500 truncate">{currentTrip.title}</h3>
+                <div className="hidden lg:flex items-center gap-3 text-xs text-[var(--color-ink-muted)] font-medium shrink-0">
+                  <span>{totalDaysCount} <span className="text-[var(--color-ink-faint)]">Days</span></span>
+                  <span className="text-[var(--color-border-subtle)]">|</span>
+                  <span>{currentTrip.countriesCount || 1} <span className="text-[var(--color-ink-faint)]">{currentTrip.countriesCount && currentTrip.countriesCount > 1 ? 'Countries' : 'Region'}</span></span>
+                  <span className="text-[var(--color-border-subtle)]">|</span>
+                  <span>{currentTrip.citiesCount || (currentTrip.itinerary?.length || 4)} <span className="text-[var(--color-ink-faint)]">Stops</span></span>
+                </div>
               </div>
+              <p className="text-xs text-[var(--color-ink-muted)] md:hidden">
+                From <strong className="text-[var(--color-ink)]">{'\u20B9'}{currentTrip.price.toLocaleString('en-IN')}</strong> &middot; Token {'\u20B9'}{depositAmount.toLocaleString('en-IN')}
+              </p>
             </div>
 
             {/* Right: CTA buttons */}
             <div className="flex items-center gap-2 shrink-0">
               <a href="https://wa.me/919999999999" target="_blank" rel="noopener noreferrer" className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--color-border-hover)] rounded-full text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)] transition-colors">
-                Compare this trip <ChevronRight className="w-3 h-3" />
+                Ask Us <ChevronRight className="w-3 h-3" />
               </a>
-              <Link href={`/trip/${currentTrip.id}/join`}>
-                <button className="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 px-5 rounded-full text-xs md:text-sm transition-colors flex items-center gap-2">
-                  Select Dates <Calendar className="w-3.5 h-3.5" />
-                </button>
-              </Link>
+              {getBookingCTA(true)}
             </div>
           </div>
         </div>

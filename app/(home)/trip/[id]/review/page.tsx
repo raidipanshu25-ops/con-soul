@@ -6,14 +6,21 @@ import Image from "next/image";
 export default async function GuestReviewPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     
-    // Verify trip exists server-side before rendering
-    const tripSnapshot = await db.collection("trips").doc(id).get();
-    
+    // Verify trip exists server-side before rendering (supports ID or slug)
+    let tripSnapshot = await db.collection("trips").doc(id).get();
+    if (!tripSnapshot.exists) {
+        const slugSnap = await db.collection("trips").where("slug", "==", id).limit(1).get();
+        if (!slugSnap.empty) {
+            tripSnapshot = slugSnap.docs[0];
+        }
+    }
+
     if (!tripSnapshot.exists) {
         notFound();
     }
-    
+
     const trip = tripSnapshot.data();
+    const resolvedTripId = tripSnapshot.id;
 
     return (
         <div className="min-h-screen bg-[#09090F] pt-24 pb-12">
@@ -41,7 +48,7 @@ export default async function GuestReviewPage({ params }: { params: Promise<{ id
                 </div>
 
                 {/* Form Component */}
-                <ReviewForm tripId={id} isGuest={true} />
+                <ReviewForm tripId={resolvedTripId} isGuest={true} />
             </div>
         </div>
     );

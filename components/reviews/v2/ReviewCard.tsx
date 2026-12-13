@@ -13,6 +13,7 @@ interface ReviewProps {
         tripName?: string;
         vibeTags?: string[];
         certifiedHighlight?: string;
+        comment?: string;
         squadChemistry?: number;
         consoulHost?: number;
         tripVibe?: number;
@@ -26,11 +27,11 @@ interface ReviewProps {
 }
 
 const ACCENT_COLORS = [
-    { base: '#A855F7', grad: 'from-[#1e0533] via-[#3b0764] to-[#160428]' }, // Purple
-    { base: '#F472B6', grad: 'from-[#3f0618] via-[#7f1d1d] to-[#3f0618]' }, // Pink
-    { base: '#34D399', grad: 'from-[#022c22] via-[#064e3b] to-[#022c22]' }, // Emerald
-    { base: '#60A5FA', grad: 'from-[#0c1a3a] via-[#1e3a5f] to-[#0c1a3a]' }, // Blue
-    { base: '#CCCCCC', grad: 'from-[#2a1200] via-[#4a2000] to-[#2a1200]' }, // Orange
+    { base: '#9333EA', grad: 'from-[#1e0533] via-[#3b0764] to-[#160428]' }, // Purple
+    { base: '#DB2777', grad: 'from-[#3f0618] via-[#7f1d1d] to-[#3f0618]' }, // Pink
+    { base: '#059669', grad: 'from-[#022c22] via-[#064e3b] to-[#022c22]' }, // Emerald
+    { base: '#2563EB', grad: 'from-[#0c1a3a] via-[#1e3a5f] to-[#0c1a3a]' }, // Blue
+    { base: '#EA580C', grad: 'from-[#2a1200] via-[#4a2000] to-[#2a1200]' }, // Orange
 ];
 
 export function ReviewCard({ review, index }: ReviewProps) {
@@ -65,7 +66,7 @@ export function ReviewCard({ review, index }: ReviewProps) {
         : '??';
 
     const renderBar = (label: string, value?: number) => {
-        if (value === undefined) return null;
+        if (value === undefined || value <= 0) return null;
         const percentage = (value / 5.0) * 100;
         
         return (
@@ -88,32 +89,31 @@ export function ReviewCard({ review, index }: ReviewProps) {
             {/* Header */}
             <div className={`p-4 bg-gradient-to-br ${accent.grad} relative`}>
                 <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                         <div 
-                            className="w-10 h-10 rounded-full flex items-center justify-center border-[2px] font-bold text-sm"
+                            className="w-10 h-10 rounded-full flex items-center justify-center border-[2px] font-bold text-sm shrink-0 text-white"
                             style={{ 
                                 borderColor: accent.base, 
-                                backgroundColor: `${accent.base}4D`, // 30% opacity
-                                color: accent.base 
+                                backgroundColor: `${accent.base}4D`,
                             }}
                         >
                             {initials}
                         </div>
-                        <div>
-                            <h3 className="font-bold text-foreground leading-tight line-clamp-1">{review.userName}</h3>
-                            <p className="text-xs text-muted-foreground opacity-80">{review.tripName || 'Traveler'}</p>
+                        <div className="min-w-0">
+                            <h3 className="font-bold text-white leading-tight line-clamp-1">{review.userName}</h3>
+                            <p className="text-xs text-white/75 line-clamp-1">{review.tripName || 'Verified Traveler'}</p>
                         </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0 ml-2">
                         <div className="flex">
                             {[...Array(5)].map((_, i) => (
                                 <Star 
                                     key={i} 
-                                    className={`w-3.5 h-3.5 ${i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-white/20'}`} 
+                                    className={`w-3.5 h-3.5 ${i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-white/25'}`} 
                                 />
                             ))}
                         </div>
-                        <span className="text-[10px] text-muted-foreground opacity-60 mt-1 block">{formatDate(review.createdAt)}</span>
+                        <span className="text-[10px] text-white/65 mt-1 block">{formatDate(review.createdAt)}</span>
                     </div>
                 </div>
             </div>
@@ -140,16 +140,27 @@ export function ReviewCard({ review, index }: ReviewProps) {
                     </div>
                 )}
 
-                {/* Certified Highlight */}
-                {review.certifiedHighlight && (
+                {/* Certified Highlight or Review Comment */}
+                {(review.certifiedHighlight || review.comment) && (
                     <div className="bg-muted p-3 rounded-r-lg border-l-2" style={{ borderColor: accent.base }}>
-                        <span className="text-[9px] uppercase font-semibold text-muted-foreground tracking-wider block mb-1">Certified Highlight</span>
-                        <p className="text-sm text-foreground italic leading-snug">"{review.certifiedHighlight}"</p>
+                        <span className="text-[9px] uppercase font-semibold text-muted-foreground tracking-wider block mb-1">
+                            {review.certifiedHighlight ? 'Certified Highlight' : 'Traveler Review'}
+                        </span>
+                        <p className="text-sm text-foreground italic leading-snug">
+                            &ldquo;{review.certifiedHighlight || review.comment}&rdquo;
+                        </p>
+                        {review.certifiedHighlight && review.comment && review.comment.trim() !== review.certifiedHighlight.trim() && (
+                            <p className="text-xs text-muted-foreground mt-2 leading-snug">
+                                {review.comment}
+                            </p>
+                        )}
                     </div>
                 )}
 
                 {/* Rating Bars */}
-                {(review.squadChemistry !== undefined || review.consoulHost !== undefined || review.tripVibe !== undefined) && (
+                {((review.squadChemistry !== undefined && review.squadChemistry > 0) ||
+                  (review.consoulHost !== undefined && review.consoulHost > 0) ||
+                  (review.tripVibe !== undefined && review.tripVibe > 0)) && (
                     <div className="py-1">
                         {renderBar('Squad Chemistry', review.squadChemistry)}
                         {renderBar('Consoul Host', review.consoulHost)}
@@ -168,7 +179,7 @@ export function ReviewCard({ review, index }: ReviewProps) {
                         </div>
                     )}
                     {review.fomoScore && review.fomoScore !== 'Mildly Sad' && (
-                        <div className="flex-1 flex items-center justify-center text-[10px] font-semibold rounded p-1.5 text-[#FACC15] bg-[#FACC15]/10 border border-[#FACC15]/30 text-center leading-tight">
+                        <div className="flex-1 flex items-center justify-center text-[10px] font-semibold rounded p-1.5 text-amber-700 dark:text-[#FACC15] bg-amber-500/15 border border-amber-500/35 text-center leading-tight">
                             FOMO: {review.fomoScore.includes('Destroyed') ? 'Destroyed' : 'Devastated'}
                         </div>
                     )}

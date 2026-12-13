@@ -95,8 +95,8 @@ export default function PastTripPage() {
 
         const fetchData = async () => {
             try {
-                // Fetch trip data
-                const tripRes = await fetch(`/api/trips/${tripId}`);
+                // Fetch trip data (supports both Firestore ID and slug)
+                const tripRes = await fetch(`/api/trips/${encodeURIComponent(tripId)}`);
                 if (!tripRes.ok) {
                     setTrip(null);
                     setLoading(false);
@@ -105,21 +105,25 @@ export default function PastTripPage() {
                 const tripData = await tripRes.json();
                 setTrip(tripData);
 
-                // Fetch reviews
-                const reviewsRes = await fetch(`/api/reviews?tripId=${tripId}`);
+                // Always query reviews and bookings using canonical Firestore trip document ID
+                const resolvedTripId = tripData.id || tripId;
+
+                const [reviewsRes, bookingsRes] = await Promise.all([
+                    fetch(`/api/reviews?tripId=${encodeURIComponent(resolvedTripId)}`),
+                    session?.user?.email
+                        ? fetch(`/api/user/bookings?tripId=${encodeURIComponent(resolvedTripId)}&checkOnly=true`)
+                        : Promise.resolve(null),
+                ]);
+
                 if (reviewsRes.ok) {
                     const reviewsData: Review[] = await reviewsRes.json();
-                    setReviews(reviewsData);
+                    setReviews(Array.isArray(reviewsData) ? reviewsData : []);
                 }
 
-                // Fetch user's booking if logged in
-                if (session?.user?.email) {
-                    const bookingsRes = await fetch(`/api/user/bookings?tripId=${tripId}&checkOnly=true`);
-                    if (bookingsRes.ok) {
-                        const bookingData = await bookingsRes.json();
-                        if (bookingData.exists && bookingData.booking) {
-                            setBooking(bookingData.booking);
-                        }
+                if (bookingsRes && bookingsRes.ok) {
+                    const bookingData = await bookingsRes.json();
+                    if (bookingData.exists && bookingData.booking) {
+                        setBooking(bookingData.booking);
                     }
                 }
             } catch (error) {
@@ -185,7 +189,16 @@ export default function PastTripPage() {
     }
 
     // Filter reviews to show: Approved reviews OR the user's own review (even if pending)
-    const visibleReviews = reviews.filter(r => r.status === 'approved' || (session?.user?.email && r.email === session.user.email));
+    const visibleReviews = reviews
+        .filter(r => r.status === 'approved' || (session?.user?.email && r.email === session.user.email))
+        .map(r => ({
+            ...r,
+            userName: r.userName || (r as any).name || 'Verified Traveler',
+        }));
+
+    const avgRating = visibleReviews.length > 0
+        ? (visibleReviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / visibleReviews.length).toFixed(1)
+        : null;
 
     return (
         <>
@@ -232,13 +245,22 @@ export default function PastTripPage() {
                     {/* Title Overlay */}
                     <div className="absolute bottom-0 left-0 right-0 p-6 md:p-12">
                         <div className="container mx-auto">
-                            <div className="flex items-center gap-3 mb-4">
-                                <Badge variant="secondary" className="bg-foreground/20 text-white hover:bg-foreground/30 backdrop-blur-md">
+                            <div className="flex flex-wrap items-center gap-3 mb-4">
+                                <Badge variant="secondary" className="bg-black/50 text-white border border-white/20 backdrop-blur-md">
                                     Past Trip
                                 </Badge>
-                                <Badge className="bg-foreground text-background hover:bg-foreground/80">
+                                <Badge className="bg-orange-500 text-white hover:bg-orange-600">
                                     {trip.category}
                                 </Badge>
+                                {avgRating && (
+                                    <a
+                                        href="#trip-reviews"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-bold transition-colors"
+                                    >
+                                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                                        {avgRating} &middot; {visibleReviews.length} Review{visibleReviews.length === 1 ? '' : 's'}
+                                    </a>
+                                )}
                                 {booking?.status === 'confirmed' && (
                                     <Badge className="bg-green-600 text-white hover:bg-green-700 flex items-center gap-1">
                                         <UserCheck className="w-3 h-3" />
@@ -280,10 +302,10 @@ export default function PastTripPage() {
                                                 Write a Review
                                             </Button>
                                         </DialogTrigger>
-                                            <DialogContent className="bg-card border-border text-foreground sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+                                            <DialogContent className="bg-[#09090F] border-white/10 text-white sm:max-w-3xl max-h-[90vh] overflow-y-auto">
                                                 <DialogHeader>
-                                                    <DialogTitle className="text-2xl font-bold text-foreground">Write a Review</DialogTitle>
-                                                    <DialogDescription className="text-muted-foreground">
+                                                    <DialogTitle className="text-2xl font-bold text-white">Write a Review</DialogTitle>
+                                                    <DialogDescription className="text-zinc-400">
                                                         Tell us about your adventure on {trip.title}.
                                                     </DialogDescription>
                                                 </DialogHeader>
@@ -314,6 +336,27 @@ export default function PastTripPage() {
                                     </p>
                                 </div>
                             )}
+
+                            {/* Traveler Reviews Section — Prominently displayed first */}
+                            <section id="trip-reviews" className="bg-card rounded-2xl border border-border p-6 md:p-8 scroll-mt-24">
+                                <div className="flex flex-wrap items-center justify-between gap-4 mb-2">
+                                    <div>
+                                        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-orange-500 block mb-1">
+                                            Verified Voices
+                                        </span>
+                                        <h2 className="text-2xl md:text-3xl font-display font-bold text-foreground">
+                                            Traveler Reviews {visibleReviews.length > 0 ? `(${visibleReviews.length})` : ''}
+                                        </h2>
+                                    </div>
+                                    <Link
+                                        href={`/trip/${trip.id}/review`}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
+                                    >
+                                        Write a Review
+                                    </Link>
+                                </div>
+                                <ReviewFeed reviews={visibleReviews} tripId={trip.id} />
+                            </section>
 
                             {/* Trip Highlights */}
                             <div className="bg-card rounded-2xl border border-border p-6 md:p-8">
@@ -371,9 +414,6 @@ export default function PastTripPage() {
                                         ))}
                                     </div>
                                 </div>
-                            )}
-                            {visibleReviews.length > 0 && (
-                                <ReviewFeed reviews={visibleReviews} tripId={trip.id} />
                             )}
                         </div>
 

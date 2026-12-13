@@ -121,23 +121,31 @@ export function TripRowItem({ trip, index }: TripRowItemProps) {
           </div>
 
           {/* Price + CTA */}
-          <div className="flex items-center justify-between gap-4 pt-2.5 border-t border-[var(--color-border-subtle)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-[var(--color-border-subtle)]">
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--color-ink-faint)]">From</span>
               <span className="text-xl sm:text-2xl font-black text-[var(--color-ink)]">₹{Number(trip.price).toLocaleString('en-IN')}</span>
               {trip.originalPrice && trip.originalPrice > trip.price && (
                 <span className="text-xs line-through text-[var(--color-ink-faint)]">₹{Number(trip.originalPrice).toLocaleString('en-IN')}</span>
               )}
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500 ml-1">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 ml-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> Reserve for ₹{registrationDeposit}
               </span>
             </div>
-            <Link
-              href={tripTargetUrl}
-              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-sm shadow-orange-500/20 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
-            >
-              View Itinerary <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              <Link
+                href={tripTargetUrl}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 border border-[var(--color-border-hover)] hover:border-orange-500/60 hover:bg-orange-500/5 text-[var(--color-ink)] font-bold py-2.5 px-3.5 sm:px-4 rounded-xl text-xs uppercase tracking-wider transition-all whitespace-nowrap"
+              >
+                Explore Itinerary
+              </Link>
+              <Link
+                href={`/trip/${trip.id}/join`}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold py-2.5 px-4 sm:px-5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-sm shadow-orange-500/20 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+              >
+                Book Now <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
