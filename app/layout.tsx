@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -236,11 +235,9 @@ export default function RootLayout({
         </a>
 
         <ThemeProvider attribute="class" defaultTheme="light" themes={["light", "dark"]} enableSystem={false}>
-          <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || 'pk_test_Y2xlcmsuY29uLXNvdWwuaW4k'}>
-            <div id="main-content">
-              {children}
-            </div>
-          </ClerkProvider>
+          <div id="main-content">
+            {children}
+          </div>
           <Toaster />
         </ThemeProvider>
         {/* Analytics */}

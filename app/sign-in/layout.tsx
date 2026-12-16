@@ -1,3 +1,5 @@
+import { ClerkScopedProvider } from "@/components/auth/ClerkScopedProvider";
+
 // Force dynamic rendering to prevent prerendering failures when Clerk env vars are missing
 export const dynamic = 'force-dynamic';
 
@@ -6,5 +8,5 @@ export default function SignInLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return <ClerkScopedProvider>{children}</ClerkScopedProvider>;
 }

@@ -1,20 +1,31 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { signIn, useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, ArrowRight, Award, ArrowLeft } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { getNextAuthErrorMessage } from "@/lib/auth-errors";
 
-export default function AmbassadorLoginPage() {
+function AmbassadorLoginForm() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
     const [error, setError] = useState("");
     const { data: session } = useSession();
+
+    const errorParam = searchParams.get("error");
+
+    useEffect(() => {
+        if (errorParam) {
+            setError(getNextAuthErrorMessage(errorParam));
+        }
+    }, [errorParam]);
 
     useEffect(() => {
         if (session) {
@@ -65,14 +76,7 @@ export default function AmbassadorLoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col font-sans">
-            <Header />
-
-            <main className="flex-grow flex items-center justify-center px-4 py-24 md:py-28 relative overflow-hidden">
-                {/* Background Atmosphere */}
-                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 via-transparent to-orange-500/5 pointer-events-none" />
-
-                <div className="w-full max-w-md relative z-10">
+        <div className="w-full max-w-md relative z-10">
                     {/* Back link */}
                     <Link
                         href="/"
@@ -106,12 +110,14 @@ export default function AmbassadorLoginPage() {
 
                         <button
                             type="button"
-                            onClick={() =>
+                            disabled={googleLoading || isLoading}
+                            onClick={() => {
+                                setGoogleLoading(true);
                                 signIn("google", {
                                     callbackUrl: "/ambassador",
-                                })
-                            }
-                            className="w-full bg-[var(--color-canvas)] hover:bg-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] text-[var(--color-ink)] font-semibold py-3.5 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.99] mb-6 group cursor-pointer"
+                                });
+                            }}
+                            className="w-full bg-[var(--color-canvas)] hover:bg-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] text-[var(--color-ink)] font-semibold py-3.5 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.99] mb-6 group cursor-pointer disabled:opacity-60"
                         >
                             <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                                 <path
@@ -132,7 +138,7 @@ export default function AmbassadorLoginPage() {
                                 />
                             </svg>
                             <span className="text-sm font-bold text-[var(--color-ink)]">
-                                Continue with Google
+                                {googleLoading ? "Connecting to Google..." : "Continue with Google"}
                             </span>
                         </button>
 
@@ -236,6 +242,21 @@ export default function AmbassadorLoginPage() {
                         </div>
                     </div>
                 </div>
+    );
+}
+
+export default function AmbassadorLoginPage() {
+    return (
+        <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col font-sans">
+            <Header />
+
+            <main className="flex-grow flex items-center justify-center px-4 py-24 md:py-28 relative overflow-hidden">
+                {/* Background Atmosphere */}
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 via-transparent to-orange-500/5 pointer-events-none" />
+
+                <Suspense fallback={<div className="text-[var(--color-ink-muted)] text-sm animate-pulse">Loading portal...</div>}>
+                    <AmbassadorLoginForm />
+                </Suspense>
             </main>
 
             <Footer />

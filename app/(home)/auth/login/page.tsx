@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Mail, Lock, ArrowRight } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { getNextAuthErrorMessage } from "@/lib/auth-errors";
 
 function LoginForm() {
     const router = useRouter();
@@ -14,6 +15,7 @@ function LoginForm() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
     const [error, setError] = useState("");
     const { data: session } = useSession();
 
@@ -29,23 +31,7 @@ function LoginForm() {
     // Handle OAuth & NextAuth error query parameters
     useEffect(() => {
         if (errorParam) {
-            switch (errorParam) {
-                case "OAuthCallback":
-                case "OAuthSignin":
-                    setError("Google sign-in could not be completed. Please try again.");
-                    break;
-                case "OAuthAccountNotLinked":
-                    setError("An account already exists with this email using a different sign-in method.");
-                    break;
-                case "AccessDenied":
-                    setError("Access was denied during sign-in. Please try again.");
-                    break;
-                case "Configuration":
-                    setError("Temporary authentication server configuration issue. Please try again.");
-                    break;
-                default:
-                    setError("Unable to sign in. Please verify your credentials and try again.");
-            }
+            setError(getNextAuthErrorMessage(errorParam));
         }
     }, [errorParam]);
 
@@ -98,16 +84,22 @@ function LoginForm() {
 
                 <button
                     type="button"
-                    onClick={() => signIn("google", { callbackUrl })}
-                    className="w-full bg-[var(--color-canvas)] hover:bg-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] text-[var(--color-ink)] font-semibold py-3.5 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.99] mb-6 group cursor-pointer"
+                    disabled={googleLoading || isLoading}
+                    onClick={() => {
+                        setGoogleLoading(true);
+                        signIn("google", { callbackUrl });
+                    }}
+                    className="w-full bg-[var(--color-canvas)] hover:bg-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] text-[var(--color-ink)] font-semibold py-3.5 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.99] mb-6 group cursor-pointer disabled:opacity-60"
                 >
                     <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-                        <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.3 8.9 5 12 5z"/>
-                        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
-                        <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7.4C.6 9.4 0 11.6 0 13.8s.6 4.4 1.6 6.4l3.7-2.9z"/>
-                        <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.3-6.7-5.2L1.6 16c1.9 3.8 5.8 6.4 10.4 6.4z"/>
+                        <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.3 8.9 5 12 5z" />
+                        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z" />
+                        <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7.4C.6 9.4 0 11.6 0 13.8s.6 4.4 1.6 6.4l3.7-2.9z" />
+                        <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.3-6.7-5.2L1.6 16c1.9 3.8 5.8 6.4 10.4 6.4z" />
                     </svg>
-                    <span className="text-sm font-bold text-[var(--color-ink)]">Continue with Google</span>
+                    <span className="text-sm font-bold text-[var(--color-ink)]">
+                        {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+                    </span>
                 </button>
 
                 <div className="relative my-6">

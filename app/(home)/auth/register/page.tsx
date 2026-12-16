@@ -1,23 +1,33 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useSession, signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, User, ArrowRight } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { getNextAuthErrorMessage } from "@/lib/auth-errors";
 
-export default function RegisterPage() {
+function RegisterForm() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [number, setNumber] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
     const [error, setError] = useState("");
     const { data: session } = useSession();
+
+    const errorParam = searchParams.get("error");
+
+    useEffect(() => {
+        if (errorParam) {
+            setError(getNextAuthErrorMessage(errorParam));
+        }
+    }, [errorParam]);
 
     useEffect(() => {
         if (session) {
@@ -64,14 +74,7 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col font-sans">
-            <Header />
-
-            <main className="flex-grow flex items-center justify-center px-4 py-24 md:py-28 relative overflow-hidden">
-                {/* Background Atmosphere */}
-                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 via-transparent to-orange-500/5 pointer-events-none" />
-
-                <div className="w-full max-w-md relative z-10">
+        <div className="w-full max-w-md relative z-10">
                     <div className="text-center mb-8">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/25 text-orange-500 text-[11px] font-bold uppercase tracking-[0.2em] mb-3">
                             New Explorer
@@ -93,8 +96,12 @@ export default function RegisterPage() {
 
                         <button
                             type="button"
-                            onClick={() => signIn("google", { callbackUrl: "/" })}
-                            className="w-full bg-[var(--color-canvas)] hover:bg-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] text-[var(--color-ink)] font-semibold py-3.5 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.99] mb-6 group cursor-pointer"
+                            disabled={googleLoading || isLoading}
+                            onClick={() => {
+                                setGoogleLoading(true);
+                                signIn("google", { callbackUrl: "/" });
+                            }}
+                            className="w-full bg-[var(--color-canvas)] hover:bg-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] text-[var(--color-ink)] font-semibold py-3.5 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.99] mb-6 group cursor-pointer disabled:opacity-60"
                         >
                             <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                                 <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.3 8.9 5 12 5z"/>
@@ -102,7 +109,9 @@ export default function RegisterPage() {
                                 <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7.4C.6 9.4 0 11.6 0 13.8s.6 4.4 1.6 6.4l3.7-2.9z"/>
                                 <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.3-6.7-5.2L1.6 16c1.9 3.8 5.8 6.4 10.4 6.4z"/>
                             </svg>
-                            <span className="text-sm font-bold text-[var(--color-ink)]">Continue with Google</span>
+                            <span className="text-sm font-bold text-[var(--color-ink)]">
+                                {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+                            </span>
                         </button>
 
                         <div className="relative my-6">
@@ -215,6 +224,21 @@ export default function RegisterPage() {
                         </p>
                     </div>
                 </div>
+    );
+}
+
+export default function RegisterPage() {
+    return (
+        <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col font-sans">
+            <Header />
+
+            <main className="flex-grow flex items-center justify-center px-4 py-24 md:py-28 relative overflow-hidden">
+                {/* Background Atmosphere */}
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 via-transparent to-orange-500/5 pointer-events-none" />
+
+                <Suspense fallback={<div className="text-[var(--color-ink-muted)] text-sm animate-pulse">Loading...</div>}>
+                    <RegisterForm />
+                </Suspense>
             </main>
 
             <Footer />

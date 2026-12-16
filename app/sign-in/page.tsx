@@ -1,32 +1,44 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import CustomSignInForm from "@/components/auth/CustomSignInForm";
+import { ClerkLoadErrorNotice } from "@/components/auth/ClerkLoadErrorNotice";
 
 export default function SignInPage() {
   const router = useRouter();
   const { isSignedIn, isLoaded } = useUser();
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
 
   useEffect(() => {
-    if (isLoaded && isSignedIn) {
-      router.replace("/dashboard");
+    if (isLoaded) {
+      setLoadTimedOut(false);
+      if (isSignedIn) {
+        router.replace("/dashboard");
+      }
+      return;
     }
+    const timer = setTimeout(() => setLoadTimedOut(true), 4500);
+    return () => clearTimeout(timer);
   }, [isLoaded, isSignedIn, router]);
 
-  // Show loading state while checking auth
+  // Show loading state or domain-SSL diagnostic notice while checking auth
   if (!isLoaded) {
     return (
       <div
-        className="min-h-screen flex items-center justify-center bg-black"
+        className="min-h-screen flex items-center justify-center bg-black px-4"
         style={{
           fontFamily: "var(--font-primary)",
         }}
       >
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-white/10 border-t-gold rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-400">Loading...</p>
-        </div>
+        {loadTimedOut ? (
+          <ClerkLoadErrorNotice />
+        ) : (
+          <div className="text-center">
+            <div className="w-12 h-12 border-4 border-white/10 border-t-gold rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-gray-400">Loading...</p>
+          </div>
+        )}
       </div>
     );
   }
@@ -57,7 +69,7 @@ export default function SignInPage() {
       {/* Bottom Branding */}
       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-center z-10">
         <p className="text-sm text-gray-500">
-          © 2025 CONSOUL INDIA . All rights reserved.
+          © {new Date().getFullYear()} CONSOUL INDIA. All rights reserved.
         </p>
       </div>
     </div>

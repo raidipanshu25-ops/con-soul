@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { DashboardClientWrapper } from "./DashboardClientWrapper";
+import { ClerkScopedProvider } from "@/components/auth/ClerkScopedProvider";
 
 export const dynamic = 'force-dynamic';
 
@@ -13,5 +14,9 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardClientWrapper>{children}</DashboardClientWrapper>;
+  return (
+    <ClerkScopedProvider>
+      <DashboardClientWrapper>{children}</DashboardClientWrapper>
+    </ClerkScopedProvider>
+  );
 }
