@@ -35,7 +35,9 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
   const countriesCount = trip.countriesCount || 1;
   const citiesCount = trip.citiesCount || (routeStops.length > 1 ? routeStops.length : 4);
   const transitMode = trip.mode === 'train' ? 'Train & Coach' : 'Force Urbania';
-  const registrationDeposit = trip.registrationAmount || 999;
+  const registrationDeposit = trip.registrationAmount && Number(trip.registrationAmount) > 0
+    ? Number(trip.registrationAmount)
+    : null;
   const tripTargetUrl = `${detailBasePath}/${trip.slug || trip.id}`;
 
   return (
@@ -56,9 +58,11 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
             <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/15">
               {trip.category || 'Group Tour'}
             </span>
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-500 text-white shadow-md shadow-orange-500/25">
-              ₹{registrationDeposit} Deposit
-            </span>
+            {registrationDeposit && (
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-500 text-white shadow-md shadow-orange-500/25">
+                ₹{registrationDeposit} Token
+              </span>
+            )}
           </div>
           <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between text-[11px] text-white/90">
             <span className="inline-flex items-center gap-1 font-bold bg-white/15 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/20">
@@ -129,9 +133,11 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
               {trip.originalPrice && trip.originalPrice > trip.price && (
                 <span className="text-xs line-through text-[var(--color-ink-faint)]">₹{Number(trip.originalPrice).toLocaleString('en-IN')}</span>
               )}
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 ml-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Reserve for ₹{registrationDeposit}
-              </span>
+              {registrationDeposit && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 ml-1">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Reserve for ₹{registrationDeposit}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
               <Link

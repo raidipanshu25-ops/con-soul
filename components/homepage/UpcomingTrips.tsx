@@ -42,7 +42,7 @@ export function UpcomingTrips({ trips }: UpcomingTripsProps) {
           </h2>
 
           <p className="text-sm md:text-base text-[var(--color-ink-muted)] max-w-2xl mx-auto leading-relaxed">
-            Curated group trips designed for curious young minds. Lock your seat with just <strong className="text-[var(--color-ink)] font-bold">₹999 deposit</strong>.
+            Curated pan-India group trips designed for curious minds from verified campuses.
           </p>
         </div>
 

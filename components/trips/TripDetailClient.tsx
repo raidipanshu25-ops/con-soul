@@ -474,25 +474,6 @@ export default function TripDetailClient({
                       Max {currentTrip.maxParticipants} People
                     </span>
                   </div>
-
-                  {/* Hero Action CTAs */}
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    {getBookingCTA(false)}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('map-itinerary');
-                        const el = document.getElementById('tab-section-map-itinerary');
-                        if (el) {
-                          const y = el.getBoundingClientRect().top + window.scrollY - 72;
-                          window.scrollTo({ top: y, behavior: 'smooth' });
-                        }
-                      }}
-                      className="w-full sm:w-auto px-6 py-3.5 rounded-full border border-white/30 bg-black/35 hover:bg-black/55 backdrop-blur-md text-white font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      Explore Itinerary <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
                 </div>
               </div>
 
@@ -577,11 +558,11 @@ export default function TripDetailClient({
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            2. CONTIKI-STYLE 3-TAB NAVIGATION (Overview | Map & Itinerary | FAQs) + BOOK CTA
+            2. CONTIKI-STYLE 3-TAB NAVIGATION (Overview | Map & Itinerary | FAQs)
         ═══════════════════════════════════════════════════════════ */}
         <div className={`sticky top-0 z-30 bg-[var(--color-canvas)]/95 backdrop-blur-xl border-b border-[var(--color-border-subtle)] transition-shadow ${scrolled ? 'shadow-md' : ''}`}>
-          <div className="container mx-auto max-w-5xl px-4 flex items-center justify-between gap-3">
-            <nav className="flex items-center gap-5 md:gap-8 overflow-x-auto scrollbar-none">
+          <div className="container mx-auto max-w-5xl px-4">
+            <nav className="flex items-center gap-6 md:gap-8 overflow-x-auto scrollbar-none">
               {TAB_SECTIONS.map((tab) => (
                 <button
                   key={tab.id}
@@ -600,14 +581,6 @@ export default function TripDetailClient({
                 </button>
               ))}
             </nav>
-
-            <div className="flex items-center gap-3 shrink-0 py-2">
-              <div className="hidden md:block text-right">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--color-ink-faint)] font-bold">From</p>
-                <p className="text-sm font-black text-[var(--color-ink)] leading-none">{'\u20B9'}{currentTrip.price.toLocaleString('en-IN')}</p>
-              </div>
-              {getBookingCTA(true)}
-            </div>
           </div>
         </div>
 
@@ -643,14 +616,6 @@ export default function TripDetailClient({
                 <p className="text-xs text-[var(--color-ink-faint)] uppercase tracking-wider mb-1">Accommodation</p>
                 <p className="text-sm text-[var(--color-ink-muted)]">Handpicked Stays (Triple Sharing)</p>
               </div>
-            </div>
-
-            {/* Direct Overview Booking Action */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-              {getBookingCTA(false)}
-              <span className="text-xs text-[var(--color-ink-muted)] font-medium">
-                Reserve your spot with just {'\u20B9'}{depositAmount.toLocaleString('en-IN')} token
-              </span>
             </div>
 
             {/* What's included — Contiki-style vertical icon list */}

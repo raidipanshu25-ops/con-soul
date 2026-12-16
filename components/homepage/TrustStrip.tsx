@@ -14,7 +14,7 @@ const stats = [
 
 const guarantees = [
     { icon: ShieldCheck, label: "100% Safe & Secure", id: "safe" },
-    { icon: CreditCard, label: "Low Deposit", id: "deposit" },
+    { icon: CreditCard, label: "Transparent Pricing", id: "pricing" },
     { icon: Compass, label: "Curated Itineraries", id: "curated" },
     { icon: UserCheck, label: "Verified Trip Captains", id: "captains" },
 ];
