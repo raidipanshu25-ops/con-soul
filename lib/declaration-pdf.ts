@@ -26,7 +26,8 @@ interface LoadedImage {
 
 async function fetchImageAsJpegDataUrl(
     url: string,
-    maxDimension = 1200
+    maxDimension = 1200,
+    circularCrop = false
 ): Promise<LoadedImage | null> {
     try {
         const res = await fetch(url, { credentials: "include" });
@@ -50,20 +51,32 @@ async function fetchImageAsJpegDataUrl(
             const targetHeight = Math.max(1, Math.round(naturalHeight * scale));
 
             const canvas = document.createElement("canvas");
-            canvas.width = targetWidth;
-            canvas.height = targetHeight;
+            canvas.width = circularCrop ? Math.min(targetWidth, targetHeight) : targetWidth;
+            canvas.height = circularCrop ? Math.min(targetWidth, targetHeight) : targetHeight;
 
             const ctx = canvas.getContext("2d");
             if (!ctx) return null;
 
             ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, targetWidth, targetHeight);
-            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (circularCrop) {
+                const size = canvas.width;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.clip();
+                ctx.drawImage(img, 0, 0, size, size);
+                ctx.restore();
+            } else {
+                ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+            }
 
             return {
-                dataUrl: canvas.toDataURL("image/jpeg", 0.9),
-                width: targetWidth,
-                height: targetHeight,
+                dataUrl: canvas.toDataURL("image/jpeg", 0.92),
+                width: canvas.width,
+                height: canvas.height,
             };
         } finally {
             URL.revokeObjectURL(objectUrl);
@@ -92,17 +105,56 @@ function fitIntoBox(
     };
 }
 
+function formatAadhaarDisplay(raw?: string): string {
+    const digits = String(raw || "").replace(/\D/g, "");
+    if (digits.length === 12) {
+        return `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8, 12)}`;
+    }
+    return raw?.trim() || "Submitted";
+}
+
 function sanitizeFilename(raw: string): string {
-    return raw
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "")
-        .slice(0, 40) || "traveler";
+    return (
+        raw
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "")
+            .slice(0, 40) || "traveler"
+    );
+}
+
+function drawSectionHeading(
+    doc: jsPDF,
+    num: string,
+    title: string,
+    x: number,
+    y: number,
+    width: number,
+    rightMeta?: string
+) {
+    doc.setFillColor(217, 119, 6);
+    doc.rect(x, y - 3.2, 2.2, 3.6, "F");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`${num}  ${title}`, x + 4.5, y);
+
+    if (rightMeta) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.8);
+        doc.setTextColor(71, 85, 105);
+        doc.text(rightMeta, x + width, y, { align: "right" });
+    }
+
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.35);
+    doc.line(x, y + 2, x + width, y + 2);
 }
 
 /**
- * Generate and download an A4 PDF Self-Declaration placing Aadhaar first on top,
- * followed by traveler details + pasted passport photo, indemnity clauses, and manual signature boxes.
+ * Generate a clean, spacious A4 PDF Self-Declaration:
+ * Editorial letterhead -> Top Aadhaar Front/Back -> Traveler Details & Passport Photo -> Undertaking -> Ink Signatures.
  */
 export async function downloadDeclarationPdf(
     input: DeclarationPdfInput
@@ -110,10 +162,16 @@ export async function downloadDeclarationPdf(
     const assetBase = `/api/bookings/${encodeURIComponent(input.bookingId)}/declaration-assets`;
 
     const [logoImg, frontImg, backImg, photoImg] = await Promise.all([
-        fetchImageAsJpegDataUrl("/images/logo.png", 320),
-        input.hasAadhaarFront ? fetchImageAsJpegDataUrl(`${assetBase}?asset=front`) : Promise.resolve(null),
-        input.hasAadhaarBack ? fetchImageAsJpegDataUrl(`${assetBase}?asset=back`) : Promise.resolve(null),
-        input.hasPassportPhoto ? fetchImageAsJpegDataUrl(`${assetBase}?asset=photo`, 700) : Promise.resolve(null),
+        fetchImageAsJpegDataUrl("/images/logo.png", 320, true),
+        input.hasAadhaarFront
+            ? fetchImageAsJpegDataUrl(`${assetBase}?asset=front`)
+            : Promise.resolve(null),
+        input.hasAadhaarBack
+            ? fetchImageAsJpegDataUrl(`${assetBase}?asset=back`)
+            : Promise.resolve(null),
+        input.hasPassportPhoto
+            ? fetchImageAsJpegDataUrl(`${assetBase}?asset=photo`, 700)
+            : Promise.resolve(null),
     ]);
 
     const doc = new jsPDF({
@@ -123,334 +181,364 @@ export async function downloadDeclarationPdf(
     });
 
     const pageWidth = 210;
-    const margin = 12;
-    const contentWidth = pageWidth - margin * 2; // 186mm
+    const margin = 15;
+    const contentWidth = pageWidth - margin * 2; // 180mm
 
-    // Outer page border frame
-    doc.setDrawColor(30, 41, 59);
-    doc.setLineWidth(0.5);
-    doc.rect(8, 8, 194, 281);
-
-    // Header band
-    doc.setFillColor(17, 24, 39);
-    doc.rect(8, 8, 194, 23, "F");
+    // Top subtle gold accent rule
     doc.setFillColor(217, 119, 6);
-    doc.rect(8, 30.2, 194, 1.2, "F");
+    doc.rect(margin, 9, contentWidth, 1, "F");
 
+    // Clean White Editorial Letterhead
     if (logoImg) {
-        doc.addImage(logoImg.dataUrl, "JPEG", 12, 11, 16, 16);
+        doc.addImage(logoImg.dataUrl, "JPEG", margin, 13.5, 14, 14);
     }
 
-    const titleX = logoImg ? 32 : 13;
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    doc.text("CONSOUL INDIA", titleX, 17);
-
-    doc.setTextColor(251, 191, 36);
-    doc.setFontSize(8.5);
-    doc.text("TRAVELER SELF-DECLARATION, INDEMNITY & RISK UNDERTAKING", titleX, 22.5);
-
-    doc.setTextColor(203, 213, 225);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
-    doc.text("consoulindia.social  |  Pan-India Youth & Institute Community Expeditions", titleX, 27.5);
-
-    // Right metadata in header
-    doc.setTextColor(248, 250, 252);
-    doc.setFontSize(7.5);
-    doc.text(`Booking ID: ${input.bookingId}`, 198, 15.5, { align: "right" });
-    doc.text(
-        `Generated: ${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`,
-        198,
-        20.5,
-        { align: "right" }
-    );
-    if (input.tripDates) {
-        doc.text(`Trip Dates: ${input.tripDates}`, 198, 25.5, { align: "right" });
-    }
-
-    let y = 35;
-
-    // 1. TOP SECTION — AADHAAR CARD FIRST
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(203, 213, 225);
-    doc.setLineWidth(0.3);
-    doc.rect(margin, y, contentWidth, 6, "FD");
-
+    const brandX = logoImg ? margin + 17.5 : margin;
     doc.setTextColor(15, 23, 42);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.text("1. VERIFIED IDENTITY DOCUMENT — AADHAAR CARD", margin + 2.5, y + 4.2);
+    doc.setFontSize(14);
+    doc.text("CONSOUL INDIA", brandX, 18.5);
 
-    const aadhaarDisplay = input.aadhaarNo?.trim()
-        ? `Aadhaar No: ${input.aadhaarNo.trim()}`
-        : "Aadhaar No: Submitted";
+    doc.setTextColor(180, 83, 9);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    doc.text("TRAVELER SELF-DECLARATION & RISK UNDERTAKING", brandX, 23.2);
+
+    doc.setTextColor(100, 116, 139);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text(aadhaarDisplay, margin + contentWidth - 2.5, y + 4.2, { align: "right" });
+    doc.setFontSize(7.2);
+    doc.text(
+        "consoulindia.social   |   Pan-India Youth & Institute Expeditions",
+        brandX,
+        27.3
+    );
 
-    y += 7.5;
-    const cardW = (contentWidth - 6) / 2; // 90mm each
-    const cardH = 42;
+    // Header right metadata
+    doc.setTextColor(71, 85, 105);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.text(`Booking ID: ${input.bookingId}`, margin + contentWidth, 17.5, {
+        align: "right",
+    });
 
-    const aadhaarBoxes: { label: string; img: LoadedImage | null; x: number }[] = [
-        { label: "Aadhaar Front Side", img: frontImg, x: margin },
-        { label: "Aadhaar Back Side", img: backImg, x: margin + cardW + 6 },
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.2);
+    if (input.tripDates) {
+        doc.text(`Trip Dates: ${input.tripDates}`, margin + contentWidth, 22, {
+            align: "right",
+        });
+    }
+    doc.text(
+        `Issued: ${new Date().toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+        })}`,
+        margin + contentWidth,
+        input.tripDates ? 26.2 : 22,
+        { align: "right" }
+    );
+
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.4);
+    doc.line(margin, 31.5, margin + contentWidth, 31.5);
+
+    // 01. TOP SECTION — VERIFIED AADHAAR CARD FIRST
+    let y = 39;
+    drawSectionHeading(
+        doc,
+        "01",
+        "IDENTITY VERIFICATION — AADHAAR CARD",
+        margin,
+        y,
+        contentWidth,
+        `Aadhaar No: ${formatAadhaarDisplay(input.aadhaarNo)}`
+    );
+
+    y += 5.5;
+    const cardGap = 8;
+    const cardW = (contentWidth - cardGap) / 2; // 86mm
+    const cardH = 39;
+
+    const aadhaarSides: { label: string; img: LoadedImage | null; x: number }[] = [
+        { label: "FRONT SIDE", img: frontImg, x: margin },
+        { label: "BACK SIDE", img: backImg, x: margin + cardW + cardGap },
     ];
 
-    for (const box of aadhaarBoxes) {
-        doc.setDrawColor(148, 163, 184);
-        doc.setFillColor(255, 255, 255);
-        doc.rect(box.x, y, cardW, cardH, "FD");
+    for (const side of aadhaarSides) {
+        doc.setDrawColor(203, 213, 225);
+        doc.setFillColor(250, 250, 250);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(side.x, y, cardW, cardH, 1.8, 1.8, "FD");
 
-        doc.setTextColor(71, 85, 105);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(7);
-        doc.text(box.label.toUpperCase(), box.x + 2, y + 3.8);
+        doc.setFontSize(6.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(side.label, side.x + 3.5, y + 4.8);
 
-        if (box.img) {
+        if (side.img) {
             const fitted = fitIntoBox(
-                box.img.width,
-                box.img.height,
-                box.x + 1.5,
-                y + 5,
-                cardW - 3,
-                cardH - 6.5
+                side.img.width,
+                side.img.height,
+                side.x + 3,
+                y + 6.5,
+                cardW - 6,
+                cardH - 9
             );
-            doc.addImage(box.img.dataUrl, "JPEG", fitted.x, fitted.y, fitted.w, fitted.h);
+            doc.addImage(side.img.dataUrl, "JPEG", fitted.x, fitted.y, fitted.w, fitted.h);
         } else {
-            doc.setTextColor(148, 163, 184);
             doc.setFont("helvetica", "italic");
-            doc.setFontSize(8);
-            doc.text("Image Not Attached", box.x + cardW / 2, y + cardH / 2 + 1, {
+            doc.setFontSize(7.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text("Document Not Attached", side.x + cardW / 2, y + cardH / 2 + 2, {
                 align: "center",
             });
         }
     }
 
-    y += cardH + 4;
+    y += cardH + 9;
 
-    // 2. JUST BELOW AADHAAR — TRAVELER DETAILS & PASSPORT PHOTO BOX
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(203, 213, 225);
-    doc.rect(margin, y, contentWidth, 6, "FD");
+    // 02. JUST BELOW AADHAAR — CLEAN KEY-VALUE DETAILS + PASSPORT PHOTO
+    drawSectionHeading(
+        doc,
+        "02",
+        "TRAVELER DETAILS & PHOTOGRAPH",
+        margin,
+        y,
+        contentWidth
+    );
 
-    doc.setTextColor(15, 23, 42);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.text("2. TRAVELER DETAILS & PASSPORT SIZE PHOTOGRAPH", margin + 2.5, y + 4.2);
+    y += 5.5;
+    const photoBoxW = 39;
+    const photoBoxH = 48;
+    const detailsW = contentWidth - photoBoxW - 9; // 132mm
+    const photoX = margin + detailsW + 9;
 
-    y += 7.5;
-    const photoColW = 40; // 35x45mm frame inside 40mm column
-    const detailsColW = contentWidth - photoColW - 4; // 142mm
-    const section2H = 50;
-
-    // Passport Photo Box (Right side)
-    const photoBoxX = margin + detailsColW + 4;
-    doc.setDrawColor(30, 41, 59);
+    // Passport Photo Card (Clean Mat Frame)
+    doc.setDrawColor(148, 163, 184);
     doc.setFillColor(255, 255, 255);
-    doc.rect(photoBoxX, y, photoColW, section2H, "FD");
+    doc.setLineWidth(0.35);
+    doc.roundedRect(photoX, y, photoBoxW, photoBoxH, 1.8, 1.8, "FD");
 
     if (photoImg) {
         const fitted = fitIntoBox(
             photoImg.width,
             photoImg.height,
-            photoBoxX + 1.5,
-            y + 1.5,
-            photoColW - 3,
-            section2H - 7
+            photoX + 2.5,
+            y + 2.5,
+            photoBoxW - 5,
+            photoBoxH - 9
         );
         doc.addImage(photoImg.dataUrl, "JPEG", fitted.x, fitted.y, fitted.w, fitted.h);
-        doc.setTextColor(21, 128, 61);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(6.5);
-        doc.text("TRAVELER PHOTOGRAPH", photoBoxX + photoColW / 2, y + section2H - 2, {
+        doc.setFontSize(6);
+        doc.setTextColor(100, 116, 139);
+        doc.text("PASSPORT PHOTO", photoX + photoBoxW / 2, y + photoBoxH - 2.3, {
             align: "center",
         });
     } else {
-        doc.setTextColor(100, 116, 139);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.5);
-        doc.text("AFFIX PASSPORT", photoBoxX + photoColW / 2, y + 21, { align: "center" });
-        doc.text("SIZE PHOTO HERE", photoBoxX + photoColW / 2, y + 25.5, { align: "center" });
+        doc.setFontSize(7);
+        doc.setTextColor(100, 116, 139);
+        doc.text("AFFIX PASSPORT", photoX + photoBoxW / 2, y + 21, { align: "center" });
+        doc.text("PHOTOGRAPH", photoX + photoBoxW / 2, y + 25.5, { align: "center" });
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(6.5);
-        doc.text("(3.5 cm x 4.5 cm)", photoBoxX + photoColW / 2, y + 30.5, { align: "center" });
+        doc.setFontSize(6.3);
+        doc.text("(3.5 cm x 4.5 cm)", photoX + photoBoxW / 2, y + 30.2, { align: "center" });
     }
 
-    // Details Grid (Left side)
-    const rows: [string, string, string, string][] = [
-        [
-            "Full Name",
-            input.fullName || "-",
-            "Mobile No",
-            input.mobileNo || "-",
-        ],
-        [
-            "Email Address",
-            input.email || "-",
-            "Trip Name",
-            input.tripTitle || "-",
-        ],
-        [
-            "Destination",
-            input.tripDestination || "-",
-            "Seat / Mode",
-            [input.seatNumber ? `Seat ${input.seatNumber}` : "", input.transportMode]
-                .filter(Boolean)
-                .join(" / ") || "Standard",
-        ],
-        [
-            "Guardian Name",
-            input.details?.parentGuardianName?.trim() || "______________________",
-            "Emergency Ph",
-            [
-                input.details?.emergencyContactName?.trim(),
-                input.details?.emergencyContactPhone?.trim(),
-            ]
-                .filter(Boolean)
-                .join(" - ") || "______________________",
-        ],
-        [
-            "Address",
-            input.details?.address?.trim() ||
-                "____________________________________________________________",
-            "Place / City",
-            input.details?.place?.trim() || "______________",
-        ],
-    ];
+    // Airy Horizontal Rule-Separated Rows (4 rows x 12mm = 48mm)
+    const rowH = 12;
+    const halfColW = (detailsW - 6) / 2;
+    const rightColX = margin + halfColW + 6;
 
-    const rowH = section2H / rows.length; // 10mm per row
-    const col1W = detailsColW * 0.54;
-    const col2W = detailsColW - col1W;
-
-    rows.forEach(([labelA, valA, labelB, valB], idx) => {
-        const ry = y + idx * rowH;
-        doc.setDrawColor(203, 213, 225);
-        doc.rect(margin, ry, col1W, rowH);
-        doc.rect(margin + col1W, ry, col2W, rowH);
-
-        doc.setTextColor(100, 116, 139);
+    const drawField = (
+        fx: number,
+        fy: number,
+        fw: number,
+        label: string,
+        value?: string
+    ) => {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(6.5);
-        doc.text(labelA.toUpperCase(), margin + 2, ry + 3.4);
-        doc.text(labelB.toUpperCase(), margin + col1W + 2, ry + 3.4);
+        doc.setTextColor(100, 116, 139);
+        doc.text(label, fx, fy + 3.5);
 
-        doc.setTextColor(15, 23, 42);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.text(doc.splitTextToSize(valA, col1W - 4)[0] || "", margin + 2, ry + 7.6);
-        doc.text(doc.splitTextToSize(valB, col2W - 4)[0] || "", margin + col1W + 2, ry + 7.6);
-    });
+        if (value && value.trim()) {
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(15, 23, 42);
+            const singleLine = doc.splitTextToSize(value.trim(), fw - 1)[0] || "";
+            doc.text(singleLine, fx, fy + 8.5);
+        } else {
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.25);
+            doc.line(fx, fy + 9, fx + fw - 4, fy + 9);
+        }
 
-    y += section2H + 4;
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.22);
+        doc.line(fx, fy + rowH, fx + fw, fy + rowH);
+    };
 
-    // 3. DECLARATION & INDEMNITY CLAUSES
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(203, 213, 225);
-    doc.rect(margin, y, contentWidth, 6, "FD");
-    doc.setTextColor(15, 23, 42);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.text(
-        "3. DECLARATION REGARDING CIRCUMSTANCES, MISHAPPENINGS & NATURAL CALAMITIES",
-        margin + 2.5,
-        y + 4.2
+    const seatLabel =
+        [
+            input.seatNumber ? `Seat ${input.seatNumber}` : "",
+            input.transportMode ? input.transportMode.toUpperCase() : "",
+        ]
+            .filter(Boolean)
+            .join("  •  ") || "Standard Allocation";
+
+    const expeditionText = [input.tripTitle, input.tripDestination]
+        .filter(Boolean)
+        .join("  —  ");
+
+    const guardianContact = [
+        input.details?.parentGuardianName?.trim(),
+        input.details?.emergencyContactName?.trim(),
+        input.details?.emergencyContactPhone?.trim(),
+    ]
+        .filter(Boolean)
+        .join(" • ");
+
+    const addressPlace = [
+        input.details?.address?.trim(),
+        input.details?.place?.trim(),
+    ]
+        .filter(Boolean)
+        .join(", ");
+
+    // Row 1
+    drawField(margin, y, halfColW, "FULL NAME", input.fullName);
+    drawField(rightColX, y, halfColW, "MOBILE NUMBER", input.mobileNo);
+    // Row 2
+    drawField(margin, y + rowH, halfColW, "EMAIL ADDRESS", input.email);
+    drawField(rightColX, y + rowH, halfColW, "SEAT & TRANSPORT", seatLabel);
+    // Row 3 (Full width so trip title + route breathe without truncation)
+    drawField(margin, y + rowH * 2, detailsW, "EXPEDITION & DESTINATION", expeditionText);
+    // Row 4
+    drawField(
+        margin,
+        y + rowH * 3,
+        halfColW,
+        "GUARDIAN / EMERGENCY CONTACT",
+        guardianContact
+    );
+    drawField(
+        rightColX,
+        y + rowH * 3,
+        halfColW,
+        "CITY & RESIDENTIAL ADDRESS",
+        addressPlace
     );
 
-    y += 8.5;
+    y += photoBoxH + 10;
+
+    // 03. DECLARATION & INDEMNITY CLAUSES
+    drawSectionHeading(
+        doc,
+        "03",
+        "SELF-DECLARATION, MISHAPPENING & NATURAL CALAMITY UNDERTAKING",
+        margin,
+        y,
+        contentWidth
+    );
+
+    y += 6.5;
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
+    doc.setFontSize(8.2);
     doc.setTextColor(30, 41, 59);
-    const intro = `I, ${input.fullName}, bearing Booking ID ${input.bookingId}, hereby declare and undertake as follows for my journey "${input.tripTitle}":`;
-    const introLines = doc.splitTextToSize(intro, contentWidth);
+    const introText = `I, ${input.fullName} (Booking Ref: ${input.bookingId}), solemnly affirm and agree to the following undertaking for "${input.tripTitle}":`;
+    const introLines = doc.splitTextToSize(introText, contentWidth);
     doc.text(introLines, margin, y);
-    y += introLines.length * 3.8 + 1.5;
+    y += introLines.length * 4 + 2.5;
 
     for (const clause of DECLARATION_CLAUSES) {
-        if (y > 246) {
+        if (y > 236) {
             doc.addPage();
-            doc.setDrawColor(30, 41, 59);
-            doc.setLineWidth(0.5);
-            doc.rect(8, 8, 194, 281);
-            y = 16;
+            doc.setFillColor(217, 119, 6);
+            doc.rect(margin, 9, contentWidth, 1, "F");
+            y = 18;
         }
 
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.8);
+        doc.setFontSize(8);
         doc.setTextColor(15, 23, 42);
         doc.text(clause.title, margin, y);
-        y += 3.5;
+        y += 3.8;
 
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
+        doc.setFontSize(7.6);
         doc.setTextColor(51, 65, 85);
-        const lines = doc.splitTextToSize(clause.text, contentWidth);
-        doc.text(lines, margin, y);
-        y += lines.length * 3.3 + 2.2;
+        const lines = doc.splitTextToSize(clause.text, contentWidth - 2);
+        doc.text(lines, margin + 2, y);
+        y += lines.length * 3.5 + 3.2;
     }
 
-    // Ensure enough room at bottom for signatures
+    // 04. OPEN MINIMALIST INK SIGNATURE SECTION
     if (y > 244) {
         doc.addPage();
-        doc.setDrawColor(30, 41, 59);
-        doc.setLineWidth(0.5);
-        doc.rect(8, 8, 194, 281);
-        y = 20;
+        doc.setFillColor(217, 119, 6);
+        doc.rect(margin, 9, contentWidth, 1, "F");
+        y = 24;
     } else {
-        y = Math.max(y + 2, 244);
+        y = Math.max(y + 4, 245);
     }
 
-    // 4. MANUAL SIGNATURE SECTION
-    const sigBoxW = (contentWidth - 6) / 2;
-    const sigBoxH = 26;
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.35);
+    doc.line(margin, y, margin + contentWidth, y);
 
+    const sigGap = 16;
+    const sigW = (contentWidth - sigGap) / 2; // 82mm each
+    const sigLineY = y + 20;
+
+    // Left Signature (Traveler)
     doc.setDrawColor(100, 116, 139);
-    doc.setFillColor(255, 255, 255);
-    doc.rect(margin, y, sigBoxW, sigBoxH, "FD");
-    doc.rect(margin + sigBoxW + 6, y, sigBoxW, sigBoxH, "FD");
+    doc.setLineWidth(0.35);
+    doc.line(margin, sigLineY, margin + sigW, sigLineY);
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.8);
     doc.setTextColor(15, 23, 42);
-    doc.text("TRAVELER MANUAL SIGNATURE (SIGN WITH PEN)", margin + 3, y + 4.5);
-    doc.text(
-        "PARENT / GUARDIAN / EMERGENCY SIGNATURE",
-        margin + sigBoxW + 9,
-        y + 4.5
-    );
-
-    doc.setDrawColor(148, 163, 184);
-    doc.line(margin + 3, y + 17.5, margin + sigBoxW - 3, y + 17.5);
-    doc.line(
-        margin + sigBoxW + 9,
-        y + 17.5,
-        margin + sigBoxW * 2 + 3,
-        y + 17.5
-    );
+    doc.text("Traveler Signature (Sign Manually in Ink)", margin, sigLineY + 4.5);
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
+    doc.setFontSize(7.2);
     doc.setTextColor(71, 85, 105);
     doc.text(
-        `Name: ${input.fullName}    Date: ____/____/202__`,
-        margin + 3,
-        y + 22.5
-    );
-    doc.text(
-        `Place: ${input.details?.place?.trim() || "______________"}    Ph: ${input.details?.emergencyContactPhone?.trim() || "____________"}`,
-        margin + sigBoxW + 9,
-        y + 22.5
+        `Name: ${input.fullName}     •     Date: ____ / ____ / 202__`,
+        margin,
+        sigLineY + 9
     );
 
-    // Footer bar inside border
-    doc.setTextColor(100, 116, 139);
-    doc.setFontSize(7);
+    // Right Signature (Guardian / Emergency)
+    const sigRightX = margin + sigW + sigGap;
+    doc.setDrawColor(100, 116, 139);
+    doc.line(sigRightX, sigLineY, sigRightX + sigW, sigLineY);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.8);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Parent / Guardian / Emergency Signature", sigRightX, sigLineY + 4.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.2);
+    doc.setTextColor(71, 85, 105);
     doc.text(
-        "Instructions: Print this declaration, sign manually in blue/black ink, and upload a clear photo back in My Trips on consoulindia.social.",
+        `Place: ${input.details?.place?.trim() || "______________"}     •     Phone: ${input.details?.emergencyContactPhone?.trim() || "____________"}`,
+        sigRightX,
+        sigLineY + 9
+    );
+
+    // Footer instruction
+    doc.setTextColor(100, 116, 139);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.8);
+    doc.text(
+        "consoulindia.social   •   Print this single-page sheet, sign manually with blue/black ink, and upload a clear photo in My Trips.",
         pageWidth / 2,
-        285.5,
+        287,
         { align: "center" }
     );
 

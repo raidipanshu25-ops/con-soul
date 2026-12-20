@@ -515,38 +515,41 @@ export function TravelerDeclarationDialog({
                             </div>
                         </div>
 
-                        {/* Authentic White Paper A4 Declaration Preview */}
+                        {/* Authentic Executive White Paper A4 Declaration Preview */}
                         <div
                             onPaste={handleClipboardPaste}
-                            className="bg-white text-slate-900 rounded-xl border-2 border-slate-800 shadow-lg overflow-hidden"
+                            className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-lg overflow-hidden"
                         >
-                            {/* Letterhead */}
-                            <div className="bg-slate-900 text-white px-4 py-3.5 border-b-4 border-amber-500 flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex items-center gap-3">
+                            {/* Top gold accent bar */}
+                            <div className="h-1.5 bg-amber-600 w-full" />
+
+                            {/* Clean Editorial Letterhead */}
+                            <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-3.5">
                                     <img
                                         src="/images/logo.png"
                                         alt="CONSOUL INDIA"
-                                        className="w-11 h-11 rounded-full object-cover border border-amber-400/50 bg-black"
+                                        className="w-12 h-12 rounded-full object-cover"
                                     />
                                     <div>
-                                        <p className="font-bold tracking-wide text-sm sm:text-base">
+                                        <p className="font-bold tracking-wide text-base sm:text-lg text-slate-900">
                                             CONSOUL INDIA
                                         </p>
-                                        <p className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">
-                                            Traveler Self-Declaration, Indemnity & Undertaking
+                                        <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">
+                                            Traveler Self-Declaration & Risk Undertaking
                                         </p>
-                                        <p className="text-[10px] text-slate-300">
-                                            consoulindia.social • Pan-India Youth & Institute Expeditions
+                                        <p className="text-[10px] text-slate-500">
+                                            consoulindia.social  •  Pan-India Youth & Institute Expeditions
                                         </p>
                                     </div>
                                 </div>
-                                <div className="text-left sm:text-right text-[11px] text-slate-200 space-y-0.5">
-                                    <p>
-                                        Booking ID: <span className="font-mono font-semibold text-white">{booking.id}</span>
+                                <div className="text-left sm:text-right text-[11px] text-slate-600 space-y-0.5">
+                                    <p className="font-semibold text-slate-900">
+                                        Booking ID: <span className="font-mono">{booking.id}</span>
                                     </p>
                                     {tripDatesText && <p>Trip Dates: {tripDatesText}</p>}
                                     <p>
-                                        Date:{" "}
+                                        Issued:{" "}
                                         {new Date().toLocaleDateString("en-IN", {
                                             day: "2-digit",
                                             month: "short",
@@ -556,31 +559,32 @@ export function TravelerDeclarationDialog({
                                 </div>
                             </div>
 
-                            <div className="p-4 sm:p-6 space-y-5 text-xs sm:text-[13px]">
-                                {/* 1. TOP: AADHAAR CARD IMAGES FIRST */}
-                                <section className="space-y-2">
-                                    <div className="bg-slate-100 border border-slate-300 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-                                        <span className="font-bold text-[11px] uppercase tracking-wider text-slate-800">
-                                            1. Verified Identity Document — Aadhaar Card
+                            <div className="p-5 sm:p-7 space-y-6 text-xs sm:text-[13px]">
+                                {/* 01. TOP: AADHAAR CARD IMAGES FIRST */}
+                                <section className="space-y-3">
+                                    <div className="pb-1.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                                        <span className="font-bold text-[11px] uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                                            <span className="w-1 h-3.5 bg-amber-600 inline-block" />
+                                            01  Identity Verification — Aadhaar Card
                                         </span>
-                                        <span className="text-[11px] font-mono text-slate-700">
+                                        <span className="text-[11px] font-mono text-slate-600">
                                             {booking.aadhaarNo ? `Aadhaar No: ${booking.aadhaarNo}` : "Aadhaar Uploaded"}
                                         </span>
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {[
                                             { label: "Front Side", url: frontUrl },
                                             { label: "Back Side", url: backUrl },
                                         ].map((item) => (
                                             <div
                                                 key={item.label}
-                                                className="border border-slate-300 rounded-md p-2 bg-slate-50/70"
+                                                className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/70"
                                             >
-                                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                                                     {item.label}
                                                 </p>
                                                 {item.url ? (
-                                                    <div className="h-32 sm:h-36 bg-white border border-slate-200 rounded flex items-center justify-center overflow-hidden">
+                                                    <div className="h-32 sm:h-36 bg-white border border-slate-200/80 rounded flex items-center justify-center overflow-hidden p-1.5">
                                                         <img
                                                             src={item.url}
                                                             alt={`Aadhaar ${item.label}`}
@@ -597,60 +601,67 @@ export function TravelerDeclarationDialog({
                                     </div>
                                 </section>
 
-                                {/* 2. JUST BELOW AADHAAR: DETAILS + PASSPORT PHOTO BOX */}
-                                <section className="space-y-2">
-                                    <div className="bg-slate-100 border border-slate-300 px-3 py-1.5">
-                                        <span className="font-bold text-[11px] uppercase tracking-wider text-slate-800">
-                                            2. Traveler Details & Photograph
+                                {/* 02. JUST BELOW AADHAAR: DETAILS + PASSPORT PHOTO BOX */}
+                                <section className="space-y-3">
+                                    <div className="pb-1.5 border-b border-slate-200">
+                                        <span className="font-bold text-[11px] uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                                            <span className="w-1 h-3.5 bg-amber-600 inline-block" />
+                                            02  Traveler Details & Photograph
                                         </span>
                                     </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-[1fr_170px] gap-4 items-stretch">
-                                        <div className="border border-slate-300 rounded-md overflow-hidden grid grid-cols-1 sm:grid-cols-2 text-xs">
-                                            <div className="p-2 border-b border-slate-200 sm:border-r">
+                                    <div className="grid grid-cols-1 md:grid-cols-[1fr_165px] gap-6 items-stretch">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 text-xs">
+                                            <div className="py-2 border-b border-slate-200">
                                                 <p className="text-[10px] font-bold uppercase text-slate-500">Full Name</p>
                                                 <p className="font-semibold text-slate-900 mt-0.5">{booking.fullName}</p>
                                             </div>
-                                            <div className="p-2 border-b border-slate-200">
-                                                <p className="text-[10px] font-bold uppercase text-slate-500">Mobile No</p>
+                                            <div className="py-2 border-b border-slate-200">
+                                                <p className="text-[10px] font-bold uppercase text-slate-500">Mobile Number</p>
                                                 <p className="font-semibold text-slate-900 mt-0.5">{booking.mobileNo}</p>
                                             </div>
-                                            <div className="p-2 border-b border-slate-200 sm:border-r">
+                                            <div className="py-2 border-b border-slate-200">
                                                 <p className="text-[10px] font-bold uppercase text-slate-500">Email Address</p>
                                                 <p className="font-medium text-slate-900 break-all mt-0.5">{booking.email}</p>
                                             </div>
-                                            <div className="p-2 border-b border-slate-200">
-                                                <p className="text-[10px] font-bold uppercase text-slate-500">Trip & Destination</p>
-                                                <p className="font-semibold text-slate-900 mt-0.5">
-                                                    {trip?.title || "Trip"}{trip?.destination ? ` (${trip.destination})` : ""}
-                                                </p>
-                                            </div>
-                                            <div className="p-2 border-b border-slate-200 sm:border-r">
-                                                <p className="text-[10px] font-bold uppercase text-slate-500">Parent / Guardian</p>
-                                                <p className="text-slate-800 mt-0.5">
-                                                    {details.parentGuardianName?.trim() || "____________________"}
-                                                </p>
-                                            </div>
-                                            <div className="p-2 border-b border-slate-200">
-                                                <p className="text-[10px] font-bold uppercase text-slate-500">Emergency Contact</p>
-                                                <p className="text-slate-800 mt-0.5">
-                                                    {[details.emergencyContactName?.trim(), details.emergencyContactPhone?.trim()]
+                                            <div className="py-2 border-b border-slate-200">
+                                                <p className="text-[10px] font-bold uppercase text-slate-500">Seat & Transport</p>
+                                                <p className="font-medium text-slate-900 mt-0.5">
+                                                    {[booking.seatNumber ? `Seat ${booking.seatNumber}` : "", booking.transportMode?.toUpperCase()]
                                                         .filter(Boolean)
-                                                        .join(" • ") || "____________________"}
+                                                        .join(" • ") || "Standard Allocation"}
                                                 </p>
                                             </div>
-                                            <div className="p-2 sm:col-span-2">
-                                                <p className="text-[10px] font-bold uppercase text-slate-500">Address & City</p>
+                                            <div className="py-2 border-b border-slate-200 sm:col-span-2">
+                                                <p className="text-[10px] font-bold uppercase text-slate-500">Expedition & Destination</p>
+                                                <p className="font-semibold text-slate-900 mt-0.5">
+                                                    {[trip?.title || "Trip", trip?.destination].filter(Boolean).join(" — ")}
+                                                </p>
+                                            </div>
+                                            <div className="py-2 border-b border-slate-200">
+                                                <p className="text-[10px] font-bold uppercase text-slate-500">Guardian / Emergency Contact</p>
+                                                <p className="text-slate-800 mt-0.5">
+                                                    {[details.parentGuardianName?.trim(), details.emergencyContactName?.trim(), details.emergencyContactPhone?.trim()]
+                                                        .filter(Boolean)
+                                                        .join(" • ") || "—"}
+                                                </p>
+                                            </div>
+                                            <div className="py-2 border-b border-slate-200">
+                                                <p className="text-[10px] font-bold uppercase text-slate-500">City & Address</p>
                                                 <p className="text-slate-800 mt-0.5">
                                                     {[details.address?.trim(), details.place?.trim()]
                                                         .filter(Boolean)
-                                                        .join(", ") || "____________________________________________"}
+                                                        .join(", ") || "—"}
                                                 </p>
                                             </div>
                                         </div>
 
                                         {/* Place to Fit/Paste Passport Photo */}
-                                        <div className="border-2 border-dashed border-amber-500 rounded-md p-2 bg-amber-50/40 flex flex-col items-center justify-between min-h-[205px]">
+                                        <div className={`rounded-lg p-2.5 flex flex-col items-center justify-between min-h-[200px] ${
+                                            passportPhotoUrl
+                                                ? "border border-slate-300 bg-white"
+                                                : "border-2 border-dashed border-amber-500 bg-amber-50/40"
+                                        }`}>
                                             <input
                                                 id={photoInputId}
                                                 type="file"
@@ -666,16 +677,19 @@ export function TravelerDeclarationDialog({
 
                                             {passportPhotoUrl ? (
                                                 <>
-                                                    <div className="w-full h-36 bg-white border border-slate-300 rounded overflow-hidden flex items-center justify-center">
+                                                    <div className="w-full h-36 bg-white rounded overflow-hidden flex items-center justify-center p-1">
                                                         <img
                                                             src={passportPhotoUrl}
                                                             alt="Traveler Passport Photo"
                                                             className="w-full h-full object-contain"
                                                         />
                                                     </div>
+                                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">
+                                                        Passport Photo
+                                                    </p>
                                                     <label
                                                         htmlFor={photoInputId}
-                                                        className="mt-2 w-full text-center text-[11px] font-semibold px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white cursor-pointer transition-colors"
+                                                        className="mt-1.5 w-full text-center text-[11px] font-semibold px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white cursor-pointer transition-colors"
                                                     >
                                                         {uploadingPhoto ? "Uploading..." : "Change Photo"}
                                                     </label>
@@ -711,40 +725,41 @@ export function TravelerDeclarationDialog({
                                     </div>
                                 </section>
 
-                                {/* 3. SELF-DECLARATION LEGAL CLAUSES */}
-                                <section className="space-y-2">
-                                    <div className="bg-slate-100 border border-slate-300 px-3 py-1.5">
-                                        <span className="font-bold text-[11px] uppercase tracking-wider text-slate-800">
-                                            3. Declaration on Circumstances, Mishappenings & Natural Calamities
+                                {/* 03. SELF-DECLARATION LEGAL CLAUSES */}
+                                <section className="space-y-3">
+                                    <div className="pb-1.5 border-b border-slate-200">
+                                        <span className="font-bold text-[11px] uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                                            <span className="w-1 h-3.5 bg-amber-600 inline-block" />
+                                            03  Self-Declaration, Mishappening & Natural Calamity Undertaking
                                         </span>
                                     </div>
-                                    <div className="space-y-2 text-[11.5px] leading-relaxed text-slate-700">
+                                    <div className="space-y-2.5 text-[11.5px] leading-relaxed text-slate-700">
                                         {DECLARATION_CLAUSES.map((clause) => (
-                                            <div key={clause.title}>
+                                            <div key={clause.title} className="space-y-0.5">
                                                 <p className="font-bold text-slate-900">{clause.title}</p>
-                                                <p>{clause.text}</p>
+                                                <p className="pl-2">{clause.text}</p>
                                             </div>
                                         ))}
                                     </div>
                                 </section>
 
-                                {/* 4. MANUAL SIGNATURE BLOCK */}
-                                <section className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                    <div className="border border-slate-400 rounded p-3 bg-slate-50/50 space-y-5">
-                                        <p className="text-[10px] font-bold uppercase text-slate-600">
-                                            Traveler Manual Signature (Sign After Printout)
+                                {/* 04. OPEN MANUAL SIGNATURE BLOCK */}
+                                <section className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-6 border-t border-slate-200">
+                                    <div className="pt-8 space-y-1">
+                                        <div className="border-b border-slate-500" />
+                                        <p className="text-[11px] font-bold text-slate-900 pt-1">
+                                            Traveler Signature (Sign Manually in Ink)
                                         </p>
-                                        <div className="border-b border-slate-400 h-5" />
-                                        <p className="text-[11px] text-slate-600">
+                                        <p className="text-[11px] text-slate-500">
                                             Name: {booking.fullName} • Date: ___/___/202__
                                         </p>
                                     </div>
-                                    <div className="border border-slate-400 rounded p-3 bg-slate-50/50 space-y-5">
-                                        <p className="text-[10px] font-bold uppercase text-slate-600">
+                                    <div className="pt-8 space-y-1">
+                                        <div className="border-b border-slate-500" />
+                                        <p className="text-[11px] font-bold text-slate-900 pt-1">
                                             Parent / Guardian / Emergency Signature
                                         </p>
-                                        <div className="border-b border-slate-400 h-5" />
-                                        <p className="text-[11px] text-slate-600">
+                                        <p className="text-[11px] text-slate-500">
                                             Place: {details.place?.trim() || "__________"} • Contact: {details.emergencyContactPhone?.trim() || "__________"}
                                         </p>
                                     </div>
