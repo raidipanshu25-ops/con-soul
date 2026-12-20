@@ -526,11 +526,13 @@ export function TravelerDeclarationDialog({
                             {/* Clean Editorial Letterhead */}
                             <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-3.5">
-                                    <img
-                                        src="/images/logo.png"
-                                        alt="CONSOUL INDIA"
-                                        className="w-12 h-12 rounded-full object-cover"
-                                    />
+                                    <div className="w-12 h-12 rounded-full overflow-hidden border border-slate-300 shrink-0 bg-white">
+                                        <img
+                                            src="/images/logo.png"
+                                            alt="CONSOUL INDIA"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
                                     <div>
                                         <p className="font-bold tracking-wide text-base sm:text-lg text-slate-900">
                                             CONSOUL INDIA

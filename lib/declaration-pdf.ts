@@ -20,11 +20,12 @@ export interface DeclarationPdfInput {
 
 interface LoadedImage {
     dataUrl: string;
+    format: "JPEG" | "PNG";
     width: number;
     height: number;
 }
 
-async function fetchImageAsJpegDataUrl(
+async function fetchImageDataUrl(
     url: string,
     maxDimension = 1200,
     circularCrop = false
@@ -57,26 +58,38 @@ async function fetchImageAsJpegDataUrl(
             const ctx = canvas.getContext("2d");
             if (!ctx) return null;
 
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
             if (circularCrop) {
                 const size = canvas.width;
+                const srcSide = Math.min(naturalWidth, naturalHeight);
+                const sx = (naturalWidth - srcSide) / 2;
+                const sy = (naturalHeight - srcSide) / 2;
+
+                ctx.clearRect(0, 0, size, size);
                 ctx.save();
                 ctx.beginPath();
                 ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
                 ctx.closePath();
                 ctx.clip();
-                ctx.drawImage(img, 0, 0, size, size);
+                ctx.drawImage(img, sx, sy, srcSide, srcSide, 0, 0, size, size);
                 ctx.restore();
-            } else {
-                ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+                return {
+                    dataUrl: canvas.toDataURL("image/png"),
+                    format: "PNG",
+                    width: size,
+                    height: size,
+                };
             }
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, targetWidth, targetHeight);
+            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
             return {
                 dataUrl: canvas.toDataURL("image/jpeg", 0.92),
-                width: canvas.width,
-                height: canvas.height,
+                format: "JPEG",
+                width: targetWidth,
+                height: targetHeight,
             };
         } finally {
             URL.revokeObjectURL(objectUrl);
@@ -162,15 +175,15 @@ export async function downloadDeclarationPdf(
     const assetBase = `/api/bookings/${encodeURIComponent(input.bookingId)}/declaration-assets`;
 
     const [logoImg, frontImg, backImg, photoImg] = await Promise.all([
-        fetchImageAsJpegDataUrl("/images/logo.png", 320, true),
+        fetchImageDataUrl("/images/logo.png", 320, true),
         input.hasAadhaarFront
-            ? fetchImageAsJpegDataUrl(`${assetBase}?asset=front`)
+            ? fetchImageDataUrl(`${assetBase}?asset=front`)
             : Promise.resolve(null),
         input.hasAadhaarBack
-            ? fetchImageAsJpegDataUrl(`${assetBase}?asset=back`)
+            ? fetchImageDataUrl(`${assetBase}?asset=back`)
             : Promise.resolve(null),
         input.hasPassportPhoto
-            ? fetchImageAsJpegDataUrl(`${assetBase}?asset=photo`, 700)
+            ? fetchImageDataUrl(`${assetBase}?asset=photo`, 700)
             : Promise.resolve(null),
     ]);
 
@@ -190,7 +203,10 @@ export async function downloadDeclarationPdf(
 
     // Clean White Editorial Letterhead
     if (logoImg) {
-        doc.addImage(logoImg.dataUrl, "JPEG", margin, 13.5, 14, 14);
+        doc.addImage(logoImg.dataUrl, logoImg.format, margin, 13.5, 14, 14);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.3);
+        doc.circle(margin + 7, 13.5 + 7, 7, "S");
     }
 
     const brandX = logoImg ? margin + 17.5 : margin;
