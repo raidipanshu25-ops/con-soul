@@ -1,25 +1,62 @@
 "use client";
-import { useSignIn } from "@clerk/nextjs";
+import { useClerk, useSignIn, useUser } from "@clerk/nextjs";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Mail, LogOut, LayoutDashboard } from "lucide-react";
 import Google from "@/public/icons/Google.png";
 import logo from "@/public/images/logo.png";
 import Image from "next/image";
 
+const DASHBOARD_ATTEMPT_KEY = "consoul_clerk_dash_ts";
+
+function getSafeRedirectTarget(rawRedirect: string | null): string {
+  if (!rawRedirect) return "/dashboard";
+  if (rawRedirect.startsWith("/dashboard")) return rawRedirect;
+  try {
+    const parsed = new URL(rawRedirect);
+    if (parsed.pathname.startsWith("/dashboard")) {
+      return `${parsed.pathname}${parsed.search}`;
+    }
+  } catch {}
+  return "/dashboard";
+}
+
 export default function CustomSignInForm() {
-  const { signIn, isLoaded } = useSignIn();
+  const { signIn, setActive, isLoaded } = useSignIn();
+  const { client, session, signOut } = useClerk();
+  const { isSignedIn, user } = useUser();
   const [email, setEmail] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
   const [pendingOtp, setPendingOtp] = useState(false);
   const [pendingGoogle, setPendingGoogle] = useState(false);
+  const [pendingSessionAction, setPendingSessionAction] = useState(false);
+  const [sessionExistsDetected, setSessionExistsDetected] = useState(false);
+  const [serverBounceDetected, setServerBounceDetected] = useState(false);
   const [pendingVerification, setPendingVerification] = useState<any>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  const targetUrl = getSafeRedirectTarget(searchParams.get("redirect_url"));
+  const existingSession =
+    session ||
+    client?.sessions?.find((s) => s.status === "active") ||
+    client?.sessions?.[0] ||
+    null;
+  const hasExistingSession = Boolean(isSignedIn || existingSession || sessionExistsDetected);
+
+  useEffect(() => {
+    try {
+      const hasRedirect = Boolean(searchParams.get("redirect_url"));
+      const lastAttempt = Number(sessionStorage.getItem(DASHBOARD_ATTEMPT_KEY) || "0");
+      if (hasRedirect && (isSignedIn || existingSession) && Date.now() - lastAttempt < 10000) {
+        setServerBounceDetected(true);
+      }
+    } catch {}
+  }, [searchParams, isSignedIn, existingSession]);
 
   // Show toast if redirected back with google_error param
   useEffect(() => {
@@ -39,6 +76,47 @@ export default function CustomSignInForm() {
     }
   }, [searchParams]);
 
+  const activateAndEnterDashboard = async (sessionId?: string) => {
+    const resolvedId = sessionId || existingSession?.id;
+    setPendingSessionAction(true);
+    try {
+      if (resolvedId && setActive) {
+        await setActive({ session: resolvedId });
+      }
+      try {
+        sessionStorage.setItem(DASHBOARD_ATTEMPT_KEY, String(Date.now()));
+      } catch {}
+      window.location.href = targetUrl;
+    } catch (err: any) {
+      toast({
+        title: "Could not resume session",
+        description: err?.errors?.[0]?.message || "Try signing out and signing in fresh.",
+        variant: "destructive",
+      });
+      setPendingSessionAction(false);
+    }
+  };
+
+  const handleResetSession = async () => {
+    setPendingSessionAction(true);
+    try {
+      try {
+        sessionStorage.removeItem(DASHBOARD_ATTEMPT_KEY);
+      } catch {}
+      await signOut();
+      setSessionExistsDetected(false);
+      setServerBounceDetected(false);
+      window.location.href = "/sign-in";
+    } catch (err: any) {
+      toast({
+        title: "Reset failed",
+        description: err?.errors?.[0]?.message || "Could not sign out current session.",
+        variant: "destructive",
+      });
+      setPendingSessionAction(false);
+    }
+  };
+
   // Start email OTP flow
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,6 +127,10 @@ export default function CustomSignInForm() {
         identifier: email,
         strategy: "email_code",
       });
+      if (res.status === "complete") {
+        await activateAndEnterDashboard(res.createdSessionId || undefined);
+        return;
+      }
       if (res.status === "needs_first_factor") {
         setOtpSent(true);
         setPendingVerification(res);
@@ -58,11 +140,25 @@ export default function CustomSignInForm() {
         });
       }
     } catch (err: any) {
-      toast({
-        title: "Sign in failed",
-        description: err?.errors?.[0]?.message || "Could not send OTP.",
-        variant: "destructive",
-      });
+      const code = err?.errors?.[0]?.code;
+      const msg = err?.errors?.[0]?.message || "Could not send OTP.";
+      if (code === "session_exists" || /session already exists/i.test(msg)) {
+        setSessionExistsDetected(true);
+        if (!serverBounceDetected && existingSession?.id) {
+          await activateAndEnterDashboard(existingSession.id);
+          return;
+        }
+        toast({
+          title: "Session already exists",
+          description: "Use Continue to Dashboard or Reset Session below.",
+        });
+      } else {
+        toast({
+          title: "Sign in failed",
+          description: msg,
+          variant: "destructive",
+        });
+      }
     } finally {
       setPendingOtp(false);
     }
@@ -79,7 +175,7 @@ export default function CustomSignInForm() {
         code: otp,
       });
       if (res.status === "complete") {
-        window.location.href = "/dashboard";
+        await activateAndEnterDashboard(res.createdSessionId || undefined);
       } else {
         toast({
           title: "Sign in failed",
@@ -106,18 +202,31 @@ export default function CustomSignInForm() {
       await signIn.authenticateWithRedirect({
         strategy: "oauth_google",
         redirectUrl: "/sign-in/sso-callback",
-        redirectUrlComplete: "/dashboard",
+        redirectUrlComplete: targetUrl,
         // @ts-ignore
         customOAuthParams: { prompt: "select_account" },
       } as any);
     } catch (err: any) {
-      console.error("Google sign in error:", err);
-      toast({
-        title: "Google sign in failed",
-        description:
-          err?.errors?.[0]?.message || "Could not sign in with Google.",
-        variant: "destructive",
-      });
+      const code = err?.errors?.[0]?.code;
+      const msg = err?.errors?.[0]?.message || "Could not sign in with Google.";
+      if (code === "session_exists" || /session already exists/i.test(msg)) {
+        setSessionExistsDetected(true);
+        if (!serverBounceDetected && existingSession?.id) {
+          await activateAndEnterDashboard(existingSession.id);
+          return;
+        }
+        toast({
+          title: "Session already exists",
+          description: "Use Continue to Dashboard or Reset Session below.",
+        });
+      } else {
+        console.error("Google sign in error:", err);
+        toast({
+          title: "Google sign in failed",
+          description: msg,
+          variant: "destructive",
+        });
+      }
     } finally {
       setPendingGoogle(false);
     }
@@ -160,6 +269,49 @@ export default function CustomSignInForm() {
           </p>
         </div>
       </div>
+
+      {/* Active / Existing Clerk Session Banner */}
+      {hasExistingSession && (
+        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-left space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+            Active Clerk Session Detected
+          </div>
+          <p className="text-xs text-gray-300 leading-relaxed">
+            {serverBounceDetected ? (
+              <>
+                Your browser has an active Clerk session
+                {user?.primaryEmailAddress?.emailAddress ? ` (${user.primaryEmailAddress.emailAddress})` : ""}, but the server redirected <code className="text-amber-300">/dashboard</code> back here. Ensure <code className="text-amber-300">CLERK_SECRET_KEY</code> in Vercel matches your Production Clerk instance, or reset the session below.
+              </>
+            ) : (
+              <>
+                You are already signed in
+                {user?.primaryEmailAddress?.emailAddress ? ` as ${user.primaryEmailAddress.emailAddress}` : ""}. Continue straight to the dashboard or reset your session to switch accounts.
+              </>
+            )}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button
+              type="button"
+              onClick={() => activateAndEnterDashboard()}
+              disabled={pendingSessionAction}
+              className="flex-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5 mr-1.5" />
+              {pendingSessionAction ? "Opening..." : "Continue to Dashboard"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetSession}
+              disabled={pendingSessionAction}
+              className="flex-1 border-white/20 bg-black/50 text-gray-200 hover:bg-white/10 text-xs"
+            >
+              <LogOut className="w-3.5 h-3.5 mr-1.5" />
+              Sign Out &amp; Reset
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Email/OTP Form */}
       {!otpSent ? (

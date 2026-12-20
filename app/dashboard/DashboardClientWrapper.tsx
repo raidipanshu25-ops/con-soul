@@ -1,6 +1,6 @@
 "use client";
 import { SignedIn, SignedOut, useUser } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 import { DashboardSidebar } from "@/components/dashboard/sidebar/DashboardSidebar";
@@ -62,7 +62,9 @@ export function DashboardClientWrapper({
       </SignedIn>
       <SignedOut>
         <div className="min-h-screen flex items-center justify-center bg-black">
-          <CustomSignInForm />
+          <Suspense fallback={<div className="text-sm text-zinc-400">Loading sign in...</div>}>
+            <CustomSignInForm />
+          </Suspense>
         </div>
       </SignedOut>
     </>

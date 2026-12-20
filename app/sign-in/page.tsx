@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import CustomSignInForm from "@/components/auth/CustomSignInForm";
 import { ClerkLoadErrorNotice } from "@/components/auth/ClerkLoadErrorNotice";
+
+const DASHBOARD_ATTEMPT_KEY = "consoul_clerk_dash_ts";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -14,7 +16,20 @@ export default function SignInPage() {
     if (isLoaded) {
       setLoadTimedOut(false);
       if (isSignedIn) {
-        router.replace("/dashboard");
+        // Avoid infinite bounce loop if server middleware rejected __session and redirected back
+        let recentBounce = false;
+        try {
+          const hasRedirectParam = new URLSearchParams(window.location.search).has("redirect_url");
+          const lastAttempt = Number(sessionStorage.getItem(DASHBOARD_ATTEMPT_KEY) || "0");
+          recentBounce = hasRedirectParam && Date.now() - lastAttempt < 10000;
+          if (!recentBounce) {
+            sessionStorage.setItem(DASHBOARD_ATTEMPT_KEY, String(Date.now()));
+          }
+        } catch {}
+
+        if (!recentBounce) {
+          router.replace("/dashboard");
+        }
       }
       return;
     }
@@ -63,7 +78,9 @@ export default function SignInPage() {
           boxShadow: "0 0 40px -10px rgba(217, 119, 6, 0.1)",
         }}
       >
-        <CustomSignInForm />
+        <Suspense fallback={<div className="text-sm text-gray-400 text-center">Loading sign in...</div>}>
+          <CustomSignInForm />
+        </Suspense>
       </div>
 
       {/* Bottom Branding */}
