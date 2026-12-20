@@ -3,13 +3,23 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { db } from "@/config/firebase";
 import bcrypt from "bcryptjs";
+import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
+
+/** Strip accidental whitespace or wrapping quotes from Vercel/env values. */
+function cleanEnv(value?: string): string {
+    return (value || "").trim().replace(/^["']|["']$/g, "");
+}
 
 export const authOptions: NextAuthOptions = {
-    secret: process.env.NEXTAUTH_SECRET,
+    secret: cleanEnv(process.env.NEXTAUTH_SECRET) || undefined,
     providers: [
         GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID || "",
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+            clientId: cleanEnv(process.env.GOOGLE_CLIENT_ID),
+            clientSecret: cleanEnv(process.env.GOOGLE_CLIENT_SECRET),
+            // Prevent default 3.5s openid-client timeout on serverless cold starts
+            httpOptions: {
+                timeout: 10000,
+            },
         }),
         CredentialsProvider({
             name: "Credentials",
@@ -23,15 +33,16 @@ export const authOptions: NextAuthOptions = {
                 }
 
                 try {
-                    const usersRef = db.collection("users");
-                    const snapshot = await usersRef.where("email", "==", credentials.email).get();
-
-                    if (snapshot.empty) {
+                    const userDoc = await findUserByEmail(credentials.email);
+                    if (!userDoc) {
                         return null;
                     }
 
-                    const userDoc = snapshot.docs[0];
                     const userData = userDoc.data();
+                    if (!userData?.password || typeof userData.password !== "string") {
+                        // Account created via Google OAuth without a password
+                        return null;
+                    }
 
                     const isValid = await bcrypt.compare(credentials.password, userData.password);
 
@@ -60,14 +71,14 @@ export const authOptions: NextAuthOptions = {
     callbacks: {
         async signIn({ user, account }) {
             if (account?.provider === "google" && user?.email) {
+                const email = normalizeEmail(user.email);
                 try {
-                    const usersRef = db.collection("users");
-                    const snapshot = await usersRef.where("email", "==", user.email).get();
+                    const existingDoc = await findUserByEmail(email);
 
-                    if (snapshot.empty) {
-                        const newUserRef = await usersRef.add({
+                    if (!existingDoc) {
+                        const newUserRef = await db.collection("users").add({
                             name: user.name || "Google User",
-                            email: user.email,
+                            email,
                             image: user.image || null,
                             provider: "google",
                             role: "customer",
@@ -75,14 +86,13 @@ export const authOptions: NextAuthOptions = {
                         });
                         user.id = newUserRef.id;
                     } else {
-                        const existingDoc = snapshot.docs[0];
                         user.id = existingDoc.id;
                     }
                 } catch (error) {
                     console.error("Error saving Google user to Firestore:", error);
                     // Gracefully allow login even if Firestore sync encounters an issue
                     if (!user.id) {
-                        user.id = "g_" + Buffer.from(user.email).toString("hex").slice(0, 20);
+                        user.id = "g_" + Buffer.from(email).toString("hex").slice(0, 20);
                     }
                 }
             }
@@ -90,7 +100,7 @@ export const authOptions: NextAuthOptions = {
             if (user?.email) {
                 try {
                     await db.collection('loginActivity').add({
-                        email: user.email,
+                        email: normalizeEmail(user.email),
                         name: user.name || 'Unknown',
                         image: user.image || null,
                         provider: account?.provider || 'credentials',
@@ -139,11 +149,10 @@ export const authOptions: NextAuthOptions = {
             }
             if (account?.provider === "google" && user?.email) {
                 try {
-                    const usersRef = db.collection("users");
-                    const snapshot = await usersRef.where("email", "==", user.email).get();
-                    if (!snapshot.empty) {
-                        token.sub = snapshot.docs[0].id;
-                        (token as any).role = snapshot.docs[0].data()?.role || "customer";
+                    const userDoc = await findUserByEmail(user.email);
+                    if (userDoc) {
+                        token.sub = userDoc.id;
+                        (token as any).role = userDoc.data()?.role || "customer";
                     }
                 } catch (err) {
                     console.error("Error fetching Google user in JWT callback:", err);
@@ -151,6 +160,14 @@ export const authOptions: NextAuthOptions = {
             }
             return token;
         }
+    },
+    logger: {
+        error(code, metadata) {
+            console.error(`[next-auth][error][${code}]`, metadata);
+        },
+        warn(code) {
+            console.warn(`[next-auth][warn][${code}]`);
+        },
     },
     session: {
         strategy: "jwt",

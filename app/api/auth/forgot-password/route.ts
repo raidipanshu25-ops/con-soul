@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/config/firebase";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
+import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
 
 const transporter = nodemailer.createTransport({
     service: "gmail",
@@ -24,18 +24,19 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Check if user exists
-        const usersRef = db.collection("users");
-        const snapshot = await usersRef.where("email", "==", email).get();
+        const normalizedEmail = normalizeEmail(email);
 
-        if (snapshot.empty) {
+        // Check if user exists
+        const userDoc = await findUserByEmail(normalizedEmail);
+
+        if (!userDoc) {
             // Return success even if user not found (security best practice - don't reveal if email exists)
             return NextResponse.json({
                 message: "If this email is registered, a reset code has been generated.",
             });
         }
 
-        const userDoc = snapshot.docs[0];
+        const recipientEmail = userDoc.data()?.email || normalizedEmail;
 
         // Generate a 6-digit reset code
         const resetCode = crypto.randomInt(100000, 999999).toString();
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
         // Send email via Nodemailer
         await transporter.sendMail({
             from: `"CONSOUL INDIA Travel" <${process.env.NEXT_EMAIL_ADD}>`,
-            to: email,
+            to: recipientEmail,
             subject: "CONSOUL - Password Reset Code",
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaec; border-radius: 10px;">
@@ -102,17 +103,15 @@ export async function PUT(request: NextRequest) {
         }
 
         // Find user
-        const usersRef = db.collection("users");
-        const snapshot = await usersRef.where("email", "==", email).get();
+        const userDoc = await findUserByEmail(email);
 
-        if (snapshot.empty) {
+        if (!userDoc) {
             return NextResponse.json(
                 { error: "Invalid or expired reset code" },
                 { status: 400 }
             );
         }
 
-        const userDoc = snapshot.docs[0];
         const userData = userDoc.data();
 
         // Validate reset code

@@ -62,7 +62,6 @@ export default function CustomSignInForm() {
         description: err?.errors?.[0]?.message || "Could not send OTP.",
         variant: "destructive",
       });
-      router.replace("/");
     } finally {
       setPendingOtp(false);
     }
@@ -86,7 +85,6 @@ export default function CustomSignInForm() {
           description: "Invalid code.",
           variant: "destructive",
         });
-        router.replace("/");
       }
     } catch (err: any) {
       toast({
@@ -94,7 +92,6 @@ export default function CustomSignInForm() {
         description: err?.errors?.[0]?.message || "Invalid code.",
         variant: "destructive",
       });
-      router.replace("/");
     } finally {
       setPendingOtp(false);
     }
@@ -105,12 +102,10 @@ export default function CustomSignInForm() {
     if (!isLoaded) return;
     setPendingGoogle(true);
     try {
-      const data = await signIn.authenticateWithRedirect({
+      await signIn.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: "/dashboard",
+        redirectUrl: "/sign-in/sso-callback",
         redirectUrlComplete: "/dashboard",
-        redirectUrlFailure: "/dashboard?google_error=1",
-        additionalOAuthScopes: [],
         // @ts-ignore
         customOAuthParams: { prompt: "select_account" },
       } as any);
@@ -122,7 +117,6 @@ export default function CustomSignInForm() {
           err?.errors?.[0]?.message || "Could not sign in with Google.",
         variant: "destructive",
       });
-      router.replace("/");
     } finally {
       setPendingGoogle(false);
     }

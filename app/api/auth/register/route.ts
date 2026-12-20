@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import bcrypt from "bcryptjs";
+import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
 
 export async function POST(req: Request) {
     try {
@@ -13,11 +14,10 @@ export async function POST(req: Request) {
             );
         }
 
-        // Check if user already exists
-        const usersRef = db.collection("users");
-        const snapshot = await usersRef.where("email", "==", email).get();
+        const normalizedEmail = normalizeEmail(email);
+        const existingDoc = await findUserByEmail(normalizedEmail);
 
-        if (!snapshot.empty) {
+        if (existingDoc) {
             return NextResponse.json(
                 { error: "User already exists" },
                 { status: 409 }
@@ -29,15 +29,15 @@ export async function POST(req: Request) {
 
         // Create user
         const newUser = {
-            name,
-            email,
+            name: String(name).trim(),
+            email: normalizedEmail,
             password: hashedPassword,
             number,
             createdAt: new Date().toISOString(),
             role: "user", // Default role
         };
 
-        const docRef = await usersRef.add(newUser);
+        const docRef = await db.collection("users").add(newUser);
 
         return NextResponse.json(
             { message: "User created successfully", userId: docRef.id },
