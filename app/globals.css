@@ -78,7 +78,7 @@ a, button {
     --color-accent: #151820;
 
     /* Typography — single font */
-    --font-primary: "Inter", sans-serif;
+    --font-primary: var(--font-inter), "Inter", sans-serif;
   }
 
   /* ── DARK MODE ── */
@@ -155,12 +155,12 @@ p {
 
 /* Legacy font overrides — everything uses Inter now */
 body {
-  --heading-bold: "Inter", sans-serif;
-  --font-heading: "Inter", sans-serif;
-  --font-display: "Inter", sans-serif;
-  --fpr1: "Inter", sans-serif;
-  --fpr1-bold: "Inter", sans-serif;
-  --heart: "Inter", sans-serif;
+  --heading-bold: var(--font-inter), "Inter", sans-serif;
+  --font-heading: var(--font-inter), "Inter", sans-serif;
+  --font-display: var(--font-inter), "Inter", sans-serif;
+  --fpr1: var(--font-inter), "Inter", sans-serif;
+  --fpr1-bold: var(--font-inter), "Inter", sans-serif;
+  --heart: var(--font-inter), "Inter", sans-serif;
 }
 
 /* Accent utility classes — monochrome */

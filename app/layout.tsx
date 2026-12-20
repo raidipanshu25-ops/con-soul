@@ -14,7 +14,6 @@ import {
 } from "@/lib/seo";
 import NextTopLoader from 'nextjs-toploader';
 import localFont from 'next/font/local';
-import { Inter, Montserrat, Anton } from 'next/font/google';
 import Script from 'next/script';
 import "./globals.css";
 
@@ -37,21 +36,21 @@ const HeartAndLove = localFont({
   variable: '--heart',
 });
 
-// Google Fonts — loaded via next/font (no render-blocking link tags)
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
+// Self-hosted fonts via next/font/local (avoids Google Fonts network/loader crashes on build)
+const inter = localFont({
+  src: '../public/fonts/google/inter-latin.woff2',
+  weight: '300 900',
   variable: '--font-inter',
   display: 'swap',
 });
-const montserrat = Montserrat({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
+const montserrat = localFont({
+  src: '../public/fonts/google/montserrat-latin.woff2',
+  weight: '400 900',
   variable: '--font-montserrat',
   display: 'swap',
 });
-const anton = Anton({
-  subsets: ['latin'],
+const anton = localFont({
+  src: '../public/fonts/google/anton-latin.woff2',
   weight: '400',
   variable: '--font-anton',
   display: 'swap',
