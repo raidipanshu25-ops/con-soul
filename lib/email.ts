@@ -66,7 +66,7 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
           <!-- HEADER -->
           <tr>
             <td style="background:linear-gradient(135deg,#1a1a1a 0%,#0a0a0a 100%);padding:32px 40px;text-align:center;border-bottom:1px solid #2a2a2a;">
-              <img src="${logoUrl}" alt="CONSOUL INDIA Travel" width="60" height="60" style="border-radius:50%;object-fit:cover;margin-bottom:12px;display:block;margin:0 auto 12px auto;" />
+              <img src="${logoUrl}" alt="CONSOUL INDIA Travel" width="60" height="60" style="border-radius:50%;object-fit:contain;background-color:#ffffff;padding:2px;border:2px solid rgba(255,255,255,0.3);margin:0 auto 12px auto;display:block;" />
               <h1 style="margin:0;font-size:24px;font-weight:700;color:#D4AF37;letter-spacing:2px;text-transform:uppercase;">CONSOUL INDIA Travel</h1>
               <p style="margin:4px 0 0;font-size:12px;color:#888;letter-spacing:1px;text-transform:uppercase;">Experience the Journey</p>
             </td>
@@ -262,7 +262,7 @@ export async function sendTrainTicketEmail(params: TrainTicketEmailParams) {
           <!-- HEADER -->
           <tr>
             <td style="background:linear-gradient(135deg,#1a1a1a 0%,#0a0a0a 100%);padding:32px 40px;text-align:center;border-bottom:1px solid #2a2a2a;">
-              <img src="${logoUrl}" alt="CONSOUL INDIA Travel" width="60" height="60" style="border-radius:50%;object-fit:cover;margin-bottom:12px;display:block;margin:0 auto 12px auto;" />
+              <img src="${logoUrl}" alt="CONSOUL INDIA Travel" width="60" height="60" style="border-radius:50%;object-fit:contain;background-color:#ffffff;padding:2px;border:2px solid rgba(255,255,255,0.3);margin:0 auto 12px auto;display:block;" />
               <h1 style="margin:0;font-size:24px;font-weight:700;color:#D4AF37;letter-spacing:2px;text-transform:uppercase;">CONSOUL INDIA</h1>
             </td>
           </tr>

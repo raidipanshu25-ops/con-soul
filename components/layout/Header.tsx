@@ -75,18 +75,24 @@ export default function Header() {
         {/* Left — Logo */}
         <div className="flex-shrink-0 transition-opacity duration-700 opacity-100 flex items-center">
           {/* Desktop logo: navigates to / */}
-          <Link href="/" className="hidden md:block">
-            <div className="w-14 h-14 rounded-full bg-white/95 dark:bg-white/95 backdrop-blur-md border border-black/10 dark:border-white/10 flex items-center justify-center transition-all duration-300 shadow-lg hover:scale-105">
-              <Image src={logo} alt="CONSOUL INDIA logo" priority />
+          <Link
+            href="/"
+            className="hidden md:flex items-center gap-2.5 rounded-full bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-black/15 dark:border-white/25 p-1 lg:pr-4 transition-all duration-300 shadow-lg hover:scale-[1.03]"
+          >
+            <div className="w-12 h-12 rounded-full bg-white ring-1 ring-black/15 dark:ring-white/30 overflow-hidden shrink-0 flex items-center justify-center">
+              <Image src={logo} alt="CONSOUL INDIA logo" width={48} height={48} className="w-full h-full object-contain" priority />
             </div>
+            <span className="hidden lg:inline-block text-xs font-black uppercase tracking-[0.18em] text-zinc-900 dark:text-white">
+              CONSOUL
+            </span>
           </Link>
           {/* Mobile logo: tapping toggles the menu bar */}
           <button
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle Menu"
-            className="md:hidden w-11 h-11 rounded-full bg-white/95 dark:bg-white/95 backdrop-blur-md border border-black/10 dark:border-white/10 flex items-center justify-center transition-all duration-300 shadow-lg active:scale-95"
+            className="md:hidden w-11 h-11 rounded-full bg-white backdrop-blur-md border border-black/15 dark:border-white/30 flex items-center justify-center p-0.5 overflow-hidden transition-all duration-300 shadow-lg active:scale-95"
           >
-            <Image src={logo} alt="CONSOUL INDIA logo" width={32} height={32} className="object-contain" priority />
+            <Image src={logo} alt="CONSOUL INDIA logo" width={42} height={42} className="w-full h-full object-contain rounded-full" priority />
           </button>
         </div>
 
@@ -104,9 +110,9 @@ export default function Header() {
             <SheetContent side="right" className="w-[300px] p-0 flex flex-col justify-between overflow-y-auto">
               <div>
                 <SheetHeader className="px-6 pt-6 pb-4 border-b border-border">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-white/95 dark:bg-white/95 backdrop-blur-md border border-black/10 dark:border-white/10 flex items-center justify-center p-1 shadow-sm shrink-0">
-                      <Image src={logo} alt="CONSOUL INDIA logo" width={22} height={22} className="object-contain" />
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-white border border-black/15 dark:border-white/30 flex items-center justify-center p-0.5 overflow-hidden shadow-sm shrink-0">
+                      <Image src={logo} alt="CONSOUL INDIA logo" width={36} height={36} className="w-full h-full object-contain rounded-full" />
                     </div>
                     <SheetTitle className="text-left text-sm font-black uppercase tracking-[0.14em] text-foreground">
                       CONSOUL INDIA
@@ -118,7 +124,7 @@ export default function Header() {
                     <SheetClose asChild key={link.href}>
                       <Link
                         href={link.href}
-                        className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors"
+                        className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                       >
                         {link.label}
                       </Link>
@@ -127,7 +133,7 @@ export default function Header() {
                   <SheetClose asChild>
                     <Link
                       href="/ambassadors"
-                      className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors flex items-center gap-2"
+                      className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
                     >
                       Campus Ambassador
                       <span className="relative flex h-2 w-2">
@@ -151,7 +157,7 @@ export default function Header() {
                       <SheetClose asChild>
                         <Link
                           href="/my-trips"
-                          className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors flex items-center gap-3"
+                          className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3"
                         >
                           <Briefcase className="h-4 w-4" />
                           My Trips & Bookings
@@ -160,7 +166,7 @@ export default function Header() {
                       <SheetClose asChild>
                         <Link
                           href="/profile"
-                          className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors flex items-center gap-3"
+                          className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3"
                         >
                           <User className="h-4 w-4" />
                           My Profile
@@ -171,7 +177,7 @@ export default function Header() {
                         <SheetClose asChild>
                           <Link
                             href="/ambassador"
-                            className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors flex items-center gap-3"
+                            className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3"
                           >
                             <Award className="h-4 w-4" />
                             Ambassador Portal
@@ -183,7 +189,7 @@ export default function Header() {
                         <SheetClose asChild>
                           <Link
                             href="/dashboard"
-                            className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors flex items-center gap-3"
+                            className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3"
                           >
                             <LayoutDashboard className="h-4 w-4" />
                             Admin Dashboard
@@ -195,7 +201,7 @@ export default function Header() {
 
                       <button
                         onClick={() => signOut()}
-                        className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent transition-colors flex items-center gap-3 text-left w-full text-destructive"
+                        className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3 text-left w-full text-destructive"
                       >
                         <LogOut className="h-4 w-4" />
                         Log Out

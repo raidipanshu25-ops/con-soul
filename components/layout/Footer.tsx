@@ -1,5 +1,7 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Instagram, Mail } from "lucide-react";
+import logo from "@/public/images/logo.png";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -42,8 +44,8 @@ export default function Footer() {
               lineHeight: 1,
               letterSpacing: "-0.04em",
               color: "transparent",
-              WebkitTextStroke: "1px var(--color-border-subtle, rgba(255, 255, 255, 0.08))",
-              opacity: 0.8,
+              WebkitTextStroke: "1px var(--color-border-hover, rgba(255, 255, 255, 0.2))",
+              opacity: 0.35,
             }}
           >
             CONSOUL INDIA
@@ -168,7 +170,12 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="border-t border-border px-5 md:px-9 py-5">
         <div className="mx-auto max-w-[1440px] flex flex-col gap-4 md:flex-row md:items-center md:justify-between text-[12px] uppercase tracking-[0.08em] font-medium text-muted-foreground">
-          <span>© {currentYear} CONSOUL INDIA</span>
+          <div className="flex items-center gap-2.5 text-foreground font-semibold">
+            <span className="w-8 h-8 rounded-full bg-white p-0.5 border border-black/15 dark:border-white/30 overflow-hidden inline-flex items-center justify-center shrink-0">
+              <Image src={logo} alt="CONSOUL INDIA logo" width={28} height={28} className="w-full h-full object-contain rounded-full" />
+            </span>
+            <span>© {currentYear} CONSOUL INDIA</span>
+          </div>
           <span>consoulindia.social</span>
           <div className="flex items-center gap-3">
             <span>Payments:</span>

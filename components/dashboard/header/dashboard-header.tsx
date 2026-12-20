@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LogOut, User, Loader2 } from "lucide-react";
 import { useUser, useClerk } from "@clerk/nextjs";
-import logo from "@/public/images/logo_name.png"
+import logo from "@/public/images/logo.png";
 import Image from "next/image";
 
 export function DashboardHeader() {
@@ -33,9 +33,11 @@ export function DashboardHeader() {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-black text-white backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between py-4">
         <div className="flex items-center">
-          <Link href="/dashboard" className="font-bold text-2xl ml-7 text-white hover:text-foreground transition-colors">
-            {/* <Image src={logo} width={70} alt="CONSOUL INDIA"/> */}
-            CONSOUL INDIA
+          <Link href="/dashboard" className="flex items-center gap-2.5 ml-7 font-bold text-xl text-white hover:text-gray-200 transition-colors">
+            <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-white/30 overflow-hidden shrink-0 flex items-center justify-center">
+              <Image src={logo} width={34} height={34} alt="CONSOUL INDIA logo" className="w-full h-full object-contain rounded-full" />
+            </div>
+            <span>CONSOUL INDIA</span>
           </Link>
         </div>
         {/* Desktop navigation */}

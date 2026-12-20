@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
+import logo from "@/public/images/logo.png";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -53,12 +55,12 @@ export function DashboardSidebar() {
       {/* Logo */}
       <div className="px-6 py-5 border-b border-white/10">
         <Link href="/dashboard" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}>
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-gold to-yellow-600 flex items-center justify-center">
-            <span className="text-black font-bold text-sm">CS</span>
+          <div className="w-10 h-10 rounded-full bg-white p-0.5 ring-1 ring-white/30 overflow-hidden shrink-0 flex items-center justify-center">
+            <Image src={logo} alt="CONSOUL INDIA logo" width={36} height={36} className="w-full h-full object-contain rounded-full" />
           </div>
           <div>
             <h2 className="text-white font-bold text-lg tracking-tight">CONSOUL INDIA</h2>
-            <p className="text-[10px] text-gray-500 uppercase tracking-widest">Admin Panel</p>
+            <p className="text-[10px] text-gray-400 uppercase tracking-widest">Admin Panel</p>
           </div>
         </Link>
       </div>

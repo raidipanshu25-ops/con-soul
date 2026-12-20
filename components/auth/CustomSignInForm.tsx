@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Mail, Shield } from "lucide-react";
+import { ArrowLeft, Mail } from "lucide-react";
 import Google from "@/public/icons/Google.png";
+import logo from "@/public/images/logo.png";
 import Image from "next/image";
 
 export default function CustomSignInForm() {
@@ -142,11 +143,8 @@ export default function CustomSignInForm() {
         </Button>
 
         <div className="text-center flex-1">
-          <div
-            className="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center"
-            style={{ backgroundColor: "rgba(217, 119, 6, 0.1)" }}
-          >
-            <Shield className="h-6 w-6" style={{ color: "#d97706" }} />
+          <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-white p-0.5 ring-2 ring-white/30 overflow-hidden flex items-center justify-center shadow-md">
+            <Image src={logo} alt="CONSOUL INDIA logo" width={52} height={52} className="w-full h-full object-contain rounded-full" />
           </div>
           <h2
             className="text-2xl font-bold"
