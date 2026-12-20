@@ -108,8 +108,16 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon.png', sizes: '320x320', type: 'image/png' },
+      { url: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   category: 'travel',
 };
@@ -137,7 +145,12 @@ export default function RootLayout({
       "con-soul.in"
     ],
     "url": SITE_URL,
-    "logo": { "@type": "ImageObject", "url": `${SITE_URL}/images/logo.png` },
+    "logo": {
+      "@type": "ImageObject",
+      "url": `${SITE_URL}/images/logo.png`,
+      "width": 320,
+      "height": 320,
+    },
     "description": "CONSOUL INDIA is a pan-India group travel, youth travel and institute community expanding nationwide—not just for trips, but as a female-safe space verified by University/Institute ID cards where students and young minds exchange culture, thoughts, ideas, and career perspectives.",
     "foundingLocation": { "@type": "Place", "name": "Bilaspur, Chhattisgarh, India" },
     "areaServed": { "@type": "Country", "name": "India" },
@@ -169,6 +182,7 @@ export default function RootLayout({
     "name": SITE_NAME,
     "alternateName": ["CONSOUL", "consoulindia.social", "CONSOUL Group Travel"],
     "url": SITE_URL,
+    "logo": `${SITE_URL}/images/logo.png`,
     "email": CONTACT_EMAIL,
     "image": `${SITE_URL}/images/og-cover.jpg`,
     "description": "Pan-India group travel, youth travel & verified institute travel platform organizing female-safe expeditions for university-verified travelers to explore India and exchange culture, thoughts, ideas and careers.",
@@ -186,19 +200,6 @@ export default function RootLayout({
       "bestRating": "5"
     },
     "sameAs": [INSTAGRAM_URL]
-  };
-
-  const websiteJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": SITE_NAME,
-    "alternateName": ["CONSOUL", "CONSOUL INDIA", "consoulindia.social"],
-    "url": SITE_URL,
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": { "@type": "EntryPoint", "urlTemplate": `${SITE_URL}/trips?q={search_term_string}` },
-      "query-input": "required name=search_term_string"
-    }
   };
 
   return (
@@ -220,9 +221,6 @@ export default function RootLayout({
         
         {/* Structured Data - TravelAgency */}
         <JsonLd data={travelAgencyJsonLd} />
-
-        {/* Structured Data - Website */}
-        <JsonLd data={websiteJsonLd} />
 
         {/* Google Analytics */}
         <GoogleAnalytics />

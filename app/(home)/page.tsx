@@ -13,6 +13,7 @@ import Header from "@/components/layout/Header";
 import BottomTabBar from "@/components/layout/BottomTabBar";
 import Link from "next/link";
 
+import { JsonLd } from "@/components/seo/JsonLd";
 import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -100,8 +101,23 @@ async function getHomepageData() {
 export default async function HomePage() {
   const { upcomingTrips, pastTrips, reviews, allTrips } = await getHomepageData();
 
+  // Homepage-only WebSite structured data (Google Site Name requirement)
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": SITE_NAME,
+    "alternateName": ["CONSOUL", "CONSOUL INDIA", "consoulindia.social"],
+    "url": `${SITE_URL}/`,
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": { "@type": "EntryPoint", "urlTemplate": `${SITE_URL}/trips?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  };
+
   return (
     <main className="relative min-h-screen bg-background">
+      <JsonLd data={websiteJsonLd} />
 
       <Header />
 
