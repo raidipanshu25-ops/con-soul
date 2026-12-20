@@ -57,6 +57,7 @@
     "firebase": "^11.8.0",
     "firebase-admin": "^13.4.0",
     "input-otp": "^1.2.4",
+    "jspdf": "^4.2.1",
     "lottie-react": "^2.4.1",
     "lucide-react": "^0.446.0",
     "moment": "^2.30.1",

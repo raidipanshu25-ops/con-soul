@@ -368,6 +368,14 @@ export default function TripDetailClient({
             </button>
           </Link>
         );
+      case 'admin_registered':
+        return (
+          <Link href={`/my-trips/${booking.id}`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>
+            <button className={`w-full sm:w-auto bg-sky-600 hover:bg-sky-700 text-white font-bold ${sizeClasses} rounded-full flex items-center justify-center gap-2 transition-colors cursor-pointer`}>
+              <CheckCircle2 className="w-4 h-4" /> Booking Created
+            </button>
+          </Link>
+        );
       case 'pending':
         return (
           <Link href={`/my-trips/${booking.id}`} className={compact ? 'inline-block' : 'block w-full sm:w-auto'}>

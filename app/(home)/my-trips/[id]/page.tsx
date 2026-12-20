@@ -27,8 +27,17 @@ import {
     Check,
     X,
     Loader2,
-    ShieldAlert
+    ShieldAlert,
+    Upload,
+    ExternalLink,
+    FileText,
+    Sparkles,
+    FileCheck2
 } from "lucide-react";
+import { UploadAadhaarDialog } from "@/components/bookings/UploadAadhaarDialog";
+import { TravelerDeclarationDialog } from "@/components/bookings/TravelerDeclarationDialog";
+import { getAadhaarSides, getAadhaarUploadState } from "@/lib/aadhaar";
+import { getDeclarationState, type DeclarationDetails } from "@/lib/declaration";
 
 declare global {
     interface Window {
@@ -44,14 +53,25 @@ interface Booking {
     mobileNo: string;
     aadhaarNo?: string;
     aadhaarImage?: string;
+    aadhaarFrontImage?: string;
+    aadhaarBackImage?: string;
+    aadhaarUploadedAt?: string;
     amount: number;
     amountPaid?: number;
     paymentStatus?: "unpaid" | "partial" | "paid" | string;
     status: "pending" | "confirmed" | "rejected" | "registrationConfirmed" | "admin_registered" | string;
     seatNumber?: string;
+    transportMode?: string;
     razorpayPaymentId?: string;
     razorpayOrderId?: string;
     createdAt?: string;
+    passportPhotoUrl?: string;
+    declarationDetails?: DeclarationDetails;
+    signedDeclarationUrl?: string;
+    signedDeclarationUploadedAt?: string;
+    declarationStatus?: string;
+    declarationAdminNote?: string;
+    declarationVerifiedAt?: string;
 }
 
 interface ItineraryItem {
@@ -87,6 +107,8 @@ export default function MyTripDetailPage() {
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [loadingPayment, setLoadingPayment] = useState<boolean>(false);
+    const [aadhaarDialogOpen, setAadhaarDialogOpen] = useState<boolean>(false);
+    const [declarationDialogOpen, setDeclarationDialogOpen] = useState<boolean>(false);
 
     const bookingId = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
@@ -399,6 +421,9 @@ export default function MyTripDetailPage() {
         ? (booking.amountPaid ?? 0)
         : (booking.amountPaid ?? (trip?.registrationAmount || 0));
     const remainingAmount = Math.max(0, booking.amount - paidAmount);
+    const { frontUrl: aadhaarFrontUrl, backUrl: aadhaarBackUrl } = getAadhaarSides(booking);
+    const aadhaarUploadState = getAadhaarUploadState(booking);
+    const declarationState = getDeclarationState(booking);
 
     return (
         <div className="min-h-screen bg-black text-white pb-16 md:pb-0">
@@ -740,6 +765,178 @@ export default function MyTripDetailPage() {
                             </div>
                         </Card>
 
+                        {/* Aadhaar Verification (Both Sides) */}
+                        <Card className="bg-card border-border rounded-2xl p-6 shadow-sm space-y-4">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                                    <Shield className="w-5 h-5 text-orange-500" />
+                                    Aadhaar (Both Sides)
+                                </h2>
+                                <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                                    aadhaarUploadState === "complete"
+                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                        : aadhaarUploadState === "partial"
+                                            ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                                            : "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30"
+                                }`}>
+                                    {aadhaarUploadState === "complete"
+                                        ? "Uploaded ✓"
+                                        : aadhaarUploadState === "partial"
+                                            ? "Back Pending"
+                                            : "Pending"}
+                                </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { label: "Front Side", url: aadhaarFrontUrl },
+                                    { label: "Back Side", url: aadhaarBackUrl },
+                                ].map((item) => (
+                                    <div key={item.label} className="space-y-1.5">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            {item.label}
+                                        </p>
+                                        {item.url ? (
+                                            <a
+                                                href={item.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="group relative block h-24 rounded-xl border border-border bg-muted/30 overflow-hidden"
+                                            >
+                                                <img
+                                                    src={item.url}
+                                                    alt={`Aadhaar ${item.label}`}
+                                                    className="w-full h-full object-contain p-1"
+                                                />
+                                                <span className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 text-white text-xs font-semibold">
+                                                    <ExternalLink className="w-3.5 h-3.5" />
+                                                    View
+                                                </span>
+                                            </a>
+                                        ) : (
+                                            <div className="h-24 rounded-xl border border-dashed border-border bg-muted/20 flex items-center justify-center text-xs text-muted-foreground">
+                                                Not uploaded
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {booking.status !== "rejected" && (
+                                <button
+                                    type="button"
+                                    onClick={() => setAadhaarDialogOpen(true)}
+                                    className={
+                                        aadhaarUploadState === "complete"
+                                            ? "w-full font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35"
+                                            : "group/aadhaar relative w-full rounded-xl p-[1px] bg-gradient-to-r from-amber-300 via-yellow-500 to-orange-500 shadow-lg shadow-amber-500/20 hover:shadow-amber-500/35 transition-all cursor-pointer"
+                                    }
+                                >
+                                    {aadhaarUploadState === "complete" ? (
+                                        <>
+                                            <Upload className="w-4 h-4" />
+                                            Update Aadhaar (Both Sides)
+                                        </>
+                                    ) : (
+                                        <span className="w-full bg-zinc-950 group-hover/aadhaar:bg-zinc-900 text-amber-200 font-semibold py-2.5 px-4 rounded-[11px] flex items-center justify-between gap-2 text-sm transition-colors">
+                                            <span className="flex items-center gap-2">
+                                                <Sparkles className="w-4 h-4 text-amber-400" />
+                                                <span>Upload Aadhaar Card (Both Sides)</span>
+                                            </span>
+                                            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300">
+                                                Verify ID
+                                            </span>
+                                        </span>
+                                    )}
+                                </button>
+                            )}
+                        </Card>
+
+                        {/* Traveler Declaration (Optional Safety & Indemnity Undertaking) */}
+                        {booking.status !== "rejected" && (
+                            <Card className="bg-card border-border rounded-2xl p-6 shadow-sm space-y-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                                        <FileText className="w-5 h-5 text-amber-500" />
+                                        Traveler Declaration
+                                    </h2>
+                                    <span
+                                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                                            declarationState === "verified"
+                                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                                : declarationState === "submitted"
+                                                    ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30"
+                                                    : declarationState === "rejected"
+                                                        ? "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30"
+                                                        : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                                        }`}
+                                    >
+                                        {declarationState === "verified"
+                                            ? "Verified ✓"
+                                            : declarationState === "submitted"
+                                                ? "Checking"
+                                                : declarationState === "rejected"
+                                                    ? "Re-upload"
+                                                    : "Optional"}
+                                    </span>
+                                </div>
+
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Self-declaration for unforeseen circumstances, mishappenings & natural calamities — with your Aadhaar on top, pasted passport photo, printable PDF, and manual signature upload.
+                                </p>
+
+                                <div className="space-y-2 text-xs">
+                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/40 border border-border">
+                                        <span className="text-muted-foreground">1. Aadhaar on Top</span>
+                                        <span className={aadhaarUploadState !== "missing" ? "text-emerald-500 font-semibold" : "text-amber-500 font-semibold"}>
+                                            {aadhaarUploadState !== "missing" ? "Attached ✓" : "Upload First"}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/40 border border-border">
+                                        <span className="text-muted-foreground">2. Details & Passport Photo</span>
+                                        <span className={booking.passportPhotoUrl ? "text-emerald-500 font-semibold" : "text-muted-foreground"}>
+                                            {booking.passportPhotoUrl ? "Pasted ✓" : "Paste Inside"}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/40 border border-border">
+                                        <span className="text-muted-foreground">3. Signed Printout</span>
+                                        <span className={
+                                            declarationState === "verified"
+                                                ? "text-emerald-500 font-semibold"
+                                                : declarationState === "submitted"
+                                                    ? "text-sky-500 font-semibold"
+                                                    : declarationState === "rejected"
+                                                        ? "text-red-500 font-semibold"
+                                                        : "text-muted-foreground"
+                                        }>
+                                            {declarationState === "verified"
+                                                ? "Verified ✓"
+                                                : declarationState === "submitted"
+                                                    ? "Submitted"
+                                                    : declarationState === "rejected"
+                                                        ? "Needs Re-upload"
+                                                        : "Optional Upload"}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    onClick={() => setDeclarationDialogOpen(true)}
+                                    className="w-full font-bold py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:brightness-105 text-black shadow-md flex items-center justify-center gap-2"
+                                >
+                                    <FileCheck2 className="w-4 h-4" />
+                                    {declarationState === "verified" || declarationState === "submitted"
+                                        ? "View Declaration & Signed Copy"
+                                        : aadhaarUploadState === "missing"
+                                            ? "Generate Declaration (After Aadhaar)"
+                                            : booking.passportPhotoUrl
+                                                ? "Download PDF & Upload Signed"
+                                                : "Open Declaration & Paste Photo"}
+                                </Button>
+                            </Card>
+                        )}
+
                         {/* Traveler Information */}
                         <Card className="bg-card border-border rounded-2xl p-6 shadow-sm">
                             <h2 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
@@ -818,6 +1015,59 @@ export default function MyTripDetailPage() {
 
             <BottomTabBar />
             <Footer />
+
+            <UploadAadhaarDialog
+                open={aadhaarDialogOpen}
+                onOpenChange={setAadhaarDialogOpen}
+                bookingId={booking.id}
+                tripTitle={trip?.title}
+                travelerName={booking.fullName}
+                initialAadhaarNo={booking.aadhaarNo || ""}
+                initialFrontUrl={aadhaarFrontUrl}
+                initialBackUrl={aadhaarBackUrl}
+                onSuccess={(updated) => {
+                    const shouldPromptDeclaration = !booking.signedDeclarationUrl;
+                    setBooking((prev) =>
+                        prev
+                            ? {
+                                ...prev,
+                                aadhaarNo: updated.aadhaarNo || prev.aadhaarNo,
+                                aadhaarImage: updated.aadhaarImage,
+                                aadhaarFrontImage: updated.aadhaarFrontImage,
+                                aadhaarBackImage: updated.aadhaarBackImage,
+                                aadhaarUploadedAt: updated.aadhaarUploadedAt,
+                            }
+                            : null
+                    );
+                    if (shouldPromptDeclaration) {
+                        setDeclarationDialogOpen(true);
+                    }
+                }}
+            />
+
+            <TravelerDeclarationDialog
+                open={declarationDialogOpen}
+                onOpenChange={setDeclarationDialogOpen}
+                booking={booking}
+                trip={trip}
+                onRequestAadhaarUpload={() => setAadhaarDialogOpen(true)}
+                onSuccess={(updated) => {
+                    setBooking((prev) =>
+                        prev
+                            ? {
+                                ...prev,
+                                passportPhotoUrl: updated.passportPhotoUrl,
+                                declarationDetails: updated.declarationDetails,
+                                signedDeclarationUrl: updated.signedDeclarationUrl,
+                                signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,
+                                declarationStatus: updated.declarationStatus,
+                                declarationAdminNote: updated.declarationAdminNote,
+                                declarationVerifiedAt: updated.declarationVerifiedAt,
+                            }
+                            : null
+                    );
+                }}
+            />
         </div>
     );
 }

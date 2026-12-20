@@ -9,9 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Check, X, User, Phone, Mail, Calendar, ArrowLeft, AlertCircle, Trash2 } from "lucide-react";
+import { Loader2, Check, X, User, Phone, Mail, Calendar, ArrowLeft, AlertCircle, Trash2, Shield, FileText } from "lucide-react";
 import Link from "next/link";
 import { AddBookingDialog } from "@/components/dashboard/bookings/AddBookingDialog";
+import { getAadhaarUploadState } from "@/lib/aadhaar";
+import { getDeclarationState } from "@/lib/declaration";
 
 interface Booking {
     id: string;
@@ -28,6 +30,13 @@ interface Booking {
     paymentStatus?: string;
     amount?: number;
     amountPaid?: number;
+    aadhaarNo?: string;
+    aadhaarImage?: string;
+    aadhaarFrontImage?: string;
+    aadhaarBackImage?: string;
+    passportPhotoUrl?: string;
+    signedDeclarationUrl?: string;
+    declarationStatus?: string;
 }
 
 export default function TripBookingsPage() {
@@ -638,6 +647,54 @@ function BookingCard({
                     <Calendar className="w-4 h-4 text-gold" />
                     <span>{new Date(booking.createdAt).toLocaleDateString()}</span>
                 </div>
+                {(() => {
+                    const aadhaarState = getAadhaarUploadState(booking);
+                    const declState = getDeclarationState(booking);
+                    return (
+                        <div className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                                <Shield className={`w-4 h-4 ${aadhaarState === 'complete' ? 'text-green-400' : aadhaarState === 'partial' ? 'text-amber-400' : 'text-gray-500'}`} />
+                                <span className={`text-xs font-medium ${aadhaarState === 'complete' ? 'text-green-400' : aadhaarState === 'partial' ? 'text-amber-400' : 'text-gray-400'}`}>
+                                    {aadhaarState === 'complete'
+                                        ? 'Aadhaar: Both Sides Uploaded'
+                                        : aadhaarState === 'partial'
+                                            ? 'Aadhaar: 1 Side Only'
+                                            : 'Aadhaar: Pending'}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <FileText className={`w-4 h-4 ${
+                                    declState === 'verified'
+                                        ? 'text-green-400'
+                                        : declState === 'submitted'
+                                            ? 'text-sky-400'
+                                            : declState === 'rejected'
+                                                ? 'text-red-400'
+                                                : 'text-gray-500'
+                                }`} />
+                                <span className={`text-xs font-medium ${
+                                    declState === 'verified'
+                                        ? 'text-green-400'
+                                        : declState === 'submitted'
+                                            ? 'text-sky-400'
+                                            : declState === 'rejected'
+                                                ? 'text-red-400'
+                                                : 'text-gray-400'
+                                }`}>
+                                    {declState === 'verified'
+                                        ? 'Declaration: Verified ✓'
+                                        : declState === 'submitted'
+                                            ? 'Declaration: Needs Check'
+                                            : declState === 'rejected'
+                                                ? 'Declaration: Re-upload Sent'
+                                                : declState === 'photo_added'
+                                                    ? 'Declaration: Photo Added'
+                                                    : 'Declaration: Optional'}
+                                </span>
+                            </div>
+                        </div>
+                    );
+                })()}
             </CardContent>
             <CardFooter className="flex gap-2 pt-3 border-t border-white/10 pt-2">
                 <Link href={`/dashboard/bookings/${booking.id}`} className="flex-1">

@@ -1,0 +1,211 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/config/firebase";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { auth } from "@clerk/nextjs/server";
+import { z } from "zod";
+import { normalizeEmail } from "@/lib/user-lookup";
+import { getAadhaarSides } from "@/lib/aadhaar";
+
+const declarationDetailsSchema = z
+    .object({
+        parentGuardianName: z.string().trim().max(120).optional(),
+        emergencyContactName: z.string().trim().max(120).optional(),
+        emergencyContactPhone: z.string().trim().max(30).optional(),
+        address: z.string().trim().max(300).optional(),
+        place: z.string().trim().max(100).optional(),
+    })
+    .optional();
+
+const declarationUpdateSchema = z.object({
+    passportPhotoUrl: z.string().trim().url("Valid passport photo URL is required").optional(),
+    signedDeclarationUrl: z.string().trim().url("Valid signed declaration URL is required").optional(),
+    declarationDetails: declarationDetailsSchema,
+    declarationStatus: z.enum(["pending", "submitted", "verified", "rejected"]).optional(),
+    declarationAdminNote: z.string().trim().max(500).optional(),
+});
+
+async function handleDeclarationUpdate(
+    request: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    try {
+        const { userId } = await auth();
+        const session = await getServerSession(authOptions);
+
+        if (!userId && !session?.user?.email) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const { id } = await params;
+        const bookingRef = db.collection("bookings").doc(id);
+        const bookingDoc = await bookingRef.get();
+
+        if (!bookingDoc.exists) {
+            return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+        }
+
+        const booking = bookingDoc.data() || {};
+
+        if (!userId) {
+            const bookingEmail = normalizeEmail(String(booking.email || ""));
+            const sessionEmail = normalizeEmail(session?.user?.email || "");
+            if (!bookingEmail || bookingEmail !== sessionEmail) {
+                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            }
+        }
+
+        if (booking.status === "rejected") {
+            return NextResponse.json(
+                { error: "Declaration is unavailable for rejected bookings" },
+                { status: 400 }
+            );
+        }
+
+        const body = await request.json();
+        const parsed = declarationUpdateSchema.safeParse(body);
+
+        if (!parsed.success) {
+            const fieldErrors = parsed.error.flatten().fieldErrors;
+            const firstMessage =
+                fieldErrors.passportPhotoUrl?.[0] ||
+                fieldErrors.signedDeclarationUrl?.[0] ||
+                fieldErrors.declarationStatus?.[0] ||
+                fieldErrors.declarationAdminNote?.[0] ||
+                "Invalid declaration data";
+            return NextResponse.json(
+                { error: firstMessage, details: fieldErrors },
+                { status: 400 }
+            );
+        }
+
+        const data = parsed.data;
+        const isAdminAction =
+            data.declarationStatus === "verified" ||
+            data.declarationStatus === "rejected" ||
+            typeof data.declarationAdminNote === "string";
+
+        if (isAdminAction && !userId) {
+            return NextResponse.json(
+                { error: "Admin authorization is required to verify or reject declarations" },
+                { status: 403 }
+            );
+        }
+
+        const { frontUrl } = getAadhaarSides(booking);
+        if ((data.passportPhotoUrl || data.signedDeclarationUrl) && !frontUrl) {
+            return NextResponse.json(
+                { error: "Please upload your Aadhaar card first to generate and submit the declaration" },
+                { status: 400 }
+            );
+        }
+
+        const now = new Date().toISOString();
+        const updates: Record<string, unknown> = {
+            updatedAt: now,
+        };
+
+        if (data.passportPhotoUrl) {
+            updates.passportPhotoUrl = data.passportPhotoUrl;
+            if (!booking.declarationStatus) {
+                updates.declarationStatus = "pending";
+            }
+        }
+
+        if (data.declarationDetails) {
+            const existingDetails =
+                booking.declarationDetails && typeof booking.declarationDetails === "object"
+                    ? booking.declarationDetails
+                    : {};
+            updates.declarationDetails = {
+                ...existingDetails,
+                ...data.declarationDetails,
+            };
+        }
+
+        if (data.signedDeclarationUrl) {
+            updates.signedDeclarationUrl = data.signedDeclarationUrl;
+            updates.signedDeclarationUploadedAt = now;
+            updates.declarationStatus = "submitted";
+            updates.declarationAdminNote = "";
+        }
+
+        if (userId && data.declarationStatus) {
+            if (
+                data.declarationStatus === "verified" &&
+                !booking.signedDeclarationUrl &&
+                !data.signedDeclarationUrl
+            ) {
+                return NextResponse.json(
+                    { error: "Cannot verify before the signed declaration copy is uploaded" },
+                    { status: 400 }
+                );
+            }
+
+            updates.declarationStatus = data.declarationStatus;
+            if (data.declarationStatus === "verified") {
+                updates.declarationVerifiedAt = now;
+                updates.declarationVerifiedBy = userId;
+                updates.declarationAdminNote = data.declarationAdminNote || "";
+            } else if (data.declarationStatus === "rejected") {
+                updates.declarationAdminNote =
+                    data.declarationAdminNote ||
+                    "Please print cleanly, sign manually, and upload a clear photo of the full declaration.";
+            } else if (typeof data.declarationAdminNote === "string") {
+                updates.declarationAdminNote = data.declarationAdminNote;
+            }
+        }
+
+        if (Object.keys(updates).length === 1) {
+            return NextResponse.json(
+                { error: "No declaration updates provided" },
+                { status: 400 }
+            );
+        }
+
+        await bookingRef.update(updates);
+
+        const merged = { ...booking, ...updates };
+
+        return NextResponse.json({
+            message: "Declaration updated successfully",
+            data: {
+                id,
+                passportPhotoUrl: merged.passportPhotoUrl || "",
+                declarationDetails: merged.declarationDetails || {},
+                signedDeclarationUrl: merged.signedDeclarationUrl || "",
+                signedDeclarationUploadedAt: merged.signedDeclarationUploadedAt || "",
+                declarationStatus: merged.declarationStatus || "pending",
+                declarationAdminNote: merged.declarationAdminNote || "",
+                declarationVerifiedAt: merged.declarationVerifiedAt || "",
+            },
+        });
+    } catch (error: unknown) {
+        console.error("Error updating declaration:", error);
+        return NextResponse.json(
+            {
+                error:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to update declaration",
+            },
+            { status: 500 }
+        );
+    }
+}
+
+/** POST /api/bookings/[id]/declaration — Save photo, details, signed copy, or admin verification */
+export async function POST(
+    request: NextRequest,
+    context: { params: Promise<{ id: string }> }
+) {
+    return handleDeclarationUpdate(request, context);
+}
+
+/** PATCH /api/bookings/[id]/declaration — Update photo, details, signed copy, or admin verification */
+export async function PATCH(
+    request: NextRequest,
+    context: { params: Promise<{ id: string }> }
+) {
+    return handleDeclarationUpdate(request, context);
+}
