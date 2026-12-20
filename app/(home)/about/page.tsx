@@ -8,12 +8,12 @@ import Link from 'next/link';
 import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: "About CONSOUL INDIA — Safe Pan-India Travel, Culture, Idea & Career Exchange",
-  description: "CONSOUL INDIA (consoulindia.social) is expanding pan-India not just for travel, but as a female-safe youth & student ecosystem where verified institute ID holders share culture, thoughts, ideas & careers.",
+  title: "About CONSOUL INDIA — India's Pan-India Youth Group Travel Platform",
+  description: "CONSOUL INDIA organises curated, female-safe youth group trips across India — from Himalayas to Goa, Rajasthan to Kerala. Verified university & institute ID onboarding helps 300+ young travelers share culture, thoughts, ideas & careers.",
   keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "About CONSOUL INDIA — Verified Safe Pan-India Travel & Idea Exchange",
-    description: "Verified university & institute ID cards keep every trip safe for female travelers while turning pan-India journeys into hubs for cultural, thought & career exchange.",
+    title: "About CONSOUL INDIA — India's Pan-India Youth Group Travel Platform",
+    description: "Making pan-India group travel safe for female travelers and unforgettable for verified university/institute students exchanging culture, thoughts, ideas & careers.",
     url: canonicalUrl('/about'),
     siteName: SITE_NAME,
     images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'About CONSOUL INDIA' }],

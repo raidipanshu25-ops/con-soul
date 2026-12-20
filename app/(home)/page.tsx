@@ -18,22 +18,22 @@ import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "CONSOUL INDIA | Pan-India Group Travel, Youth & Verified Institute Community",
+    absolute: "CONSOUL INDIA | Youth Group Travel India — Himalayas, Goa, Rajasthan & More",
   },
-  description: "CONSOUL (CONSOUL INDIA) at consoulindia.social — Pan-India travel, youth & institute group expeditions built safe for female travelers with verified university/institute ID cards to exchange culture, thoughts, ideas & careers across India.",
+  description: "CONSOUL INDIA is India's #1 pan-India youth & institute group travel platform. Join 300+ young travelers on curated, female-safe, university ID-verified trips to Himalayas, Goa, Rajasthan, Kerala & more — exchanging culture, thoughts, ideas & careers. Book your next adventure at consoulindia.social.",
   keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "CONSOUL INDIA | Pan-India Group Travel, Youth Travel & Verified Institute Community",
-    description: "Beyond trips: a pan-India female-safe travel community where travelers verified with official institute/university ID cards connect to exchange culture, thoughts, ideas & careers.",
+    title: "CONSOUL INDIA | Youth Group Travel India",
+    description: "India's pan-India youth group travel platform. Join 300+ verified campus & solo travelers across Himalayas, Goa, Rajasthan & Kerala — safe for female travelers to exchange culture, thoughts, ideas & careers.",
     type: 'website',
     url: SITE_URL,
     siteName: SITE_NAME,
-    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Pan-India Group Travel & Verified Campus Community' }],
+    images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Youth Group Travel & Verified Campus Community' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CONSOUL INDIA — Pan-India Group Travel & Verified Youth Community',
-    description: 'Female-safe pan-India group travel verified via official university & institute ID cards — travel together and exchange culture, thoughts, ideas & careers.',
+    title: 'CONSOUL INDIA — Youth Group Travel India',
+    description: 'Female-safe pan-India group trips to Himalayas, Goa, Rajasthan & Kerala — verified by university/institute ID cards for culture, idea & career exchange.',
     images: ['/images/og-cover.jpg'],
   },
   alternates: {
