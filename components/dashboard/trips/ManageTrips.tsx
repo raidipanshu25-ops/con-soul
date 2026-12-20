@@ -1,9 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Search, RefreshCw } from "lucide-react";
+import { PlusCircle, Search, RefreshCw, UserPlus } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import { AddBookingDialog } from "@/components/dashboard/bookings/AddBookingDialog";
 import {
   Select,
   SelectContent,
@@ -28,6 +29,7 @@ const tripCategories = [
 export function ManageTrips() {
   const [trips, setTrips] = useState<EditTrip[]>([]);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isAddBookingOpen, setIsAddBookingOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState<EditTrip | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -273,6 +275,15 @@ export function ManageTrips() {
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
+          <Button
+            onClick={() => setIsAddBookingOpen(true)}
+            variant="outline"
+            size="sm"
+            className="inline-flex items-center gap-2 border-gold/40 bg-gold/10 hover:bg-gold/20 text-gold"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add Booking
+          </Button>
           <Link
             href="/dashboard/create-trip"
             className="inline-flex items-center gap-2 px-6 py-3 font-medium bg-orange-500 hover:bg-orange-600 text-white border-none rounded-lg text-sm shadow-sm transition-colors"
@@ -379,6 +390,13 @@ export function ManageTrips() {
         handleDeleteTrip={handleDeleteTrip}
         selectedTrip={selectedTrip}
         loading={loading}
+      />
+
+      <AddBookingDialog
+        open={isAddBookingOpen}
+        onOpenChange={setIsAddBookingOpen}
+        preloadedTrips={trips}
+        onSuccess={() => fetchTrips(true)}
       />
     </div>
   );

@@ -46,8 +46,8 @@ interface Booking {
     aadhaarImage?: string;
     amount: number;
     amountPaid?: number;
-    paymentStatus?: "partial" | "paid" | string;
-    status: "pending" | "confirmed" | "rejected" | "registrationConfirmed" | string;
+    paymentStatus?: "unpaid" | "partial" | "paid" | string;
+    status: "pending" | "confirmed" | "rejected" | "registrationConfirmed" | "admin_registered" | string;
     seatNumber?: string;
     razorpayPaymentId?: string;
     razorpayOrderId?: string;
@@ -169,7 +169,9 @@ export default function MyTripDetailPage() {
                 return;
             }
 
-            const paidSoFar = booking.amountPaid ?? trip.registrationAmount ?? 0;
+            const paidSoFar = booking.paymentStatus === "unpaid"
+                ? (booking.amountPaid ?? 0)
+                : (booking.amountPaid ?? trip.registrationAmount ?? 0);
             const remainingAmount = booking.amount - paidSoFar;
 
             if (remainingAmount <= 0) {
@@ -356,7 +358,7 @@ export default function MyTripDetailPage() {
                     <h2 className="text-2xl font-bold text-white mb-2">Authentication Required</h2>
                     <p className="text-gray-400 mb-6">Please log in to view your trip details.</p>
                     <Button
-                        onClick={() => router.push("/login")}
+                        onClick={() => router.push("/auth/login")}
                         className="bg-gold text-black hover:bg-yellow-600 font-semibold px-6"
                     >
                         Log In
@@ -393,7 +395,9 @@ export default function MyTripDetailPage() {
     }
 
     // Calculations for payment
-    const paidAmount = booking.amountPaid ?? (trip?.registrationAmount || 0);
+    const paidAmount = booking.paymentStatus === "unpaid"
+        ? (booking.amountPaid ?? 0)
+        : (booking.amountPaid ?? (trip?.registrationAmount || 0));
     const remainingAmount = Math.max(0, booking.amount - paidAmount);
 
     return (
@@ -432,6 +436,12 @@ export default function MyTripDetailPage() {
                         <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500/20 text-amber-400 text-sm font-semibold rounded-full border border-amber-500/30 backdrop-blur-sm">
                             <CheckCircle2 className="w-4 h-4" />
                             Registration Confirmed ✓
+                        </div>
+                    )}
+                    {booking.status === "admin_registered" && (
+                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-sky-500/20 text-sky-300 text-sm font-semibold rounded-full border border-sky-500/30 backdrop-blur-sm">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Added by Admin
                         </div>
                     )}
                     {booking.status === "pending" && (
@@ -669,11 +679,38 @@ export default function MyTripDetailPage() {
                                 )}
 
                                 {booking.paymentStatus !== "partial" && booking.paymentStatus !== "paid" && (
-                                    <div className="p-4 bg-muted/40 border border-border rounded-xl space-y-2">
+                                    <div className="p-4 bg-muted/40 border border-border rounded-xl space-y-3">
                                         <div className="flex items-center justify-between text-muted-foreground text-sm">
                                             <span>Booking Amount:</span>
-                                            <span className="text-amber-600 dark:text-amber-400 font-bold text-lg">₹{booking.amount.toLocaleString()}</span>
+                                            <span className="text-foreground font-semibold">₹{booking.amount.toLocaleString()}</span>
                                         </div>
+                                        {paidAmount > 0 && (
+                                            <div className="flex items-center justify-between text-green-600 dark:text-green-400 text-sm">
+                                                <span>Paid So Far:</span>
+                                                <span>₹{paidAmount.toLocaleString()}</span>
+                                            </div>
+                                        )}
+                                        <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 font-bold text-base pt-2 border-t border-border">
+                                            <span>Amount Due:</span>
+                                            <span>₹{remainingAmount.toLocaleString()}</span>
+                                        </div>
+                                        {remainingAmount > 0 && booking.status !== "rejected" && (
+                                            <Button
+                                                onClick={handlePayRemaining}
+                                                disabled={loadingPayment}
+                                                className="w-full mt-2 bg-foreground hover:bg-foreground/90 text-background font-bold py-3 text-base rounded-xl transition-colors shadow-sm"
+                                            >
+                                                {loadingPayment ? (
+                                                    <span className="flex items-center gap-2">
+                                                        <Loader2 className="w-4 h-4 animate-spin" /> Processing...
+                                                    </span>
+                                                ) : (
+                                                    <span className="flex items-center justify-center gap-2">
+                                                        <IndianRupee className="w-4 h-4" /> Pay Now ₹{remainingAmount.toLocaleString()}
+                                                    </span>
+                                                )}
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
 

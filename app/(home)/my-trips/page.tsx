@@ -32,11 +32,11 @@ interface Trip {
 interface Booking {
     id: string;
     tripId: string;
-    status: 'pending' | 'confirmed' | 'rejected' | 'registrationConfirmed';
+    status: 'pending' | 'confirmed' | 'rejected' | 'registrationConfirmed' | 'admin_registered';
     createdAt: string;
     trip: Trip;
     seatNumber?: string;
-    paymentStatus?: 'partial' | 'paid';
+    paymentStatus?: 'unpaid' | 'partial' | 'paid';
     amount?: number;
     amountPaid?: number;
 }
@@ -150,6 +150,13 @@ export default function MyTripsPage() {
                         {seatNumber && (<span className="ml-1 bg-amber-500/30 px-1.5 rounded">Seat: {seatNumber}</span>)}
                     </span>
                 );
+            case 'admin_registered':
+                return (
+                    <div className="px-3 py-1 bg-sky-900/80 backdrop-blur-sm text-sky-100 text-xs font-semibold rounded-full flex items-center gap-1 border border-sky-500/30">
+                        <CheckCircle className="w-3 h-3" /> Admin Registered
+                        {seatNumber && (<span className="ml-1 bg-sky-500/30 px-1.5 rounded">Seat: {seatNumber}</span>)}
+                    </div>
+                );
             case 'rejected':
                 return (
                     <div className="px-3 py-1 bg-red-900/80 backdrop-blur-sm text-red-100 text-xs font-semibold rounded-full flex items-center gap-1 border border-red-500/30">
@@ -260,6 +267,10 @@ export default function MyTripsPage() {
                                                 {booking.paymentStatus === 'partial' ? (
                                                     <div className="px-3 py-1 bg-black/60 backdrop-blur-md text-white/90 text-xs font-semibold rounded-full border border-white/20">
                                                         Partial Payment
+                                                    </div>
+                                                ) : booking.paymentStatus === 'unpaid' ? (
+                                                    <div className="px-3 py-1 bg-amber-900/80 backdrop-blur-sm text-amber-100 text-xs font-semibold rounded-full border border-amber-500/30">
+                                                        Payment Due
                                                     </div>
                                                 ) : (
                                                     <div className="px-3 py-1 bg-emerald-900/80 backdrop-blur-sm text-emerald-100 text-xs font-semibold rounded-full border border-emerald-500/30">

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import type { Query } from "firebase-admin/firestore";
+import { normalizeEmail } from "@/lib/user-lookup";
 
 // GET /api/user/bookings - Get user's bookings
 export async function GET(request: NextRequest) {
@@ -23,30 +23,41 @@ export async function GET(request: NextRequest) {
         const status = searchParams.get("status"); // Filter by booking status
         const checkOnly = searchParams.get("checkOnly") === "true"; // Return minimal data
 
-        // Build query
-        let bookingsQuery: Query = db.collection("bookings")
-            .where("email", "==", session.user.email);
+        const rawEmail = session.user.email.trim();
+        const normalizedEmail = normalizeEmail(rawEmail);
 
-        // Filter by tripId if provided
+        // Query without Firestore composite index requirement, matching normalized + legacy email casing
+        const normalizedSnap = await db.collection("bookings")
+            .where("email", "==", normalizedEmail)
+            .get();
+
+        const bookingsMap = new Map<string, any>();
+        normalizedSnap.docs.forEach((doc) => {
+            bookingsMap.set(doc.id, { id: doc.id, ...doc.data() });
+        });
+
+        if (rawEmail !== normalizedEmail) {
+            const legacySnap = await db.collection("bookings")
+                .where("email", "==", rawEmail)
+                .get();
+            legacySnap.docs.forEach((doc) => {
+                if (!bookingsMap.has(doc.id)) {
+                    bookingsMap.set(doc.id, { id: doc.id, ...doc.data() });
+                }
+            });
+        }
+
+        let bookings = Array.from(bookingsMap.values());
+
         if (tripId) {
-            bookingsQuery = bookingsQuery.where("tripId", "==", tripId);
+            bookings = bookings.filter((b) => b.tripId === tripId);
         }
-
-        // Filter by status if provided
         if (status) {
-            bookingsQuery = bookingsQuery.where("status", "==", status);
+            bookings = bookings.filter((b) => b.status === status);
         }
 
-        // Order by creation date
-        bookingsQuery = bookingsQuery.orderBy("createdAt", "desc");
-
-        const bookingsSnapshot = await bookingsQuery.get();
-
-        // Get all trip IDs from bookings
-        const bookings = bookingsSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }));
+        // Sort newest first in memory (avoids Firestore FAILED_PRECONDITION index errors)
+        bookings.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 
         // If checking only for existence (lightweight response)
         if (checkOnly) {
@@ -57,16 +68,15 @@ export async function GET(request: NextRequest) {
                 });
             }
 
-            // Return first booking without trip details
             return NextResponse.json({
                 exists: true,
                 booking: {
                     id: bookings[0].id,
-                    status: (bookings[0] as any).status,
-                    tripId: (bookings[0] as any).tripId,
-                    createdAt: (bookings[0] as any).createdAt,
-                    paymentStatus: (bookings[0] as any).paymentStatus,
-                    amountPaid: (bookings[0] as any).amountPaid,
+                    status: bookings[0].status,
+                    tripId: bookings[0].tripId,
+                    createdAt: bookings[0].createdAt,
+                    paymentStatus: bookings[0].paymentStatus,
+                    amountPaid: bookings[0].amountPaid,
                 }
             });
         }
@@ -81,47 +91,49 @@ export async function GET(request: NextRequest) {
         }
 
         // Fetch trip details for each booking
-        const tripIds = [...new Set(bookings.map((b: any) => b.tripId))];
-        const tripsPromises = tripIds.map(id =>
-            db.collection("trips").doc(id as string).get()
+        const tripIds = [...new Set(bookings.map((b) => b.tripId).filter(Boolean))];
+        const tripsSnapshots = await Promise.all(
+            tripIds.map((id) => db.collection("trips").doc(id as string).get())
         );
 
-        const tripsSnapshots = await Promise.all(tripsPromises);
         const tripsMap = new Map();
-
         tripsSnapshots.forEach((doc) => {
             if (doc.exists) {
                 tripsMap.set(doc.id, { id: doc.id, ...doc.data() });
             }
         });
 
-        // Combine bookings with trip data
-        const today = new Date().toISOString().split('T')[0];
-        let enrichedBookings = bookings.map((booking: any) => {
-            const trip = tripsMap.get(booking.tripId);
-            return {
-                ...booking,
-                trip: trip || null
-            };
-        }).filter((booking: any) => booking.trip !== null);
+        let enrichedBookings = bookings
+            .map((booking) => {
+                const trip = tripsMap.get(booking.tripId);
+                return {
+                    ...booking,
+                    trip: trip || null,
+                };
+            })
+            .filter((booking) => booking.trip !== null);
 
-        // Filter by type if specified (and not already filtered by tripId)
+        const pastTripStatuses = new Set(["completed", "cancelled", "archived"]);
         if (!tripId) {
-            if (type === 'upcoming') {
-                enrichedBookings = enrichedBookings.filter((booking: any) =>
-                    booking.trip.completed === false
+            if (type === "upcoming") {
+                enrichedBookings = enrichedBookings.filter(
+                    (booking) =>
+                        !pastTripStatuses.has(booking.trip.status) &&
+                        booking.trip.completed !== true
                 );
-            } else if (type === 'past') {
-                enrichedBookings = enrichedBookings.filter((booking: any) =>
-                    booking.trip.completed === true
+            } else if (type === "past") {
+                enrichedBookings = enrichedBookings.filter(
+                    (booking) =>
+                        pastTripStatuses.has(booking.trip.status) ||
+                        booking.trip.completed === true
                 );
             }
         }
 
         return NextResponse.json({
             data: enrichedBookings,
-            type: type || 'all',
-            count: enrichedBookings.length
+            type: type || "all",
+            count: enrichedBookings.length,
         });
     } catch (error) {
         console.error("Error fetching user bookings:", error);

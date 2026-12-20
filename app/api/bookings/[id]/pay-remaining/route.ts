@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { sendBookingConfirmationEmail } from "@/lib/email";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
 import { formatDateIN } from "@/lib/utils";
+import { normalizeEmail } from "@/lib/user-lookup";
 
 // POST /api/bookings/[id]/pay-remaining - Process remaining payment for a partial booking
 export async function POST(
@@ -39,12 +40,12 @@ export async function POST(
         const booking = bookingDoc.data();
 
         // Verify this booking belongs to the logged-in user
-        if (booking?.email !== session.user.email) {
+        if (normalizeEmail(String(booking?.email || "")) !== normalizeEmail(session.user.email)) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        // Verify booking is in partial payment state
-        if (booking?.paymentStatus !== "partial") {
+        // Verify booking is in partial or unpaid state
+        if (booking?.paymentStatus !== "partial" && booking?.paymentStatus !== "unpaid") {
             return NextResponse.json(
                 { error: "This booking is already fully paid" },
                 { status: 400 }

@@ -6,6 +6,7 @@ import { auth } from "@clerk/nextjs/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { sendBookingConfirmationEmail } from "@/lib/email";
 import { formatDateIN } from "@/lib/utils";
+import { normalizeEmail } from "@/lib/user-lookup";
 
 // POST /api/bookings/admin — Admin creates a booking without Razorpay
 export async function POST(request: NextRequest) {
@@ -28,12 +29,19 @@ export async function POST(request: NextRequest) {
             transportMode,
             amountPaid = 0,
             paymentMethod,
+            seatNumber,
             reference,
             note,
         } = body;
 
+        const trimmedName = String(fullName || "").trim();
+        const normalizedEmail = normalizeEmail(String(email || ""));
+        const trimmedMobile = String(mobileNo || "").trim();
+        const paidAmount = Math.max(0, Number(amountPaid) || 0);
+        const manualSeat = typeof seatNumber === "string" ? seatNumber.trim() : "";
+
         // Validate required fields
-        if (!tripId || !fullName || !email || !mobileNo) {
+        if (!tripId || !trimmedName || !normalizedEmail || !trimmedMobile) {
             return NextResponse.json(
                 { error: "tripId, fullName, email, and mobileNo are required" },
                 { status: 400 }
@@ -60,16 +68,16 @@ export async function POST(request: NextRequest) {
         }
 
         // Calculate total amount based on transport mode
-        let totalAmount = trip.price || 0;
+        let totalAmount = Number(trip.price) || 0;
         if (transportMode === "3ac" && trip.price_3ac) {
-            totalAmount = trip.price_3ac;
+            totalAmount = Number(trip.price_3ac) || 0;
         } else if (transportMode === "sleeper" && trip.price_sleeper) {
-            totalAmount = trip.price_sleeper;
+            totalAmount = Number(trip.price_sleeper) || 0;
         }
 
         // Determine payment and booking status
-        const isFullyPaid = amountPaid >= totalAmount;
-        const hasPayment = amountPaid > 0;
+        const isFullyPaid = totalAmount > 0 && paidAmount >= totalAmount;
+        const hasPayment = paidAmount > 0;
 
         let paymentStatus: string;
         let bookingStatus: string;
@@ -82,14 +90,14 @@ export async function POST(request: NextRequest) {
             bookingStatus = "registrationConfirmed";
         } else {
             paymentStatus = "unpaid";
-            bookingStatus = "admin_registered";
+            bookingStatus = manualSeat ? "confirmed" : "admin_registered";
         }
 
         // Build payment history
         const paymentHistory: Record<string, unknown>[] = [];
         if (hasPayment) {
             paymentHistory.push({
-                amount: amountPaid,
+                amount: paidAmount,
                 method: paymentMethod || "cash",
                 date: new Date().toISOString(),
                 recordedBy: "admin",
@@ -101,14 +109,14 @@ export async function POST(request: NextRequest) {
         const now = new Date().toISOString();
         const bookingData: Record<string, unknown> = {
             tripId,
-            fullName,
-            email: email.toLowerCase().trim(),
-            mobileNo,
-            aadhaarNo: aadhaarNo || "",
+            fullName: trimmedName,
+            email: normalizedEmail,
+            mobileNo: trimmedMobile,
+            aadhaarNo: String(aadhaarNo || "").trim(),
             aadhaarImage: aadhaarImage || "",
             transportMode: transportMode || "",
             amount: totalAmount,
-            amountPaid,
+            amountPaid: paidAmount,
             paymentStatus,
             status: bookingStatus,
             paymentHistory,
@@ -122,14 +130,15 @@ export async function POST(request: NextRequest) {
         const bookingId = await db.runTransaction(async (transaction) => {
             // Re-check capacity inside transaction
             const freshTrip = await transaction.get(tripRef);
-            const freshCurrent = freshTrip.data()?.currentParticipants || 0;
+            const freshCurrent = Number(freshTrip.data()?.currentParticipants) || 0;
 
             if (maxParticipants > 0 && freshCurrent >= maxParticipants) {
                 throw new Error("Trip is full. No more spots available.");
             }
 
-            // Auto-assign seat number inside transaction if fully paid
-            if (paymentStatus === "paid") {
+            if (manualSeat) {
+                bookingData.seatNumber = manualSeat;
+            } else if (paymentStatus === "paid") {
                 const confirmedBookings = await transaction.get(
                     db.collection("bookings")
                         .where("tripId", "==", tripId)
@@ -149,15 +158,15 @@ export async function POST(request: NextRequest) {
 
         // Send confirmation email — awaited so Vercel lambda doesn't kill it before it sends
         await sendBookingConfirmationEmail({
-            email: bookingData.email as string,
-            fullName: bookingData.fullName as string,
+            email: normalizedEmail,
+            fullName: trimmedName,
             tripName: trip.title || trip.name || "Your Trip",
             tripDestination: trip.destination,
             tripDates: trip.startDate && trip.endDate
                 ? `${formatDateIN(trip.startDate)} – ${formatDateIN(trip.endDate)}`
                 : undefined,
             amount: totalAmount,
-            amountPaid: amountPaid,
+            amountPaid: paidAmount,
             status: (bookingStatus === "confirmed" ? "confirmed" : "registrationConfirmed"),
             seatNumber: bookingData.seatNumber as string | undefined,
             bookingId: bookingId,

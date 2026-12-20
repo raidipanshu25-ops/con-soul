@@ -1,11 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useDashboardStats } from "./useDashboardStats";
-import { Map, MessageSquare, Star, Plus, ArrowRight, TrendingUp, Users, Eye } from "lucide-react";
+import { Map, MessageSquare, Star, Plus, ArrowRight, TrendingUp, Users, Eye, UserPlus } from "lucide-react";
+import { AddBookingDialog } from "@/components/dashboard/bookings/AddBookingDialog";
 
 export default function DashboardOverview() {
   const { stats, loading } = useDashboardStats();
+  const [addBookingOpen, setAddBookingOpen] = useState(false);
 
   const statCards = [
     {
@@ -89,7 +92,20 @@ export default function DashboardOverview() {
       {/* Quick Actions */}
       <div>
         <h2 className="text-lg font-semibold text-white mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <button
+            type="button"
+            onClick={() => setAddBookingOpen(true)}
+            className="group flex items-center gap-4 p-4 rounded-xl bg-gold/10 border border-gold/30 hover:border-gold/60 hover:bg-gold/15 transition-all duration-200 text-left"
+          >
+            <div className="p-2 rounded-lg bg-gold/20 text-gold group-hover:bg-gold/30 transition-colors">
+              <UserPlus className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-white">Add Booking</p>
+              <p className="text-[11px] text-gray-400">Add traveler to My Trips</p>
+            </div>
+          </button>
           {quickActions.map((action) => (
             <Link
               key={action.label}
@@ -107,6 +123,11 @@ export default function DashboardOverview() {
           ))}
         </div>
       </div>
+
+      <AddBookingDialog
+        open={addBookingOpen}
+        onOpenChange={setAddBookingOpen}
+      />
     </div>
   );
 }

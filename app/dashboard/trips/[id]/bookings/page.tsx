@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { toast } from "@/hooks/use-toast";
 import { Loader2, Check, X, User, Phone, Mail, Calendar, ArrowLeft, AlertCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { AddBookingDialog } from "@/components/dashboard/bookings/AddBookingDialog";
 
 interface Booking {
     id: string;
@@ -39,17 +40,6 @@ export default function TripBookingsPage() {
     const [seatNumber, setSeatNumber] = useState("");
     const [processing, setProcessing] = useState(false);
     const [showAddBooking, setShowAddBooking] = useState(false);
-    const [addingBooking, setAddingBooking] = useState(false);
-    const [newBooking, setNewBooking] = useState({
-        fullName: '',
-        email: '',
-        mobileNo: '',
-        aadhaarNo: '',
-        transportMode: '',
-        amountPaid: '',
-        paymentMethod: 'cash',
-        note: '',
-    });
 
     const [showAllotSeats, setShowAllotSeats] = useState(false);
     const [ticketFile, setTicketFile] = useState<File | null>(null);
@@ -177,44 +167,6 @@ export default function TripBookingsPage() {
             });
         } finally {
             setDeletingBookingId(null);
-        }
-    };
-
-    const handleAddBooking = async () => {
-        if (!newBooking.fullName || !newBooking.email || !newBooking.mobileNo) {
-            toast({ title: 'Error', description: 'Name, email, and mobile are required', variant: 'destructive' });
-            return;
-        }
-        setAddingBooking(true);
-        try {
-            const res = await fetch('/api/bookings/admin', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    tripId: params.id,
-                    fullName: newBooking.fullName,
-                    email: newBooking.email,
-                    mobileNo: newBooking.mobileNo,
-                    aadhaarNo: newBooking.aadhaarNo || undefined,
-                    transportMode: newBooking.transportMode || undefined,
-                    amountPaid: Number(newBooking.amountPaid) || 0,
-                    paymentMethod: newBooking.paymentMethod,
-                    note: newBooking.note || undefined,
-                }),
-            });
-            const data = await res.json();
-            if (res.ok) {
-                toast({ title: 'Booking Created', description: `${newBooking.fullName} has been registered` });
-                setShowAddBooking(false);
-                setNewBooking({ fullName: '', email: '', mobileNo: '', aadhaarNo: '', transportMode: '', amountPaid: '', paymentMethod: 'cash', note: '' });
-                fetchBookings(); // refresh list
-            } else {
-                toast({ title: 'Error', description: data.error || 'Failed to create booking', variant: 'destructive' });
-            }
-        } catch (error) {
-            toast({ title: 'Error', description: 'Failed to create booking', variant: 'destructive' });
-        } finally {
-            setAddingBooking(false);
         }
     };
 
@@ -359,13 +311,14 @@ export default function TripBookingsPage() {
                         <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
                             <span className="text-[11px] text-green-400">{confirmedBookings.length} confirmed</span>
                             <span className="text-[11px] text-amber-400">{registrationConfirmedBookings.length} registered</span>
+                            <span className="text-[11px] text-blue-400">{adminRegisteredBookings.length} admin added</span>
                             <span className="text-[11px] text-yellow-400">{pendingBookings.length} pending</span>
                         </div>
                     </div>
                 </div>
 
                 <Tabs defaultValue="all" className="space-y-6">
-                    <TabsList className="bg-white/5 border border-white/10">
+                    <TabsList className="bg-white/5 border border-white/10 flex-wrap h-auto">
                         <TabsTrigger value="all" className="data-[state=active]:bg-gold data-[state=active]:text-black">
                             All ({bookings.length})
                         </TabsTrigger>
@@ -377,6 +330,9 @@ export default function TripBookingsPage() {
                         </TabsTrigger>
                         <TabsTrigger value="registrationConfirmed" className="data-[state=active]:bg-gold data-[state=active]:text-black">
                             Registration Paid ({registrationConfirmedBookings.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="admin_registered" className="data-[state=active]:bg-gold data-[state=active]:text-black">
+                            Admin Registered ({adminRegisteredBookings.length})
                         </TabsTrigger>
                     </TabsList>
 
@@ -445,6 +401,22 @@ export default function TripBookingsPage() {
                             )}
                         </div>
                     </TabsContent>
+
+                    <TabsContent value="admin_registered">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {adminRegisteredBookings.map(booking => (
+                                <BookingCard
+                                    key={booking.id}
+                                    booking={booking}
+                                    type="all"
+                                    onDelete={() => handleDelete(booking.id)}
+                                />
+                            ))}
+                            {adminRegisteredBookings.length === 0 && (
+                                <p className="text-gray-400 col-span-full text-center py-12">No admin-registered bookings yet.</p>
+                            )}
+                        </div>
+                    </TabsContent>
                 </Tabs>
             </div>
 
@@ -484,107 +456,12 @@ export default function TripBookingsPage() {
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={showAddBooking} onOpenChange={setShowAddBooking}>
-                <DialogContent className="bg-black border-white/10 text-white max-w-lg max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Add Manual Booking</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <Label className="text-gray-400">Full Name *</Label>
-                                <Input
-                                    value={newBooking.fullName}
-                                    onChange={(e) => setNewBooking(prev => ({ ...prev, fullName: e.target.value }))}
-                                    className="bg-white/5 border-white/10 text-white mt-1"
-                                />
-                            </div>
-                            <div>
-                                <Label className="text-gray-400">Mobile No *</Label>
-                                <Input
-                                    value={newBooking.mobileNo}
-                                    onChange={(e) => setNewBooking(prev => ({ ...prev, mobileNo: e.target.value }))}
-                                    className="bg-white/5 border-white/10 text-white mt-1"
-                                />
-                            </div>
-                        </div>
-                        <div>
-                            <Label className="text-gray-400">Email *</Label>
-                            <Input
-                                value={newBooking.email}
-                                onChange={(e) => setNewBooking(prev => ({ ...prev, email: e.target.value }))}
-                                className="bg-white/5 border-white/10 text-white mt-1"
-                            />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <Label className="text-gray-400">Aadhaar No (Optional)</Label>
-                                <Input
-                                    value={newBooking.aadhaarNo}
-                                    onChange={(e) => setNewBooking(prev => ({ ...prev, aadhaarNo: e.target.value }))}
-                                    className="bg-white/5 border-white/10 text-white mt-1"
-                                />
-                            </div>
-                            <div>
-                                <Label className="text-gray-400">Transport Mode (Optional)</Label>
-                                <select
-                                    value={newBooking.transportMode}
-                                    onChange={(e) => setNewBooking(prev => ({ ...prev, transportMode: e.target.value }))}
-                                    className="w-full mt-1 px-3 py-2 rounded-md bg-white/5 border border-white/10 text-white"
-                                >
-                                    <option value="">None</option>
-                                    <option value="sleeper">Sleeper</option>
-                                    <option value="3ac">3AC</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <Label className="text-gray-400">Initial Payment (₹)</Label>
-                                <Input
-                                    type="number"
-                                    value={newBooking.amountPaid}
-                                    onChange={(e) => setNewBooking(prev => ({ ...prev, amountPaid: e.target.value }))}
-                                    className="bg-white/5 border-white/10 text-white mt-1"
-                                />
-                            </div>
-                            <div>
-                                <Label className="text-gray-400">Payment Method</Label>
-                                <select
-                                    value={newBooking.paymentMethod}
-                                    onChange={(e) => setNewBooking(prev => ({ ...prev, paymentMethod: e.target.value }))}
-                                    className="w-full mt-1 px-3 py-2 rounded-md bg-white/5 border border-white/10 text-white"
-                                >
-                                    <option value="cash">Cash</option>
-                                    <option value="bank_transfer">Bank Transfer</option>
-                                    <option value="upi_direct">UPI Direct</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div>
-                            <Label className="text-gray-400">Note (Optional)</Label>
-                            <Input
-                                value={newBooking.note}
-                                onChange={(e) => setNewBooking(prev => ({ ...prev, note: e.target.value }))}
-                                className="bg-white/5 border-white/10 text-white mt-1"
-                                placeholder="e.g. Paid cash at office"
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setShowAddBooking(false)} className="text-gray-400">
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleAddBooking}
-                            disabled={addingBooking}
-                            className="bg-gold hover:bg-yellow-600 text-black font-semibold"
-                        >
-                            {addingBooking ? 'Creating...' : 'Create Booking'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <AddBookingDialog
+                open={showAddBooking}
+                onOpenChange={setShowAddBooking}
+                fixedTripId={String(params.id)}
+                onSuccess={() => fetchBookings()}
+            />
 
             <Dialog open={showAllotSeats} onOpenChange={setShowAllotSeats}>
                 <DialogContent className="bg-black border-white/10 text-white max-w-4xl max-h-[90vh] overflow-y-auto">

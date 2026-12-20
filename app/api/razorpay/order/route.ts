@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/config/firebase";
 import Razorpay from "razorpay";
+import { normalizeEmail } from "@/lib/user-lookup";
 
 export const dynamic = "force-dynamic";
 
@@ -53,12 +54,12 @@ export async function POST(request: NextRequest) {
 
             const booking = bookingDoc.data();
 
-            // Verify ownership
-            if (booking?.email !== session.user.email) {
+            // Verify ownership (case-insensitive email match for admin-added & legacy bookings)
+            if (!booking?.email || normalizeEmail(String(booking.email)) !== normalizeEmail(session.user.email)) {
                 return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
             }
 
-            if (booking?.paymentStatus !== "partial") {
+            if (booking?.paymentStatus !== "partial" && booking?.paymentStatus !== "unpaid") {
                 return NextResponse.json(
                     { error: "This booking is already fully paid" },
                     { status: 400 }
