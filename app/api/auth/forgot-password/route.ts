@@ -1,16 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import nodemailer from "nodemailer";
 import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
-
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: process.env.NEXT_EMAIL_ADD,
-        pass: process.env.NEXT_EMAIL_SMTP,
-    },
-});
+import { sendPasswordResetEmail } from "@/lib/email";
 
 // POST /api/auth/forgot-password — Send reset code to user
 export async function POST(request: NextRequest) {
@@ -48,26 +40,13 @@ export async function POST(request: NextRequest) {
             resetCodeExpiry,
         });
 
-        // Send email via Nodemailer
-        await transporter.sendMail({
-            from: `"CONSOUL INDIA Travel" <${process.env.NEXT_EMAIL_ADD}>`,
-            to: recipientEmail,
-            subject: "CONSOUL - Password Reset Code",
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaec; border-radius: 10px;">
-                    <h2 style="color: #FFD700; text-align: center; background-color: #000; padding: 15px; border-radius: 5px;">Password Reset Request</h2>
-                    <p style="color: #333; font-size: 16px;">Hello,</p>
-                    <p style="color: #333; font-size: 16px;">We received a request to reset your password. Here is your 6-digit reset code:</p>
-                    <div style="background-color: #f4f4f5; padding: 15px; border-radius: 8px; text-align: center; margin: 20px 0;">
-                        <span style="font-size: 24px; font-weight: bold; letter-spacing: 5px; color: #0a0a0a;">${resetCode}</span>
-                    </div>
-                    <p style="color: #333; font-size: 14px;">This code will expire in 15 minutes.</p>
-                    <p style="color: #71717a; font-size: 12px; margin-top: 30px; text-align: center;">If you didn't request this, you can safely ignore this email.</p>
-                </div>
-            `,
+        // Send email via unified mailer (Cloudflare Email Sending -> SMTP fallback)
+        await sendPasswordResetEmail({
+            email: recipientEmail,
+            resetCode,
         });
 
-        console.log(`[Password Reset] Code for ${email} sent via Nodemailer.`);
+        console.log(`[Password Reset] Code for ${email} sent.`);
 
         return NextResponse.json({
             message: "If this email is registered, a reset code has been generated.",

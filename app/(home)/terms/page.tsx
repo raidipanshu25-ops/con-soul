@@ -158,10 +158,10 @@ export default function TermsPage() {
                   </button>
                 </Link>
                 <a
-                  href="mailto:con.sol.082025@gmail.com"
+                  href="mailto:contact@consoulindia.social"
                   className="inline-flex items-center gap-2 border border-border hover:border-foreground px-6 py-2.5 rounded-xl text-foreground hover:opacity-80 transition-colors text-sm"
                 >
-                  info@consoul.in
+                  contact@consoulindia.social
                 </a>
               </div>
             </section>

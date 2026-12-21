@@ -95,8 +95,8 @@ export default function PrivacyPolicyPage() {
               <p className="text-muted-foreground mb-4">
                 If you have any questions about our privacy practices, please contact our Data Protection Officer:
               </p>
-              <a href="mailto:con.sol.082025@gmail.com" className="text-foreground hover:opacity-80 transition-colors font-semibold">
-                info@consoul.in
+              <a href="mailto:contact@consoulindia.social" className="text-foreground hover:opacity-80 transition-colors font-semibold">
+                contact@consoulindia.social
               </a>
             </section>
 

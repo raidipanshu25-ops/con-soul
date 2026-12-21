@@ -155,11 +155,11 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="mailto:con.sol.082025@gmail.com"
+                  href="mailto:contact@consoulindia.social"
                   className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  info@consoul.in
+                  contact@consoulindia.social
                 </Link>
               </li>
             </ul>

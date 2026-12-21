@@ -1,12 +1,144 @@
 import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: process.env.NEXT_EMAIL_ADD,
-        pass: process.env.NEXT_EMAIL_SMTP,
-    },
-});
+function cleanEnv(value?: string): string {
+    return (value || "").trim().replace(/^["']|["']$/g, "");
+}
+
+const DEFAULT_FROM_NAME = "CONSOUL INDIA Travel";
+const DEFAULT_CONTACT_EMAIL = "contact@consoulindia.social";
+const DEFAULT_VERIFIED_INBOX = "consoulindia@gmail.com";
+
+function getSmtpTransporter() {
+    const user = cleanEnv(process.env.NEXT_EMAIL_ADD);
+    const pass = cleanEnv(process.env.NEXT_EMAIL_SMTP);
+    if (!user || !pass) return null;
+
+    return {
+        user,
+        transporter: nodemailer.createTransport({
+            service: "gmail",
+            auth: { user, pass },
+        }),
+    };
+}
+
+function htmlToPlainText(html: string): string {
+    return html
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<\/(p|div|tr|h[1-6]|li)>/gi, "\n")
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+}
+
+export interface TransactionalEmailOptions {
+    to: string | string[];
+    subject: string;
+    html: string;
+    text?: string;
+    replyTo?: string;
+    fromAddress?: string;
+    fromName?: string;
+}
+
+/**
+ * Send transactional email via Cloudflare Email Sending REST API (`contact@consoulindia.social`)
+ * with automatic fallback to Gmail SMTP when Cloudflare token is absent or restricted to verified recipients.
+ */
+export async function sendTransactionalEmail(
+    options: TransactionalEmailOptions
+): Promise<{ provider: "cloudflare" | "smtp"; messageId?: string }> {
+    const recipients = (Array.isArray(options.to) ? options.to : [options.to])
+        .map((r) => r.trim())
+        .filter(Boolean);
+
+    if (recipients.length === 0) {
+        throw new Error("At least one recipient email address is required");
+    }
+
+    const fromAddress =
+        options.fromAddress ||
+        cleanEnv(process.env.EMAIL_FROM_ADDRESS) ||
+        DEFAULT_CONTACT_EMAIL;
+    const fromName =
+        options.fromName ||
+        cleanEnv(process.env.EMAIL_FROM_NAME) ||
+        DEFAULT_FROM_NAME;
+    const replyTo =
+        options.replyTo ||
+        cleanEnv(process.env.EMAIL_REPLY_TO) ||
+        DEFAULT_CONTACT_EMAIL;
+    const text = options.text?.trim() || htmlToPlainText(options.html);
+
+    const cfAccountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
+    const cfToken = cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN);
+    const smtp = getSmtpTransporter();
+
+    if (cfAccountId && cfToken) {
+        const res = await fetch(
+            `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/email/sending/send`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${cfToken}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    from: { address: fromAddress, name: fromName },
+                    to: recipients,
+                    reply_to: replyTo,
+                    subject: options.subject,
+                    html: options.html,
+                    text,
+                }),
+            }
+        );
+
+        const payload = await res.json().catch(() => null);
+        if (res.ok && payload?.success) {
+            return {
+                provider: "cloudflare",
+                messageId: payload?.result?.message_id,
+            };
+        }
+
+        const errCode = payload?.errors?.[0]?.message || `HTTP ${res.status}`;
+        if (!smtp) {
+            throw new Error(`Cloudflare Email Sending failed (${errCode})`);
+        }
+
+        console.warn(
+            `[Email] Cloudflare Email Sending unavailable (${errCode}); falling back to SMTP.`
+        );
+    }
+
+    if (!smtp) {
+        throw new Error(
+            "Email credentials missing. Set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_EMAIL_API_TOKEN or NEXT_EMAIL_ADD + NEXT_EMAIL_SMTP."
+        );
+    }
+
+    const info = await smtp.transporter.sendMail({
+        from: `"${fromName}" <${smtp.user}>`,
+        to: recipients.join(", "),
+        replyTo,
+        subject: options.subject,
+        html: options.html,
+        text,
+    });
+
+    return {
+        provider: "smtp",
+        messageId: info.messageId,
+    };
+}
 
 interface BookingEmailParams {
     email: string;
@@ -198,9 +330,9 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
           <tr>
             <td style="padding:32px 40px;text-align:center;border-top:1px solid #2a2a2a;margin-top:28px;">
               <p style="margin:0 0 8px;font-size:13px;color:#555;">Need help? Contact us at</p>
-              <a href="mailto:con.sol.082025@gmail.com" style="color:#D4AF37;font-size:13px;text-decoration:none;">info@consoul.in</a>
+              <a href="mailto:contact@consoulindia.social" style="color:#D4AF37;font-size:13px;text-decoration:none;">contact@consoulindia.social</a>
               <p style="margin:16px 0 0;font-size:11px;color:#444;">© ${new Date().getFullYear()} CONSOUL INDIA Travel. All rights reserved.</p>
-              <p style="margin:4px 0 0;font-size:11px;color:#333;">This is an automated email. Please do not reply directly.</p>
+              <p style="margin:4px 0 0;font-size:11px;color:#333;">Reply directly or reach out to contact@consoulindia.social.</p>
             </td>
           </tr>
 
@@ -211,8 +343,7 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
 </body>
 </html>`;
 
-    await transporter.sendMail({
-        from: `"CONSOUL INDIA Travel" <${process.env.NEXT_EMAIL_ADD}>`,
+    await sendTransactionalEmail({
         to: email,
         subject,
         html,
@@ -333,8 +464,7 @@ export async function sendTrainTicketEmail(params: TrainTicketEmailParams) {
 </body>
 </html>`;
 
-    await transporter.sendMail({
-        from: `"CONSOUL INDIA Travel" <${process.env.NEXT_EMAIL_ADD}>`,
+    await sendTransactionalEmail({
         to: email,
         subject,
         html,
@@ -364,11 +494,21 @@ function escapeHtml(text: string): string {
 export async function sendTripSuggestionEmail(
     params: TripSuggestionEmailParams
 ): Promise<{ sent: boolean; reason?: string }> {
-    const recipient = process.env.NEXT_EMAIL_ADD || "con.sol.082025@gmail.com";
-    if (!process.env.NEXT_EMAIL_ADD || !process.env.NEXT_EMAIL_SMTP) {
-        console.warn("[Trip Suggestion Email] NEXT_EMAIL_ADD or NEXT_EMAIL_SMTP missing; skipping SMTP send.");
-        return { sent: false, reason: "SMTP credentials not configured" };
+    const hasCloudflare =
+        Boolean(cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID)) &&
+        Boolean(cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN));
+    const hasSmtp = Boolean(getSmtpTransporter());
+
+    if (!hasCloudflare && !hasSmtp) {
+        console.warn("[Trip Suggestion Email] No Cloudflare or SMTP credentials configured; skipping send.");
+        return { sent: false, reason: "Email credentials not configured" };
     }
+
+    // Verified destination inbox ensures delivery works cleanly even on Cloudflare Workers Free tier
+    const recipient =
+        cleanEnv(process.env.CONTACT_TEAM_EMAIL) ||
+        cleanEnv(process.env.NEXT_EMAIL_ADD) ||
+        DEFAULT_VERIFIED_INBOX;
 
     const { destination, name, email, phone, suggestion, suggestionId } = params;
     const safeDest = escapeHtml(destination);
@@ -430,8 +570,7 @@ export async function sendTripSuggestionEmail(
 </body>
 </html>`;
 
-    await transporter.sendMail({
-        from: `"CONSOUL INDIA Travel" <${process.env.NEXT_EMAIL_ADD}>`,
+    await sendTransactionalEmail({
         to: recipient,
         replyTo: email,
         subject,
@@ -440,4 +579,28 @@ export async function sendTripSuggestionEmail(
 
     console.log(`[Trip Suggestion Email] Sent to ${recipient} for ${destination} from ${email}`);
     return { sent: true };
+}
+
+export async function sendPasswordResetEmail(params: {
+    email: string;
+    resetCode: string;
+}) {
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaec; border-radius: 10px;">
+            <h2 style="color: #FFD700; text-align: center; background-color: #000; padding: 15px; border-radius: 5px;">Password Reset Request</h2>
+            <p style="color: #333; font-size: 16px;">Hello,</p>
+            <p style="color: #333; font-size: 16px;">We received a request to reset your password. Here is your 6-digit reset code:</p>
+            <div style="background-color: #f4f4f5; padding: 15px; border-radius: 8px; text-align: center; margin: 20px 0;">
+                <span style="font-size: 24px; font-weight: bold; letter-spacing: 5px; color: #0a0a0a;">${params.resetCode}</span>
+            </div>
+            <p style="color: #333; font-size: 14px;">This code will expire in 15 minutes.</p>
+            <p style="color: #71717a; font-size: 12px; margin-top: 30px; text-align: center;">Need help? Reply to contact@consoulindia.social. If you didn't request this, you can safely ignore this email.</p>
+        </div>
+    `;
+
+    await sendTransactionalEmail({
+        to: params.email,
+        subject: "CONSOUL - Password Reset Code",
+        html,
+    });
 }

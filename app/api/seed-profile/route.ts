@@ -11,12 +11,12 @@ export async function GET() {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
         const profileData = {
-            name: "CONSOUL INDIA Admin",
+            name: "CONSOUL INDIA",
             bio: "Expeditions for the Soul",
             photo: "",
             phoneNumbers: ["+91-9876543210"],
-            email: "con.sol.082025@gmail.com",
-            address: "New Delhi, India",
+            email: "consoulindia@gmail.com",
+            address: "Bilaspur, Chhattisgarh, India",
             whatsapp: "+91-9876543210",
             experience: "5+ Years",
             workingHours: "Mon - Sat: 10:00 AM - 7:00 PM",

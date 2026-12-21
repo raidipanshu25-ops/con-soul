@@ -2,7 +2,7 @@ export const SITE_DOMAIN = "consoulindia.social";
 export const SITE_URL = `https://${SITE_DOMAIN}`;
 export const SITE_NAME = "CONSOUL INDIA";
 export const BRAND_NAME = "CONSOUL";
-export const CONTACT_EMAIL = "con.sol.082025@gmail.com";
+export const CONTACT_EMAIL = "contact@consoulindia.social";
 export const INSTAGRAM_URL = "https://www.instagram.com/consoul.in";
 
 export const CORE_SEO_KEYWORDS: string[] = [

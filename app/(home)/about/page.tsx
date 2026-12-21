@@ -215,7 +215,7 @@ export default function AboutPage() {
               <Link href="https://www.instagram.com/consoul.in" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors">
                 <Instagram className="w-5 h-5" />
               </Link>
-              <Link href="mailto:con.sol.082025@gmail.com" className="text-muted-foreground hover:text-foreground transition-colors">
+              <Link href="mailto:contact@consoulindia.social" className="text-muted-foreground hover:text-foreground transition-colors">
                 <Mail className="w-5 h-5" />
               </Link>
             </div>

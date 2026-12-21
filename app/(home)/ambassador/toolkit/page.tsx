@@ -182,7 +182,7 @@ We understand your concerns about your child's safety during group travel. Here'
 • Background-verified professionals
 • Minimum 2 leaders per group of 20 students
 
-For any questions, reach us at: con.sol.082025@gmail.com
+For any questions, reach us at: contact@consoulindia.social
 Website: consoulindia.social
 
 — Team CONSOUL`,

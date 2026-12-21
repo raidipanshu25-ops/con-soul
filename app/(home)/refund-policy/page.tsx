@@ -204,10 +204,10 @@ export default function RefundPolicyPage() {
                   </button>
                 </Link>
                 <a
-                  href="mailto:con.sol.082025@gmail.com"
+                  href="mailto:contact@consoulindia.social"
                   className="inline-flex items-center gap-2 border border-border hover:border-foreground px-6 py-3 rounded-xl text-foreground hover:opacity-80 transition-colors"
                 >
-                  Email: info@consoul.in
+                  Email: contact@consoulindia.social
                 </a>
               </div>
             </section>
