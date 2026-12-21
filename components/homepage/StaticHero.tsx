@@ -21,20 +21,19 @@ const DISCOVER_TEXT = "Discover Your Next Adventure";
  *   Phase 6  (9500ms)  – scroll indicator + trust strip appear
  */
 export function StaticHero() {
-  // Start visible (phase 1) so SSR/Googlebot renders the primary brand H1 immediately
-  const [phase, setPhase] = useState(1);
-  const [taglineChars, setTaglineChars] = useState(TAGLINE.length);
+  const [phase, setPhase] = useState(0);
+  const [taglineChars, setTaglineChars] = useState(0);
   const [discoverChars, setDiscoverChars] = useState(0);
 
   useEffect(() => {
-    setTaglineChars(0);
-    const t2 = setTimeout(() => setPhase(2), 1200);
-    const t3 = setTimeout(() => setPhase(3), 2600);
-    const t4 = setTimeout(() => setPhase(4), 3200);
-    const t5 = setTimeout(() => setPhase(5), 4000);
-    const t6 = setTimeout(() => setPhase(6), 5600);
+    const t1 = setTimeout(() => setPhase(1), 200);
+    const t2 = setTimeout(() => setPhase(2), 1400);
+    const t3 = setTimeout(() => setPhase(3), 2800);
+    const t4 = setTimeout(() => setPhase(4), 3400);
+    const t5 = setTimeout(() => setPhase(5), 4200);
+    const t6 = setTimeout(() => setPhase(6), 5800);
 
-    return () => { clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); clearTimeout(t5); clearTimeout(t6); };
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); clearTimeout(t5); clearTimeout(t6); };
   }, []);
 
   // Tagline typing (phase 2 → 3)
@@ -161,7 +160,7 @@ export function StaticHero() {
         </p>
       </div>
 
-      {/* ── "YOUR NEXT ADVENTURE AWAITS" — appears AFTER CONSOUL intro transitions ── */}
+      {/* ── "YOUR NEXT ADVENTURE AWAITS" — appears AFTER CONSOUL vanishes ── */}
       <div
         className="relative z-10 flex flex-col items-center justify-center text-center px-4 pb-[15vh] md:pb-0"
         style={{
@@ -169,9 +168,6 @@ export function StaticHero() {
           transition: "opacity 600ms ease-out",
         }}
       >
-        <p className="mb-4 text-[11px] md:text-xs font-bold uppercase tracking-[0.28em] text-orange-400">
-          CONSOUL INDIA &bull; Pan-India Group &amp; Campus Travel
-        </p>
         <h2
           className="font-black uppercase tracking-tight"
           style={{
