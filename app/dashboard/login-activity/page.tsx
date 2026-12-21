@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Activity, Search, Clock, Loader2 } from "lucide-react";
+import { Activity, Search, Clock, Loader2, Download } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 
 interface LoginEntry {
   id: string;
@@ -17,6 +19,7 @@ interface LoginEntry {
 export default function LoginActivityPage() {
   const [activities, setActivities] = useState<LoginEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -73,16 +76,63 @@ export default function LoginActivityPage() {
     );
   };
 
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch("/api/login-activity?format=csv");
+      if (!res.ok) {
+        throw new Error("Failed to export traveler emails CSV");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `consoul-traveler-logins-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast({
+        title: "CSV Exported",
+        description: "Downloaded deduplicated traveler emails CSV.",
+      });
+    } catch (error) {
+      console.error("CSV export error:", error);
+      toast({
+        title: "Export Failed",
+        description: "Could not download traveler login CSV.",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-          <Activity className="w-7 h-7 text-foreground" />
-          Login Activity
-        </h1>
-        <p className="text-sm text-gray-400 mt-1">
-          Track who has logged into the website
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
+            <Activity className="w-7 h-7 text-foreground" />
+            Login Activity
+          </h1>
+          <p className="text-sm text-gray-400 mt-1">
+            Track who has logged into the website
+          </p>
+        </div>
+        <Button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={exporting}
+          className="bg-white text-black hover:bg-gray-200 font-semibold w-full sm:w-auto"
+        >
+          {exporting ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          ) : (
+            <Download className="w-4 h-4 mr-2" />
+          )}
+          {exporting ? "Exporting..." : "Export Emails (.csv)"}
+        </Button>
       </div>
 
       {/* Search */}
