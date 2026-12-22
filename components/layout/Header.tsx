@@ -70,7 +70,7 @@ export default function Header() {
     "text-[11px] font-semibold uppercase tracking-[0.15em] bg-white dark:bg-black text-black dark:text-white rounded-full px-4 py-2 hover:opacity-90 transition-all shadow-sm";
 
   return (
-    <header className="fixed top-0 px-3 py-3 md:px-4 md:py-6 flex justify-end left-0 right-0 z-50 w-full pointer-events-none">
+    <header className="absolute top-0 px-3 py-3 md:px-4 md:py-6 flex justify-end left-0 right-0 z-50 w-full pointer-events-none">
       <div className="container mx-auto flex items-start justify-between pointer-events-auto">
         {/* Left — Logo */}
         <div className="flex-shrink-0 transition-opacity duration-700 opacity-100 flex items-center">
