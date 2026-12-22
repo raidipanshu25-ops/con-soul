@@ -4,6 +4,15 @@ function cleanEnv(value?: string): string {
     return (value || "").trim().replace(/^["']|["']$/g, "");
 }
 
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 const DEFAULT_FROM_NAME = "CONSOUL INDIA Travel";
 const DEFAULT_CONTACT_EMAIL = "contact@consoulindia.social";
 const DEFAULT_VERIFIED_INBOX = "consoulindia@gmail.com";
@@ -343,13 +352,151 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
 </body>
 </html>`;
 
-    await sendTransactionalEmail({
+    const result = await sendTransactionalEmail({
         to: email,
         subject,
         html,
     });
 
     console.log(`[Booking Email] ${status} email sent to ${email} for booking ${bookingId}`);
+    return result;
+}
+
+export interface RemainingPaymentEmailParams {
+    email: string;
+    fullName: string;
+    tripName: string;
+    tripDestination?: string;
+    tripDates?: string;
+    amount: number;
+    amountPaid: number;
+    bookingId: string;
+}
+
+export async function sendRemainingPaymentEmail(params: RemainingPaymentEmailParams) {
+    const {
+        email,
+        fullName,
+        tripName,
+        tripDestination,
+        tripDates,
+        amount,
+        amountPaid,
+        bookingId,
+    } = params;
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://consoulindia.social";
+    const logoUrl = `${appUrl}/images/logo.png`;
+    const remainingAmount = Math.max(0, amount - amountPaid);
+    const payUrl = `${appUrl}/my-trips/${bookingId}`;
+
+    const safeName = escapeHtml(fullName || "Traveler");
+    const safeTrip = escapeHtml(tripName || "Your Trip");
+    const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
+    const safeDates = tripDates ? escapeHtml(tripDates) : "";
+
+    const subject = `💳 Pay Remaining ₹${remainingAmount.toLocaleString("en-IN")} – ${tripName} | CONSOUL INDIA Travel`;
+
+    const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0a0a0a;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0a0a0a;padding:30px 0;">
+    <tr>
+      <td align="center">
+        <table width="620" cellpadding="0" cellspacing="0" style="background-color:#111111;border-radius:16px;overflow:hidden;border:1px solid #2a2a2a;max-width:620px;width:100%;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a1a1a 0%,#0a0a0a 100%);padding:32px 40px;text-align:center;border-bottom:1px solid #2a2a2a;">
+              <img src="${logoUrl}" alt="CONSOUL INDIA Travel" width="60" height="60" style="border-radius:50%;object-fit:contain;background-color:#ffffff;padding:2px;border:2px solid rgba(255,255,255,0.3);margin:0 auto 12px auto;display:block;" />
+              <h1 style="margin:0;font-size:24px;font-weight:700;color:#D4AF37;letter-spacing:2px;text-transform:uppercase;">CONSOUL INDIA Travel</h1>
+              <p style="margin:4px 0 0;font-size:12px;color:#888;letter-spacing:1px;text-transform:uppercase;">Complete Your Booking</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 40px 0;text-align:center;">
+              <div style="display:inline-block;background-color:#fffbeb;color:#d97706;border:1px solid #d97706;border-radius:50px;padding:8px 24px;font-size:14px;font-weight:700;letter-spacing:0.5px;">
+                Remaining Balance Due
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 40px 0;">
+              <h2 style="margin:0 0 8px;font-size:22px;color:#ffffff;font-weight:600;">Hey ${safeName}!</h2>
+              <p style="margin:0;font-size:15px;color:#aaaaaa;line-height:1.6;">
+                Your registration slot for <strong style="color:#ffffff;">${safeTrip}</strong> is active. Please pay your remaining balance of <strong style="color:#D4AF37;">₹${remainingAmount.toLocaleString("en-IN")}</strong> to confirm your final seat and ticket allotment before departure.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 40px 0;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg,#1a1600 0%,#1a1a1a 100%);border:1px solid #D4AF3740;border-radius:12px;overflow:hidden;">
+                <tr>
+                  <td style="padding:20px 24px;border-bottom:1px solid #2a2a2a;">
+                    <p style="margin:0 0 4px;font-size:11px;color:#D4AF37;text-transform:uppercase;letter-spacing:1px;font-weight:600;">Trip</p>
+                    <p style="margin:0;font-size:18px;color:#ffffff;font-weight:700;">${safeTrip}</p>
+                    ${safeDest ? `<p style="margin:4px 0 0;font-size:13px;color:#888;">📍 ${safeDest}</p>` : ""}
+                    ${safeDates ? `<p style="margin:4px 0 0;font-size:13px;color:#888;">📅 ${safeDates}</p>` : ""}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 24px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="padding:6px 0;"><span style="font-size:13px;color:#888;">Booking ID</span></td>
+                        <td style="padding:6px 0;text-align:right;"><span style="font-size:13px;color:#ffffff;font-family:monospace;">#${escapeHtml(bookingId.slice(0, 8).toUpperCase())}</span></td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 0;"><span style="font-size:13px;color:#888;">Total Package</span></td>
+                        <td style="padding:6px 0;text-align:right;"><span style="font-size:13px;color:#ffffff;font-weight:600;">₹${amount.toLocaleString("en-IN")}</span></td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 0;"><span style="font-size:13px;color:#888;">Registration Paid</span></td>
+                        <td style="padding:6px 0;text-align:right;"><span style="font-size:13px;color:#22c55e;font-weight:700;">₹${amountPaid.toLocaleString("en-IN")}</span></td>
+                      </tr>
+                      <tr>
+                        <td style="padding:10px 0 4px;border-top:1px solid #2a2a2a;"><span style="font-size:14px;color:#D4AF37;font-weight:700;">Remaining Amount Due</span></td>
+                        <td style="padding:10px 0 4px;border-top:1px solid #2a2a2a;text-align:right;"><span style="font-size:16px;color:#f87171;font-weight:800;">₹${remainingAmount.toLocaleString("en-IN")}</span></td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 40px 0;text-align:center;">
+              <a href="${payUrl}" style="display:inline-block;background:linear-gradient(135deg,#D4AF37,#b8941e);color:#000000;text-decoration:none;padding:14px 32px;border-radius:8px;font-size:15px;font-weight:700;letter-spacing:0.5px;">
+                Pay Remaining ₹${remainingAmount.toLocaleString("en-IN")} →
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 40px;text-align:center;border-top:1px solid #2a2a2a;margin-top:28px;">
+              <p style="margin:0 0 8px;font-size:13px;color:#555;">Need help or already paid via UPI/cash? Contact us at</p>
+              <a href="mailto:contact@consoulindia.social" style="color:#D4AF37;font-size:13px;text-decoration:none;">contact@consoulindia.social</a>
+              <p style="margin:16px 0 0;font-size:11px;color:#444;">© ${new Date().getFullYear()} CONSOUL INDIA Travel. All rights reserved.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    const result = await sendTransactionalEmail({
+        to: email,
+        subject,
+        html,
+    });
+
+    console.log(`[Remaining Payment Email] Sent to ${email} for booking ${bookingId} (due ₹${remainingAmount})`);
+    return result;
 }
 
 export interface TrainTicketEmailParams {
@@ -480,15 +627,6 @@ export interface TripSuggestionEmailParams {
     phone?: string;
     suggestion: string;
     suggestionId: string;
-}
-
-function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
 }
 
 export async function sendTripSuggestionEmail(

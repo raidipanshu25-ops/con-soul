@@ -37,6 +37,26 @@ interface Booking {
     passportPhotoUrl?: string;
     signedDeclarationUrl?: string;
     declarationStatus?: string;
+    confirmationEmailSentAt?: string;
+    reminderEmailSentAt?: string;
+}
+
+function getEmailTargetKind(booking: Booking): "confirmed" | "remaining" | null {
+    const amount = Number(booking.amount) || 0;
+    const paid = Number(booking.amountPaid) || 0;
+    const remaining = Math.max(0, amount - paid);
+    if (booking.status === "confirmed" && (booking.paymentStatus === "paid" || remaining === 0)) {
+        return "confirmed";
+    }
+    if (
+        remaining > 0 &&
+        (booking.status === "registrationConfirmed" ||
+            booking.paymentStatus === "partial" ||
+            booking.paymentStatus === "unpaid")
+    ) {
+        return "remaining";
+    }
+    return null;
 }
 
 export default function TripBookingsPage() {
@@ -57,6 +77,11 @@ export default function TripBookingsPage() {
     const [parsedPassengers, setParsedPassengers] = useState<any[]>([]);
     const [seatMappings, setSeatMappings] = useState<Record<number, string>>({}); // srNo -> bookingId
     const [allottingSeats, setAllottingSeats] = useState(false);
+
+    const [showSendEmails, setShowSendEmails] = useState(false);
+    const [emailMode, setEmailMode] = useState<"both" | "confirmed" | "remaining">("both");
+    const [selectedEmailIds, setSelectedEmailIds] = useState<Set<string>>(new Set());
+    const [sendingEmails, setSendingEmails] = useState(false);
 
     useEffect(() => {
         fetchBookings();
@@ -256,6 +281,67 @@ export default function TripBookingsPage() {
         setParsedPassengers(prev => prev.map(p => p.srNo === srNo ? { ...p, [field]: value } : p));
     };
 
+    const getVisibleEmailTargets = (mode: "both" | "confirmed" | "remaining") =>
+        bookings.filter((b) => {
+            const kind = getEmailTargetKind(b);
+            if (!kind || !b.email) return false;
+            return mode === "both" ? true : kind === mode;
+        });
+
+    const openSendEmailDialog = (initialMode: "both" | "confirmed" | "remaining" = "both") => {
+        setEmailMode(initialMode);
+        const visible = getVisibleEmailTargets(initialMode);
+        const preselected = new Set<string>();
+        visible.forEach((b) => {
+            const kind = getEmailTargetKind(b);
+            const alreadySent =
+                kind === "confirmed" ? Boolean(b.confirmationEmailSentAt) : Boolean(b.reminderEmailSentAt);
+            const isTinyTestAmount = kind === "remaining" && (Number(b.amountPaid) || 0) <= 1;
+            if (!alreadySent && !isTinyTestAmount) {
+                preselected.add(b.id);
+            }
+        });
+        setSelectedEmailIds(preselected);
+        setShowSendEmails(true);
+    };
+
+    const handleSendEmails = async () => {
+        if (selectedEmailIds.size === 0) {
+            toast({ title: "No recipients selected", description: "Select at least one traveler.", variant: "destructive" });
+            return;
+        }
+        setSendingEmails(true);
+        try {
+            const res = await fetch(`/api/trips/${params.id}/send-emails`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    mode: emailMode,
+                    bookingIds: Array.from(selectedEmailIds),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || "Failed to send emails");
+            }
+            toast({
+                title: "Emails Processed",
+                description: `Sent: ${data.sentCount} | Failed: ${data.failedCount}`,
+                variant: data.failedCount > 0 ? "destructive" : "default",
+            });
+            setShowSendEmails(false);
+            await fetchBookings();
+        } catch (err: any) {
+            toast({
+                title: "Email Dispatch Failed",
+                description: err?.message || "Could not send emails",
+                variant: "destructive",
+            });
+        } finally {
+            setSendingEmails(false);
+        }
+    };
+
     const pendingBookings = bookings.filter(b => b.status === "pending");
     const confirmedBookings = bookings.filter(b => b.status === "confirmed");
     const registrationConfirmedBookings = bookings.filter(b => b.status === "registrationConfirmed");
@@ -287,7 +373,14 @@ export default function TripBookingsPage() {
                         Back
                     </Button>
                     <h1 className="text-3xl font-bold text-gold flex-1">Trip Bookings</h1>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            onClick={() => openSendEmailDialog("both")}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                        >
+                            <Mail className="w-4 h-4 mr-2" />
+                            Send Trip Emails
+                        </Button>
                         <Button onClick={() => setShowAllotSeats(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                             🎟️ Allot Train Seats
                         </Button>
@@ -471,6 +564,152 @@ export default function TripBookingsPage() {
                 fixedTripId={String(params.id)}
                 onSuccess={() => fetchBookings()}
             />
+
+            <Dialog open={showSendEmails} onOpenChange={setShowSendEmails}>
+                <DialogContent className="bg-black border-white/10 text-white max-w-3xl max-h-[85vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Send Confirmation &amp; Balance Reminder Emails</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="flex flex-wrap gap-2">
+                            {(
+                                [
+                                    { key: "both", label: "Both (Confirmed + Balance Due)" },
+                                    { key: "confirmed", label: "Confirmed Only" },
+                                    { key: "remaining", label: "Pay Remaining Only" },
+                                ] as const
+                            ).map((item) => (
+                                <Button
+                                    key={item.key}
+                                    size="sm"
+                                    variant={emailMode === item.key ? "default" : "outline"}
+                                    onClick={() => openSendEmailDialog(item.key)}
+                                    className={
+                                        emailMode === item.key
+                                            ? "bg-gold text-black hover:bg-yellow-600"
+                                            : "border-white/15 text-gray-300"
+                                    }
+                                >
+                                    {item.label}
+                                </Button>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-gray-400">
+                            <span>
+                                Selected: <strong className="text-white">{selectedEmailIds.size}</strong> of{" "}
+                                {getVisibleEmailTargets(emailMode).length} eligible travelers
+                            </span>
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setSelectedEmailIds(
+                                            new Set(getVisibleEmailTargets(emailMode).map((b) => b.id))
+                                        )
+                                    }
+                                    className="text-gold hover:underline"
+                                >
+                                    Select All
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedEmailIds(new Set())}
+                                    className="text-gray-400 hover:underline"
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="divide-y divide-white/10 border border-white/10 rounded-lg max-h-[380px] overflow-y-auto">
+                            {getVisibleEmailTargets(emailMode).map((b) => {
+                                const kind = getEmailTargetKind(b);
+                                const amount = Number(b.amount) || 0;
+                                const paid = Number(b.amountPaid) || 0;
+                                const remaining = Math.max(0, amount - paid);
+                                const checked = selectedEmailIds.has(b.id);
+                                const sentAt =
+                                    kind === "confirmed" ? b.confirmationEmailSentAt : b.reminderEmailSentAt;
+
+                                return (
+                                    <label
+                                        key={b.id}
+                                        className="flex items-center justify-between gap-3 p-3 hover:bg-white/5 cursor-pointer"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={(e) => {
+                                                    const next = new Set(selectedEmailIds);
+                                                    if (e.target.checked) next.add(b.id);
+                                                    else next.delete(b.id);
+                                                    setSelectedEmailIds(next);
+                                                }}
+                                                className="h-4 w-4 accent-amber-500 shrink-0"
+                                            />
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className="font-medium text-sm text-white truncate">
+                                                        {b.fullName}
+                                                    </span>
+                                                    {paid <= 1 && kind === "remaining" && (
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30">
+                                                            ₹{paid} test?
+                                                        </span>
+                                                    )}
+                                                    {sentAt && (
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">
+                                                            Sent {new Date(sentAt).toLocaleDateString()}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-gray-400 truncate">{b.email}</p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                            {kind === "confirmed" ? (
+                                                <span className="text-xs px-2 py-1 rounded bg-green-500/20 text-green-400 border border-green-500/30">
+                                                    Confirmation ✓
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                                                    Pay ₹{remaining.toLocaleString("en-IN")}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </label>
+                                );
+                            })}
+                            {getVisibleEmailTargets(emailMode).length === 0 && (
+                                <p className="p-6 text-center text-sm text-gray-400">
+                                    No eligible bookings in this filter.
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setShowSendEmails(false)} className="text-gray-400">
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleSendEmails}
+                            disabled={sendingEmails || selectedEmailIds.size === 0}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                        >
+                            {sendingEmails ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                                    Sending...
+                                </>
+                            ) : (
+                                `Send ${selectedEmailIds.size} Email${selectedEmailIds.size === 1 ? "" : "s"}`
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={showAllotSeats} onOpenChange={setShowAllotSeats}>
                 <DialogContent className="bg-black border-white/10 text-white max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -692,6 +931,16 @@ function BookingCard({
                                                     : 'Declaration: Optional'}
                                 </span>
                             </div>
+                            {(booking.confirmationEmailSentAt || booking.reminderEmailSentAt) && (
+                                <div className="flex items-center gap-2">
+                                    <Mail className="w-4 h-4 text-emerald-400" />
+                                    <span className="text-xs font-medium text-emerald-400">
+                                        {booking.confirmationEmailSentAt
+                                            ? `Confirmation sent ${new Date(booking.confirmationEmailSentAt).toLocaleDateString()}`
+                                            : `Reminder sent ${new Date(booking.reminderEmailSentAt!).toLocaleDateString()}`}
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     );
                 })()}
