@@ -54,7 +54,8 @@ export const authOptions: NextAuthOptions = {
                         id: userDoc.id,
                         name: userData.name,
                         email: userData.email,
-                    };
+                        role: userData.role || "customer",
+                    } as any;
                 } catch (error) {
                     console.error("Auth error:", error);
                     return null;
@@ -146,6 +147,9 @@ export const authOptions: NextAuthOptions = {
         async jwt({ token, user, account }) {
             if (user) {
                 token.sub = user.id;
+                if ((user as any).role) {
+                    (token as any).role = (user as any).role;
+                }
             }
             if (account?.provider === "google" && user?.email) {
                 try {

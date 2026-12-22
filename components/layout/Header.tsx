@@ -34,13 +34,12 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LoginModal } from "@/components/auth/LoginModal";
 
-const NAV_LINKS = [
+const BASE_NAV_LINKS = [
   { label: "Upcoming Trips", href: "/upcoming-trips" },
   { label: "Past Trips", href: "/past-trips" },
-  { label: "Captains", href: "/captains" },
 ] as const;
 
-const ADMIN_ROLES = ["super_admin", "trip_manager", "ambassador_coordinator", "support"];
+const ADMIN_ROLES = ["super_admin", "trip_manager", "ambassador_coordinator", "support", "captain"];
 const AMBASSADOR_ROLES = ["ambassador", "super_admin"];
 
 export default function Header() {
@@ -57,14 +56,28 @@ export default function Header() {
           if (data?.role) setUserRole(data.role);
         })
         .catch(() => {});
+    } else if (session.status === "unauthenticated") {
+      setUserRole(null);
     }
   }, [session.status]);
 
   const isAuthenticated = session.status === "authenticated";
   const userName = session.data?.user?.name;
   const userInitial = userName?.charAt(0)?.toUpperCase() ?? "U";
-  const showAmbassador = userRole ? AMBASSADOR_ROLES.includes(userRole) : false;
-  const showAdmin = userRole ? ADMIN_ROLES.includes(userRole) : false;
+  const effectiveRole = userRole ?? ((session.data?.user as { role?: string } | undefined)?.role ?? null);
+  const showAmbassador = effectiveRole ? AMBASSADOR_ROLES.includes(effectiveRole) : false;
+  const showAdmin = effectiveRole ? ADMIN_ROLES.includes(effectiveRole) : false;
+  const isTraveler = isAuthenticated && !showAmbassador && !showAdmin;
+  const navLinks: Array<{ label: string; href: string; hasPulse?: boolean }> = isTraveler
+    ? [
+        ...BASE_NAV_LINKS,
+        { label: "My Trips", href: "/my-trips" },
+      ]
+    : [
+        ...BASE_NAV_LINKS,
+        { label: "Captains", href: "/captains" },
+        { label: "Campus Ambassador", href: "/ambassadors", hasPulse: true },
+      ];
 
   const linkClass =
     "text-[11px] font-semibold uppercase tracking-[0.15em] bg-white dark:bg-black text-black dark:text-white rounded-full px-4 py-2 hover:opacity-90 transition-all shadow-sm";
@@ -120,28 +133,22 @@ export default function Header() {
                   </div>
                 </SheetHeader>
                 <div className="flex flex-col py-4">
-                  {NAV_LINKS.map((link) => (
+                  {navLinks.map((link) => (
                     <SheetClose asChild key={link.href}>
                       <Link
                         href={link.href}
-                        className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                        className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
                       >
                         {link.label}
+                        {link.hasPulse && (
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+                          </span>
+                        )}
                       </Link>
                     </SheetClose>
                   ))}
-                  <SheetClose asChild>
-                    <Link
-                      href="/ambassadors"
-                      className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
-                    >
-                      Campus Ambassador
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
-                      </span>
-                    </Link>
-                  </SheetClose>
 
                   <div className="px-6 py-3 flex items-center gap-2">
                     <span className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
@@ -154,15 +161,17 @@ export default function Header() {
 
                   {isAuthenticated ? (
                     <>
-                      <SheetClose asChild>
-                        <Link
-                          href="/my-trips"
-                          className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3"
-                        >
-                          <Briefcase className="h-4 w-4" />
-                          My Trips & Bookings
-                        </Link>
-                      </SheetClose>
+                      {!isTraveler && (
+                        <SheetClose asChild>
+                          <Link
+                            href="/my-trips"
+                            className="px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-foreground hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-3"
+                          >
+                            <Briefcase className="h-4 w-4" />
+                            My Trips & Bookings
+                          </Link>
+                        </SheetClose>
+                      )}
                       <SheetClose asChild>
                         <Link
                           href="/profile"
@@ -255,22 +264,21 @@ export default function Header() {
 
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-2 bg-black dark:bg-white border border-black/20 dark:border-white/20 rounded-full px-3 py-1.5 shadow-xl">
-          {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className={linkClass}>
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={link.hasPulse ? `${linkClass} flex items-center gap-1.5` : linkClass}
+            >
               {link.label}
+              {link.hasPulse && (
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+                </span>
+              )}
             </Link>
           ))}
-
-          <Link
-            href="/ambassadors"
-            className={`${linkClass} flex items-center gap-1.5`}
-          >
-            Campus Ambassador
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
-            </span>
-          </Link>
 
           <ThemeToggle />
 
