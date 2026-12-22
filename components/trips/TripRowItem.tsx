@@ -42,7 +42,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
 
   return (
     <div className="w-full max-w-5xl mx-auto rounded-2xl overflow-hidden border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)] hover:border-orange-500/40 transition-all duration-300 shadow-sm hover:shadow-xl group">
-      <div className="flex flex-col lg:flex-row lg:h-[300px]">
+      <div className="flex flex-col lg:flex-row lg:h-[270px]">
         {/* ── Left: Image — balanced horizontal strip on desktop ── */}
         <div className="relative w-full h-56 sm:h-60 lg:h-full lg:w-[360px] shrink-0 overflow-hidden bg-black/20">
           <img
@@ -103,11 +103,6 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
               <span className="text-[var(--color-border-subtle)]">·</span>
               <span className="text-orange-500 font-bold">{transitMode}</span>
             </div>
-
-            {/* Description */}
-            <p className="text-xs sm:text-[13px] text-[var(--color-ink-muted)] leading-relaxed line-clamp-2">
-              {trip.description || 'Curated youth group expedition with handpicked stays and a dedicated captain.'}
-            </p>
 
             {/* Campus Tribe strip */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
