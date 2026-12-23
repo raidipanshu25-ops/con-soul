@@ -110,12 +110,12 @@ export default function Header() {
           {/* Desktop logo: navigates to / */}
           <Link
             href="/"
-            className="hidden md:flex items-center gap-2.5 rounded-full bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-black/15 dark:border-white/25 p-1 lg:pr-4 transition-all duration-300 shadow-lg hover:scale-[1.03]"
+            className="hidden md:flex items-center gap-2.5 rounded-full bg-white backdrop-blur-md border border-black/10 dark:border-white/20 p-1 lg:pr-4 transition-all duration-300 shadow-lg hover:scale-[1.03]"
           >
-            <div className="w-12 h-12 rounded-full bg-white ring-1 ring-black/15 dark:ring-white/30 overflow-hidden shrink-0 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-white border border-black/10 overflow-hidden shrink-0 flex items-center justify-center">
               <Image src={logo} alt="CONSOUL INDIA logo" width={48} height={48} className="w-full h-full object-contain" priority />
             </div>
-            <span className="hidden lg:inline-block text-xs font-black uppercase tracking-[0.18em] text-zinc-900 dark:text-white">
+            <span className="hidden lg:inline-block text-xs font-black uppercase tracking-[0.18em] text-zinc-950">
               CONSOUL
             </span>
           </Link>
@@ -123,7 +123,7 @@ export default function Header() {
           <button
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle Menu"
-            className="md:hidden w-11 h-11 rounded-full bg-white backdrop-blur-md border border-black/15 dark:border-white/30 flex items-center justify-center p-0.5 overflow-hidden transition-all duration-300 shadow-lg active:scale-95"
+            className="md:hidden w-11 h-11 rounded-full bg-white backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center p-0.5 overflow-hidden transition-all duration-300 shadow-lg active:scale-95"
           >
             <Image src={logo} alt="CONSOUL INDIA logo" width={42} height={42} className="w-full h-full object-contain rounded-full" priority />
           </button>
@@ -144,7 +144,7 @@ export default function Header() {
               <div>
                 <SheetHeader className="px-6 pt-6 pb-4 border-b border-border">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-white border border-black/15 dark:border-white/30 flex items-center justify-center p-0.5 overflow-hidden shadow-sm shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-white border border-black/10 flex items-center justify-center p-0.5 overflow-hidden shadow-sm shrink-0">
                       <Image src={logo} alt="CONSOUL INDIA logo" width={36} height={36} className="w-full h-full object-contain rounded-full" />
                     </div>
                     <SheetTitle className="text-left text-sm font-black uppercase tracking-[0.14em] text-foreground">
