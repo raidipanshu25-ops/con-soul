@@ -1,23 +1,23 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/frontend/components/ui/button";
+import { Input } from "@/frontend/components/ui/input";
+import { Label } from "@/frontend/components/ui/label";
+import { Textarea } from "@/frontend/components/ui/textarea";
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
+} from "@/frontend/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/frontend/components/ui/card";
+import { toast } from "@/frontend/hooks/use-toast";
 import { ArrowLeft, Upload, X, Loader2, Plus, MapPin, Coffee } from "lucide-react";
 import Link from "next/link";
 import type { EditTrip, RouteSegment, ItineraryDay } from "@/types/Trip";
-import { uploadImageToImgBB } from "@/lib/imgbb";
+import { uploadImageToImgBB } from "@/frontend/lib/imgbb";
 
 const tripCategories = [
     "Adventure",

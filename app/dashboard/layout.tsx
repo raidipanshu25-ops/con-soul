@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { DashboardClientWrapper } from "./DashboardClientWrapper";
-import { ClerkScopedProvider } from "@/components/auth/ClerkScopedProvider";
+import { DashboardClientWrapper } from "@/frontend/features/dashboard/DashboardClientWrapper";
+import { ClerkScopedProvider } from "@/frontend/components/auth/ClerkScopedProvider";
 
 export const dynamic = 'force-dynamic';
 

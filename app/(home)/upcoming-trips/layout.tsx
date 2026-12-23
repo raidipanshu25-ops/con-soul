@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from "@/lib/seo";
+import { JsonLd } from "@/frontend/components/seo/JsonLd";
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
   title: "Upcoming Trips — Pan-India Group Travel, Youth & Verified Institute Expeditions",

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import BottomTabBar from "@/components/layout/BottomTabBar";
-import { Button } from "@/components/ui/button";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
+import { Button } from "@/frontend/components/ui/button";
 import {
   GraduationCap,
   DollarSign,

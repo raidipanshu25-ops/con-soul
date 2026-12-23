@@ -1,13 +1,13 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
+import Header from '@/frontend/components/layout/Header';
+import Footer from '@/frontend/components/layout/Footer';
 import { Star, Calendar, Users, MapPin, ArrowRight } from 'lucide-react';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import BottomTabBar from '@/components/layout/BottomTabBar';
-import { db } from '@/config/firebase';
+import { Card, CardContent, CardFooter, CardHeader } from '@/frontend/components/ui/card';
+import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
+import { db } from '@/backend/config/firebase';
 
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/lib/seo';
+import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/frontend/lib/seo';
 
 export const metadata: Metadata = {
     title: 'Past Trips & Verified Community Reviews',

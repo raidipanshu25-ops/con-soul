@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL } from "@/frontend/lib/seo";
 
 const PUBLIC_ALLOW_PATHS = [
   "/",

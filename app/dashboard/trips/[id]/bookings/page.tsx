@@ -2,18 +2,18 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { toast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/frontend/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/frontend/components/ui/card";
+import { Button } from "@/frontend/components/ui/button";
+import { Input } from "@/frontend/components/ui/input";
+import { Label } from "@/frontend/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/frontend/components/ui/dialog";
+import { toast } from "@/frontend/hooks/use-toast";
 import { Loader2, Check, X, User, Phone, Mail, Calendar, ArrowLeft, AlertCircle, Trash2, Shield, FileText } from "lucide-react";
 import Link from "next/link";
-import { AddBookingDialog } from "@/components/dashboard/bookings/AddBookingDialog";
-import { getAadhaarUploadState } from "@/lib/aadhaar";
-import { getDeclarationState } from "@/lib/declaration";
+import { AddBookingDialog } from "@/frontend/components/dashboard/bookings/AddBookingDialog";
+import { getAadhaarUploadState } from "@/frontend/lib/aadhaar";
+import { getDeclarationState } from "@/frontend/lib/declaration";
 
 interface Booking {
     id: string;

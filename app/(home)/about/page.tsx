@@ -1,11 +1,11 @@
 import { Metadata } from 'next';
-import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
-import BottomTabBar from '@/components/layout/BottomTabBar';
+import Header from '@/frontend/components/layout/Header';
+import Footer from '@/frontend/components/layout/Footer';
+import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
 import { Users, Shield, Sparkles, Heart, MapPin, Mountain, Star, Compass, Calendar, Phone, Instagram, Mail } from 'lucide-react';
 import Link from 'next/link';
 
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/lib/seo';
+import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/frontend/lib/seo';
 
 export const metadata: Metadata = {
   title: "About CONSOUL INDIA — India's Pan-India Youth Group Travel Platform",

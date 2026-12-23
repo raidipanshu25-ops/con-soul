@@ -1,5 +1,5 @@
 import { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL } from "@/frontend/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let tripPages: MetadataRoute.Sitemap = [];
   try {
-    const { db } = await import("@/config/firebase");
+    const { db } = await import("@/backend/config/firebase");
     const tripsSnapshot = await db.collection("trips").get();
     tripPages = tripsSnapshot.docs
       .filter((doc) => {

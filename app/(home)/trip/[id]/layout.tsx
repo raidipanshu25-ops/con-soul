@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { SITE_NAME, SITE_URL, canonicalUrl } from '@/lib/seo';
-import { findTripDocByIdOrSlug } from '@/lib/trips-data';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { SITE_NAME, SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
+import { findTripDocByIdOrSlug } from '@/frontend/lib/trips-data';
 
 type Props = {
   params: Promise<{ id: string }>;

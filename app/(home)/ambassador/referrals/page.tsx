@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Users, CheckCircle, Clock, IndianRupee, Filter } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/frontend/components/ui/card";
+import { Button } from "@/frontend/components/ui/button";
 
 type ReferralStatus = "Confirmed" | "Deposit Paid" | "Completed";
 

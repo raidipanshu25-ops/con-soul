@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from "@/lib/seo";
+import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
   title: "Campus Ambassador & Pan-India Institute Travel Network",

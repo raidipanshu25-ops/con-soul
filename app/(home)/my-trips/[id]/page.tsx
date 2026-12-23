@@ -4,12 +4,12 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import BottomTabBar from "@/components/layout/BottomTabBar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { toast } from "@/hooks/use-toast";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/frontend/components/ui/card";
+import { Button } from "@/frontend/components/ui/button";
+import { toast } from "@/frontend/hooks/use-toast";
 import {
     Calendar,
     MapPin,
@@ -34,19 +34,19 @@ import {
     Sparkles,
     FileCheck2
 } from "lucide-react";
-import { UploadAadhaarDialog } from "@/components/bookings/UploadAadhaarDialog";
-import { TravelerDeclarationDialog } from "@/components/bookings/TravelerDeclarationDialog";
-import LoginTC from "@/components/auth/LoginTC";
+import { UploadAadhaarDialog } from "@/frontend/components/bookings/UploadAadhaarDialog";
+import { TravelerDeclarationDialog } from "@/frontend/components/bookings/TravelerDeclarationDialog";
+import LoginTC from "@/frontend/components/auth/LoginTC";
 import {
     TripItinerarySection,
     type ItinerarySectionItem,
-} from "@/components/trips/TripItinerarySection";
-import { getAadhaarSides, getAadhaarUploadState } from "@/lib/aadhaar";
+} from "@/frontend/components/trips/TripItinerarySection";
+import { getAadhaarSides, getAadhaarUploadState } from "@/frontend/lib/aadhaar";
 import {
     getDeclarationState,
     getMissingDeclarationItems,
     type DeclarationDetails,
-} from "@/lib/declaration";
+} from "@/frontend/lib/declaration";
 
 declare global {
     interface Window {

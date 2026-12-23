@@ -4,14 +4,14 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import BottomTabBar from "@/components/layout/BottomTabBar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
+import { Button } from "@/frontend/components/ui/button";
+import { Input } from "@/frontend/components/ui/input";
+import { Label } from "@/frontend/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/frontend/components/ui/tabs";
+import { Textarea } from "@/frontend/components/ui/textarea";
 import {
     User,
     Mail,
@@ -34,9 +34,9 @@ import {
     XCircle,
     ArrowRight,
 } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
-import { uploadImageToImgBB } from "@/lib/imgbb";
-import LoginTC from "@/components/auth/LoginTC";
+import { toast } from "@/frontend/hooks/use-toast";
+import { uploadImageToImgBB } from "@/frontend/lib/imgbb";
+import LoginTC from "@/frontend/components/auth/LoginTC";
 import type { AmbassadorApplication, AmbassadorApplicationStatus } from "@/types/Ambassador";
 
 interface UserProfile {

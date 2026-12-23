@@ -2,8 +2,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import CustomSignInForm from "@/components/auth/CustomSignInForm";
-import { ClerkLoadErrorNotice } from "@/components/auth/ClerkLoadErrorNotice";
+import CustomSignInForm from "@/frontend/components/auth/CustomSignInForm";
+import { ClerkLoadErrorNotice } from "@/frontend/components/auth/ClerkLoadErrorNotice";
 
 const DASHBOARD_ATTEMPT_KEY = "consoul_clerk_dash_ts";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ContactEnquiries } from "@/components/dashboard/contact/ContactEnquiries";
+import { ContactEnquiries } from "@/frontend/components/dashboard/contact/ContactEnquiries";
 
 export default function EnquiriesPage() {
   return (

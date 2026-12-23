@@ -1,7 +1,7 @@
 import React from 'react'
 import { getServerSession } from 'next-auth';
-import { authOptions } from "@/lib/auth";
-import { SessionProvider } from "@/components/auth/SessionProvider"
+import { authOptions } from "@/backend/lib/auth";
+import { SessionProvider } from "@/frontend/components/auth/SessionProvider"
 
 const layout = async ({ children }: { children: React.ReactNode }) => {
     const session = await getServerSession(authOptions);

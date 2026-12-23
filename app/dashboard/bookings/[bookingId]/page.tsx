@@ -2,19 +2,19 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "@/hooks/use-toast";
+import { Button } from "@/frontend/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/frontend/components/ui/card";
+import { Label } from "@/frontend/components/ui/label";
+import { Input } from "@/frontend/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/frontend/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/frontend/components/ui/select";
+import { toast } from "@/frontend/hooks/use-toast";
 import { Loader2, ArrowLeft, Check, X, ExternalLink, Edit, Trash2, Upload, Shield, FileText, FileCheck2, Download } from "lucide-react";
 import Image from "next/image";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { UploadAadhaarDialog } from "@/components/bookings/UploadAadhaarDialog";
-import { getAadhaarSides, getAadhaarUploadState } from "@/lib/aadhaar";
-import { getDeclarationState, type DeclarationDetails } from "@/lib/declaration";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/frontend/components/ui/alert-dialog";
+import { UploadAadhaarDialog } from "@/frontend/components/bookings/UploadAadhaarDialog";
+import { getAadhaarSides, getAadhaarUploadState } from "@/frontend/lib/aadhaar";
+import { getDeclarationState, type DeclarationDetails } from "@/frontend/lib/declaration";
 
 interface BookingDetail {
     id: string;

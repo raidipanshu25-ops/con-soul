@@ -3,11 +3,11 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
-import JoinTripForm from "@/components/trips/JoinTripForm";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import LoginTC from "@/components/auth/LoginTC";
-import BottomTabBar from "@/components/layout/BottomTabBar";
+import JoinTripForm from "@/frontend/components/trips/JoinTripForm";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import LoginTC from "@/frontend/components/auth/LoginTC";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
 
 interface Trip {
     id: string;

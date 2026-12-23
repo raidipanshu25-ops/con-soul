@@ -1,10 +1,10 @@
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import BottomTabBar from "@/components/layout/BottomTabBar";
-import { UpcomingTripsCatalog } from "@/components/trips/UpcomingTripsCatalog";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { getPublishedTrips } from "@/lib/trips-data";
-import { SITE_NAME, SITE_URL, canonicalUrl } from "@/lib/seo";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
+import { UpcomingTripsCatalog } from "@/frontend/components/trips/UpcomingTripsCatalog";
+import { JsonLd } from "@/frontend/components/seo/JsonLd";
+import { getPublishedTrips } from "@/frontend/lib/trips-data";
+import { SITE_NAME, SITE_URL, canonicalUrl } from "@/frontend/lib/seo";
 
 // Force dynamic SSR so newly published trips appear immediately for Googlebot & visitors
 export const dynamic = "force-dynamic";

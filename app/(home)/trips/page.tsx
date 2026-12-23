@@ -1,8 +1,8 @@
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import BottomTabBar from "@/components/layout/BottomTabBar";
-import { UpcomingTripsCatalog } from "@/components/trips/UpcomingTripsCatalog";
-import { getPublishedTrips } from "@/lib/trips-data";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
+import { UpcomingTripsCatalog } from "@/frontend/components/trips/UpcomingTripsCatalog";
+import { getPublishedTrips } from "@/frontend/lib/trips-data";
 
 export const dynamic = "force-dynamic";
 

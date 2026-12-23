@@ -4,20 +4,20 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
+import Header from '@/frontend/components/layout/Header';
+import Footer from '@/frontend/components/layout/Footer';
 import { Calendar, Users, MapPin, ArrowRight, Clock, CheckCircle, XCircle, AlertCircle, Shield, FileText, Sparkles, CheckCircle2 } from 'lucide-react';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import BottomTabBar from '@/components/layout/BottomTabBar';
-import LoginTC from '@/components/auth/LoginTC';
-import { UploadAadhaarDialog } from '@/components/bookings/UploadAadhaarDialog';
-import { TravelerDeclarationDialog } from '@/components/bookings/TravelerDeclarationDialog';
-import { getAadhaarSides, getAadhaarUploadState } from '@/lib/aadhaar';
+import { Card, CardContent, CardFooter, CardHeader } from '@/frontend/components/ui/card';
+import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
+import LoginTC from '@/frontend/components/auth/LoginTC';
+import { UploadAadhaarDialog } from '@/frontend/components/bookings/UploadAadhaarDialog';
+import { TravelerDeclarationDialog } from '@/frontend/components/bookings/TravelerDeclarationDialog';
+import { getAadhaarSides, getAadhaarUploadState } from '@/frontend/lib/aadhaar';
 import {
     getDeclarationState,
     getMissingDeclarationItems,
     type DeclarationDetails,
-} from '@/lib/declaration';
+} from '@/frontend/lib/declaration';
 
 interface Trip {
     id: string;

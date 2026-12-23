@@ -5,9 +5,9 @@ import { useSession, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, User, ArrowRight } from "lucide-react";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import { getNextAuthErrorMessage } from "@/lib/auth-errors";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
+import { getNextAuthErrorMessage } from "@/frontend/lib/auth-errors";
 
 function RegisterForm() {
     const router = useRouter();

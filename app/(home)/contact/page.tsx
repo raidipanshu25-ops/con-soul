@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { Mail, Phone, MapPin, Clock, MessageCircle } from "lucide-react";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
 
 interface ProfileData {
     name: string;

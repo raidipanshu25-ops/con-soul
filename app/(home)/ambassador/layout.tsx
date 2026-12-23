@@ -4,8 +4,8 @@ import { useSession } from "next-auth/react";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
+import Header from "@/frontend/components/layout/Header";
+import Footer from "@/frontend/components/layout/Footer";
 import {
   LayoutDashboard,
   Users,
@@ -15,7 +15,7 @@ import {
   Loader2,
   ShieldAlert,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/frontend/components/ui/button";
 
 const ambassadorNavItems = [
   { label: "Overview", href: "/ambassador", icon: LayoutDashboard },

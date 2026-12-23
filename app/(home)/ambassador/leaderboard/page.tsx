@@ -9,7 +9,7 @@ import {
   Crown,
   Loader2,
 } from "lucide-react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/frontend/components/ui/card";
 
 interface LeaderboardEntry {
   rank: number;

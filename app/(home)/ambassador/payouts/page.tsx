@@ -10,10 +10,10 @@ import {
   XCircle,
   Loader2,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { toast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/frontend/components/ui/card";
+import { Button } from "@/frontend/components/ui/button";
+import { Input } from "@/frontend/components/ui/input";
+import { toast } from "@/frontend/hooks/use-toast";
 
 type TransactionStatus = "Processed" | "Pending" | "Failed";
 

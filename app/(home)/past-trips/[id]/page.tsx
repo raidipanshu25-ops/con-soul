@@ -4,18 +4,18 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
 import { notFound } from 'next/navigation';
-import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
+import Header from '@/frontend/components/layout/Header';
+import Footer from '@/frontend/components/layout/Footer';
 import Link from 'next/link';
 import { CheckCircle2, Clock, XCircle, Star, Image as ImageIcon, Upload, X, ChevronLeft, ChevronRight, UserCheck, Quote } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { ReviewFeed } from '@/components/reviews/v2/ReviewFeed';
-import { ReviewForm } from '@/components/reviews/v2/ReviewForm';
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import BottomTabBar from '@/components/layout/BottomTabBar';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/frontend/components/ui/dialog";
+import { ReviewFeed } from '@/frontend/components/reviews/v2/ReviewFeed';
+import { ReviewForm } from '@/frontend/components/reviews/v2/ReviewForm';
+import { Button } from "@/frontend/components/ui/button";
+import { Badge } from "@/frontend/components/ui/badge";
+import { Label } from "@/frontend/components/ui/label";
+import { Textarea } from "@/frontend/components/ui/textarea";
+import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
 
 interface Trip {
     id: string;

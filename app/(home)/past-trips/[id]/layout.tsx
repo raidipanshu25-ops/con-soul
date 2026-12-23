@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { db } from '@/config/firebase';
-import { SITE_NAME, canonicalUrl } from '@/lib/seo';
+import { db } from '@/backend/config/firebase';
+import { SITE_NAME, canonicalUrl } from '@/frontend/lib/seo';
 
 type Props = {
   params: Promise<{ id: string }>;

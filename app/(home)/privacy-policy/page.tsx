@@ -1,8 +1,8 @@
 import { Metadata } from 'next';
-import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
+import Header from '@/frontend/components/layout/Header';
+import Footer from '@/frontend/components/layout/Footer';
 import { Shield, Lock, Eye } from 'lucide-react';
-import BottomTabBar from '@/components/layout/BottomTabBar';
+import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
 import Link from 'next/link';
 
 export const metadata: Metadata = {

@@ -1,20 +1,20 @@
 import { Metadata } from 'next';
-import { db } from "@/config/firebase";
-import { StaticHero } from "@/components/homepage/StaticHero";
-import { UpcomingTrips } from "@/components/homepage/UpcomingTrips";
-import { PreviousTrips } from "@/components/homepage/PreviousTrips";
-import { DestinationGrid } from "@/components/homepage/DestinationGrid";
-import { WhyConsoul } from "@/components/homepage/WhyConsoul";
-import { StrangersSection } from "@/components/homepage/StrangersSection";
-import { NewsletterCapture } from "@/components/homepage/NewsletterCapture";
-import { TrustStrip } from "@/components/homepage/TrustStrip";
-import Footer from "@/components/layout/Footer";
-import Header from "@/components/layout/Header";
-import BottomTabBar from "@/components/layout/BottomTabBar";
+import { db } from "@/backend/config/firebase";
+import { StaticHero } from "@/frontend/components/homepage/StaticHero";
+import { UpcomingTrips } from "@/frontend/components/homepage/UpcomingTrips";
+import { PreviousTrips } from "@/frontend/components/homepage/PreviousTrips";
+import { DestinationGrid } from "@/frontend/components/homepage/DestinationGrid";
+import { WhyConsoul } from "@/frontend/components/homepage/WhyConsoul";
+import { StrangersSection } from "@/frontend/components/homepage/StrangersSection";
+import { NewsletterCapture } from "@/frontend/components/homepage/NewsletterCapture";
+import { TrustStrip } from "@/frontend/components/homepage/TrustStrip";
+import Footer from "@/frontend/components/layout/Footer";
+import Header from "@/frontend/components/layout/Header";
+import BottomTabBar from "@/frontend/components/layout/BottomTabBar";
 import Link from "next/link";
 
-import { JsonLd } from "@/components/seo/JsonLd";
-import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { JsonLd } from "@/frontend/components/seo/JsonLd";
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
   title: {

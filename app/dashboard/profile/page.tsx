@@ -1,6 +1,6 @@
 "use client";
-import { useProfile } from "./useProfile";
-import { ProfileForm } from "./ProfileForm";
+import { useProfile } from "@/frontend/features/dashboard/profile/useProfile";
+import { ProfileForm } from "@/frontend/features/dashboard/profile/ProfileForm";
 
 const imgbbApiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY!;
 

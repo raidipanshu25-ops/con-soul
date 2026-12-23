@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useDashboardStats } from "./useDashboardStats";
+import { useDashboardStats } from "@/frontend/features/dashboard/useDashboardStats";
 import { Map, MessageSquare, Star, Plus, ArrowRight, TrendingUp, Users, Eye, UserPlus } from "lucide-react";
-import { AddBookingDialog } from "@/components/dashboard/bookings/AddBookingDialog";
+import { AddBookingDialog } from "@/frontend/components/dashboard/bookings/AddBookingDialog";
 
 export default function DashboardOverview() {
   const { stats, loading } = useDashboardStats();

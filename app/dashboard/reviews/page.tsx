@@ -1,6 +1,6 @@
 "use client";
 
-import { ManageReviews } from "@/components/dashboard/reviews/ManageReviews";
+import { ManageReviews } from "@/frontend/components/dashboard/reviews/ManageReviews";
 
 export default function ReviewsPage() {
   return (

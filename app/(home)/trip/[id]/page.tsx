@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import TripDetailClient from "@/components/trips/TripDetailClient";
-import { getTripPageData } from "@/lib/trips-data";
+import TripDetailClient from "@/frontend/components/trips/TripDetailClient";
+import { getTripPageData } from "@/frontend/lib/trips-data";
 
 export const dynamic = "force-dynamic";
 

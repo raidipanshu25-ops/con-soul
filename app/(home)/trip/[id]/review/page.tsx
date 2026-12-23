@@ -1,5 +1,5 @@
-import { ReviewForm } from "@/components/reviews/v2/ReviewForm";
-import { db } from "@/config/firebase";
+import { ReviewForm } from "@/frontend/components/reviews/v2/ReviewForm";
+import { db } from "@/backend/config/firebase";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 

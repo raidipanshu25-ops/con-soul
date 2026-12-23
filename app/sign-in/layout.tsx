@@ -1,4 +1,4 @@
-import { ClerkScopedProvider } from "@/components/auth/ClerkScopedProvider";
+import { ClerkScopedProvider } from "@/frontend/components/auth/ClerkScopedProvider";
 
 // Force dynamic rendering to prevent prerendering failures when Clerk env vars are missing
 export const dynamic = 'force-dynamic';

@@ -15,10 +15,10 @@ import {
   Loader2,
   Wallet,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { toast } from "@/hooks/use-toast";
+import { Button } from "@/frontend/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/frontend/components/ui/card";
+import { Progress } from "@/frontend/components/ui/progress";
+import { toast } from "@/frontend/hooks/use-toast";
 
 interface AmbassadorStats {
   promoCode: string;

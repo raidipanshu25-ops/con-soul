@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { Activity, Search, Clock, Loader2, Download } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { toast } from "@/hooks/use-toast";
+import { Avatar, AvatarFallback, AvatarImage } from "@/frontend/components/ui/avatar";
+import { Input } from "@/frontend/components/ui/input";
+import { Button } from "@/frontend/components/ui/button";
+import { toast } from "@/frontend/hooks/use-toast";
 
 interface LoginEntry {
   id: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ManageTrips } from "@/components/dashboard/trips/ManageTrips";
+import { ManageTrips } from "@/frontend/components/dashboard/trips/ManageTrips";
 
 export default function TripsPage() {
   return (

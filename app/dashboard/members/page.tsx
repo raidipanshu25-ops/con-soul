@@ -17,10 +17,10 @@ import {
   ExternalLink,
   Filter,
 } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/frontend/components/ui/tabs";
+import { Input } from "@/frontend/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/frontend/components/ui/avatar";
+import { useToast } from "@/frontend/hooks/use-toast";
 
 // ──────────────────────────────────────────────
 // Types
