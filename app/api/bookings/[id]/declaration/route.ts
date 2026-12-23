@@ -134,6 +134,27 @@ async function handleDeclarationUpdate(
             };
         }
 
+        if (data.signedDeclarationUrl && !userId) {
+            const effectiveDetails = (updates.declarationDetails ||
+                booking.declarationDetails ||
+                {}) as Record<string, unknown>;
+            const missing: string[] = [];
+            if (!String(effectiveDetails.parentGuardianName || "").trim()) missing.push("Parent / Guardian Name");
+            if (!String(effectiveDetails.emergencyContactName || "").trim()) missing.push("Emergency Contact Name");
+            const phoneDigits = String(effectiveDetails.emergencyContactPhone || "").replace(/\D/g, "");
+            if (!phoneDigits) missing.push("Emergency Contact Phone");
+            else if (phoneDigits.length < 10) missing.push("Emergency Contact Phone (min 10 digits)");
+            if (!String(effectiveDetails.address || "").trim()) missing.push("Residential / Institute Address");
+            if (!String(effectiveDetails.place || "").trim()) missing.push("City / Place");
+
+            if (missing.length > 0) {
+                return NextResponse.json(
+                    { error: `Please fill all mandatory declaration fields: ${missing.join(", ")}` },
+                    { status: 400 }
+                );
+            }
+        }
+
         if (data.signedDeclarationUrl) {
             updates.signedDeclarationUrl = data.signedDeclarationUrl;
             updates.signedDeclarationUploadedAt = now;

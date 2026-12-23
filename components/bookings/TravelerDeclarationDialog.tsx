@@ -83,6 +83,21 @@ interface TravelerDeclarationDialogProps {
 
 const MAX_IMAGE_SIZE_BYTES = 15 * 1024 * 1024;
 
+function getMissingRequiredDetails(details: DeclarationDetails): string[] {
+    const missing: string[] = [];
+    if (!details.parentGuardianName?.trim()) missing.push("Parent / Guardian Name");
+    if (!details.emergencyContactName?.trim()) missing.push("Emergency Contact Name");
+    const phoneDigits = String(details.emergencyContactPhone || "").replace(/\D/g, "");
+    if (!phoneDigits) {
+        missing.push("Emergency Contact Phone");
+    } else if (phoneDigits.length < 10) {
+        missing.push("Emergency Contact Phone (min 10 digits)");
+    }
+    if (!details.address?.trim()) missing.push("Residential / Institute Address");
+    if (!details.place?.trim()) missing.push("City / Place");
+    return missing;
+}
+
 function formatTripDates(startDate?: string, endDate?: string): string {
     if (!startDate) return "";
     const fmt = (val: string) =>
@@ -156,7 +171,15 @@ export function TravelerDeclarationDialog({
     const aadhaarState = getAadhaarUploadState(booking);
     const hasUploadedAadhaar = aadhaarState !== "missing";
     const hasPassportPhoto = Boolean(passportPhotoUrl.trim());
-    const canDownload = hasUploadedAadhaar && hasPassportPhoto && !uploadingPhoto && !downloadingPdf;
+    const missingDetails = getMissingRequiredDetails(details);
+    const areDetailsComplete = missingDetails.length === 0;
+    const canDownload =
+        hasUploadedAadhaar &&
+        hasPassportPhoto &&
+        areDetailsComplete &&
+        !uploadingPhoto &&
+        !uploadingSignature &&
+        !downloadingPdf;
     const progressState = getDeclarationState({
         ...booking,
         passportPhotoUrl,
@@ -248,12 +271,20 @@ export function TravelerDeclarationDialog({
     };
 
     const handleSaveDetails = async () => {
+        if (!areDetailsComplete) {
+            toast({
+                title: "Required Fields Missing",
+                description: `Please fill: ${missingDetails.join(", ")}.`,
+                variant: "destructive",
+            });
+            return;
+        }
         setSavingDetails(true);
         try {
             await persistDeclaration({ declarationDetails: details });
             toast({
                 title: "Details Saved",
-                description: "Declaration traveler details updated cleanly.",
+                description: "All mandatory declaration details saved cleanly.",
             });
         } catch (err: unknown) {
             toast({
@@ -318,6 +349,14 @@ export function TravelerDeclarationDialog({
     };
 
     const handleDownloadPdf = async () => {
+        if (!areDetailsComplete) {
+            toast({
+                title: "Complete Required Fields",
+                description: `Please fill: ${missingDetails.join(", ")}.`,
+                variant: "destructive",
+            });
+            return;
+        }
         if (!canDownload) return;
         setDownloadingPdf(true);
         try {
@@ -357,6 +396,15 @@ export function TravelerDeclarationDialog({
         const file = e.target.files?.[0];
         e.target.value = "";
         if (!file) return;
+
+        if (!areDetailsComplete) {
+            toast({
+                title: "Complete Required Fields First",
+                description: `Please fill all mandatory fields before uploading: ${missingDetails.join(", ")}.`,
+                variant: "destructive",
+            });
+            return;
+        }
 
         if (!file.type.startsWith("image/")) {
             toast({
@@ -482,12 +530,23 @@ export function TravelerDeclarationDialog({
                             </div>
                         )}
 
-                        {/* Quick Additional Details Form (Populates Printed Declaration) */}
-                        <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-3">
+                        {/* Required Emergency & Guardian Details Form (Populates Printed Declaration) */}
+                        <div className="rounded-xl border border-amber-500/35 bg-muted/30 p-4 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                    Optional Emergency & Guardian Fields (Auto-Filled on PDF)
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+                                        Required Emergency &amp; Guardian Fields (Auto-Filled on PDF)
+                                    </p>
+                                    <span
+                                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                                            areDetailsComplete
+                                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                                : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30"
+                                        }`}
+                                    >
+                                        {areDetailsComplete ? "Complete ✓" : "Mandatory"}
+                                    </span>
+                                </div>
                                 <Button
                                     type="button"
                                     size="sm"
@@ -501,8 +560,11 @@ export function TravelerDeclarationDialog({
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                 <div>
-                                    <Label className="text-[11px] text-muted-foreground">Parent / Guardian Name</Label>
+                                    <Label className="text-[11px] text-foreground font-medium">
+                                        Parent / Guardian Name <span className="text-red-500">*</span>
+                                    </Label>
                                     <Input
+                                        required
                                         value={details.parentGuardianName || ""}
                                         onChange={(e) =>
                                             setDetails((prev) => ({
@@ -510,13 +572,16 @@ export function TravelerDeclarationDialog({
                                                 parentGuardianName: e.target.value,
                                             }))
                                         }
-                                        placeholder="Optional"
+                                        placeholder="Enter parent / guardian name"
                                         className="h-8 text-xs mt-1 bg-background"
                                     />
                                 </div>
                                 <div>
-                                    <Label className="text-[11px] text-muted-foreground">Emergency Contact Name</Label>
+                                    <Label className="text-[11px] text-foreground font-medium">
+                                        Emergency Contact Name <span className="text-red-500">*</span>
+                                    </Label>
                                     <Input
+                                        required
                                         value={details.emergencyContactName || ""}
                                         onChange={(e) =>
                                             setDetails((prev) => ({
@@ -524,13 +589,18 @@ export function TravelerDeclarationDialog({
                                                 emergencyContactName: e.target.value,
                                             }))
                                         }
-                                        placeholder="Optional"
+                                        placeholder="Enter emergency contact name"
                                         className="h-8 text-xs mt-1 bg-background"
                                     />
                                 </div>
                                 <div>
-                                    <Label className="text-[11px] text-muted-foreground">Emergency Contact Phone</Label>
+                                    <Label className="text-[11px] text-foreground font-medium">
+                                        Emergency Contact Phone <span className="text-red-500">*</span>
+                                    </Label>
                                     <Input
+                                        required
+                                        type="tel"
+                                        inputMode="tel"
                                         value={details.emergencyContactPhone || ""}
                                         onChange={(e) =>
                                             setDetails((prev) => ({
@@ -543,8 +613,11 @@ export function TravelerDeclarationDialog({
                                     />
                                 </div>
                                 <div className="sm:col-span-2">
-                                    <Label className="text-[11px] text-muted-foreground">Residential / Institute Address</Label>
+                                    <Label className="text-[11px] text-foreground font-medium">
+                                        Residential / Institute Address <span className="text-red-500">*</span>
+                                    </Label>
                                     <Input
+                                        required
                                         value={details.address || ""}
                                         onChange={(e) =>
                                             setDetails((prev) => ({
@@ -552,13 +625,16 @@ export function TravelerDeclarationDialog({
                                                 address: e.target.value,
                                             }))
                                         }
-                                        placeholder="Optional (or fill with pen after printout)"
+                                        placeholder="Enter full residential or institute address"
                                         className="h-8 text-xs mt-1 bg-background"
                                     />
                                 </div>
                                 <div>
-                                    <Label className="text-[11px] text-muted-foreground">City / Place</Label>
+                                    <Label className="text-[11px] text-foreground font-medium">
+                                        City / Place <span className="text-red-500">*</span>
+                                    </Label>
                                     <Input
+                                        required
                                         value={details.place || ""}
                                         onChange={(e) =>
                                             setDetails((prev) => ({
@@ -571,6 +647,11 @@ export function TravelerDeclarationDialog({
                                     />
                                 </div>
                             </div>
+                            {!areDetailsComplete && (
+                                <p className="text-[11px] text-red-600 dark:text-red-400">
+                                    Required before downloading PDF or uploading signed copy: {missingDetails.join(", ")}.
+                                </p>
+                            )}
                         </div>
 
                         {/* Authentic Monochrome White Paper A4 Declaration Preview */}
@@ -885,9 +966,11 @@ export function TravelerDeclarationDialog({
                                     Step 1: Download Declaration (After Pasting Photo)
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    {hasPassportPhoto
-                                        ? "Photo pasted! Download the official PDF, print it out, and sign manually with a pen."
-                                        : "Paste or upload your passport-size photo in the photo box above to make the Declaration PDF downloadable."}
+                                    {!areDetailsComplete
+                                        ? `Fill all required fields above first (${missingDetails.join(", ")}).`
+                                        : !hasPassportPhoto
+                                            ? "Paste or upload your passport-size photo in the photo box above to make the Declaration PDF downloadable."
+                                            : "All required details and photo are ready! Download the official PDF."}
                                 </p>
                             </div>
 
