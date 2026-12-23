@@ -169,14 +169,24 @@ export function TravelerDeclarationDialog({
 
     const { frontUrl, backUrl } = getAadhaarSides(booking);
     const aadhaarState = getAadhaarUploadState(booking);
-    const hasUploadedAadhaar = aadhaarState !== "missing";
+    const hasUploadedAadhaar = aadhaarState === "complete";
+    const hasAnyAadhaar = aadhaarState !== "missing";
     const hasPassportPhoto = Boolean(passportPhotoUrl.trim());
+    const hasSignature = Boolean(signatureUrl.trim());
     const missingDetails = getMissingRequiredDetails(details);
     const areDetailsComplete = missingDetails.length === 0;
+    const missingDownloadItems: string[] = [];
+    if (!hasUploadedAadhaar) {
+        missingDownloadItems.push(
+            aadhaarState === "partial" ? "Aadhaar Back Side" : "Aadhaar Card (Front & Back)"
+        );
+    }
+    if (!areDetailsComplete) missingDownloadItems.push("Emergency & Guardian Details");
+    if (!hasPassportPhoto) missingDownloadItems.push("Passport Photo");
+    if (!hasSignature) missingDownloadItems.push("Signature");
+
     const canDownload =
-        hasUploadedAadhaar &&
-        hasPassportPhoto &&
-        areDetailsComplete &&
+        missingDownloadItems.length === 0 &&
         !uploadingPhoto &&
         !uploadingSignature &&
         !downloadingPdf;
@@ -206,10 +216,10 @@ export function TravelerDeclarationDialog({
     };
 
     const handlePassportFile = async (file: File) => {
-        if (!hasUploadedAadhaar) {
+        if (!frontUrl) {
             toast({
                 title: "Upload Aadhaar First",
-                description: "Please upload your Aadhaar card first before pasting your passport photo.",
+                description: "Please upload your Aadhaar card in Section 1 before adding your passport photo.",
                 variant: "destructive",
             });
             return;
@@ -240,8 +250,8 @@ export function TravelerDeclarationDialog({
             });
             setPassportPhotoUrl(updated.passportPhotoUrl);
             toast({
-                title: "Passport Photo Pasted",
-                description: "Your declaration PDF is now unlocked and ready to download.",
+                title: "Passport Photo Added",
+                description: "Complete any remaining items to unlock your Declaration PDF.",
             });
         } catch (err: unknown) {
             toast({
@@ -298,10 +308,10 @@ export function TravelerDeclarationDialog({
     };
 
     const handleSignatureFile = async (file: File) => {
-        if (!hasUploadedAadhaar) {
+        if (!frontUrl) {
             toast({
                 title: "Upload Aadhaar First",
-                description: "Please upload your Aadhaar card before uploading your signature.",
+                description: "Please upload your Aadhaar card in Section 1 before uploading your signature.",
                 variant: "destructive",
             });
             return;
@@ -489,37 +499,11 @@ export function TravelerDeclarationDialog({
                         </span>
                     </div>
                     <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
-                        Mandatory trip declaration: your Aadhaar appears on top, details &amp; passport photo right below, followed by safety/calamity indemnity clauses and your high-quality uploaded signature. Complete, download, and upload the signed declaration for admin verification.
+                        Complete all mandatory items inside — Aadhaar (front &amp; back), emergency details, passport photo, and signature — to unlock your official single-page Declaration PDF.
                     </DialogDescription>
                 </DialogHeader>
 
-                {!hasUploadedAadhaar ? (
-                    <div className="my-4 p-6 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-center space-y-4">
-                        <div className="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto">
-                            <Shield className="w-6 h-6 text-amber-500" />
-                        </div>
-                        <div className="space-y-1">
-                            <h3 className="font-bold text-base">Upload Your Aadhaar Card First</h3>
-                            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-                                To make the declaration authentic, your uploaded Aadhaar card appears automatically at the top of the generated form. Uploading it takes less than a minute.
-                            </p>
-                        </div>
-                        {onRequestAadhaarUpload && (
-                            <Button
-                                type="button"
-                                onClick={() => {
-                                    onOpenChange(false);
-                                    onRequestAadhaarUpload();
-                                }}
-                                className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:brightness-110 text-white font-semibold shadow-md"
-                            >
-                                <Sparkles className="w-4 h-4 mr-2" />
-                                Upload Aadhaar Card Now
-                            </Button>
-                        )}
-                    </div>
-                ) : (
-                    <div className="space-y-5 mt-1">
+                <div className="space-y-5 mt-1">
                         {progressState === "rejected" && adminNote && (
                             <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-2.5 text-sm text-red-600 dark:text-red-400">
                                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -695,15 +679,35 @@ export function TravelerDeclarationDialog({
                             </div>
 
                             <div className="p-5 sm:p-7 pt-4 space-y-6 text-xs sm:text-[13px]">
-                                {/* 1. TOP: AADHAAR CARD IMAGES FIRST */}
+                                {/* 1. TOP: AADHAAR CARD IMAGES FIRST (upload handled inside Fill Declaration) */}
                                 <section className="space-y-3">
                                     <div className="pb-1.5 border-b border-black flex flex-wrap items-center justify-between gap-2">
                                         <span className="font-bold text-[11px] uppercase tracking-wider text-black">
                                             1. Identity Verification (Aadhaar Card)
                                         </span>
-                                        <span className="text-[11px] font-mono text-neutral-800">
-                                            {booking.aadhaarNo ? `Aadhaar No: ${booking.aadhaarNo}` : "Aadhaar Uploaded"}
-                                        </span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-[11px] font-mono text-neutral-800">
+                                                {booking.aadhaarNo
+                                                    ? `Aadhaar No: ${booking.aadhaarNo}`
+                                                    : hasUploadedAadhaar
+                                                        ? "Aadhaar Uploaded"
+                                                        : hasAnyAadhaar
+                                                            ? "Back Side Pending"
+                                                            : "Not Uploaded"}
+                                            </span>
+                                            {onRequestAadhaarUpload && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        onOpenChange(false);
+                                                        onRequestAadhaarUpload();
+                                                    }}
+                                                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 bg-black hover:bg-neutral-800 text-white transition-colors rounded"
+                                                >
+                                                    {hasUploadedAadhaar ? "Update Aadhaar" : "Upload Aadhaar"}
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {[
@@ -867,18 +871,30 @@ export function TravelerDeclarationDialog({
                                     </div>
                                 </section>
 
-                                {/* 4. TRAVELER SIGNATURE (Parent signature removed; high-quality image upload supported) */}
-                                <section className="space-y-4">
-                                    <div className="pb-1.5 border-b border-black flex flex-wrap items-center justify-between gap-2">
-                                        <span className="font-bold text-[11px] uppercase tracking-wider text-black">
-                                            4. Traveler Signature
-                                        </span>
-                                        <span className="text-[10px] font-medium text-neutral-600">
-                                            High-resolution PNG/JPG preserved cleanly in PDF
-                                        </span>
+                                {/* OFFICIAL CLOSING BLOCK — matches PDF 1:1 (no extra heading, no border lines, no "Traveler Signature" label) */}
+                                <div className="pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                                    <div className="text-xs space-y-1.5 text-neutral-900">
+                                        <p>
+                                            <span className="font-bold text-black inline-block w-14">Place:</span>
+                                            <span>{details.place?.trim() || "—"}</span>
+                                        </p>
+                                        <p>
+                                            <span className="font-bold text-black inline-block w-14">Date:</span>
+                                            <span>
+                                                {new Date().toLocaleDateString("en-IN", {
+                                                    day: "2-digit",
+                                                    month: "short",
+                                                    year: "numeric",
+                                                })}
+                                            </span>
+                                        </p>
+                                        <p>
+                                            <span className="font-bold text-black inline-block w-14">Name:</span>
+                                            <span>{booking.fullName}</span>
+                                        </p>
                                     </div>
 
-                                    <div className="max-w-sm space-y-2 pt-1">
+                                    <div className="w-full sm:w-56">
                                         <input
                                             id={signatureInputId}
                                             type="file"
@@ -893,84 +909,66 @@ export function TravelerDeclarationDialog({
                                         />
 
                                         {signatureUrl ? (
-                                            <div className="space-y-2">
-                                                <div className="h-24 w-full bg-white border border-neutral-300 rounded flex items-center justify-center p-2 overflow-hidden">
+                                            <div className="flex flex-col items-center sm:items-end gap-1.5">
+                                                <div className="h-20 w-full flex items-center justify-center sm:justify-end overflow-hidden">
                                                     <img
                                                         src={signatureUrl}
-                                                        alt="Traveler Signature"
+                                                        alt="Uploaded signature"
                                                         className="max-h-full max-w-full object-contain"
                                                     />
                                                 </div>
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-[10px] font-semibold text-emerald-700">
-                                                        High-quality signature attached ✓
-                                                    </span>
-                                                    <label
-                                                        htmlFor={signatureInputId}
-                                                        className="text-[11px] font-semibold px-2.5 py-1 bg-black hover:bg-neutral-800 text-white cursor-pointer transition-colors"
-                                                    >
-                                                        {uploadingSignature ? "Uploading..." : "Change Signature"}
-                                                    </label>
-                                                </div>
+                                                <label
+                                                    htmlFor={signatureInputId}
+                                                    className="text-[10px] font-semibold text-neutral-600 hover:text-black underline cursor-pointer print:hidden"
+                                                >
+                                                    {uploadingSignature ? "Uploading..." : "Change signature"}
+                                                </label>
                                             </div>
                                         ) : (
                                             <label
                                                 htmlFor={signatureInputId}
-                                                className={`h-24 w-full border border-dashed border-black bg-neutral-50 hover:bg-neutral-100 rounded flex flex-col items-center justify-center text-center cursor-pointer transition-colors px-3 ${
+                                                className={`h-20 w-full border border-dashed border-neutral-400 bg-neutral-50 hover:bg-neutral-100 rounded flex flex-col items-center justify-center text-center cursor-pointer transition-colors px-3 ${
                                                     uploadingSignature ? "opacity-60 pointer-events-none" : ""
                                                 }`}
                                             >
                                                 {uploadingSignature ? (
                                                     <>
-                                                        <Loader2 className="w-5 h-5 text-black animate-spin mb-1" />
-                                                        <span className="text-[11px] font-semibold text-black">
+                                                        <Loader2 className="w-4 h-4 text-black animate-spin mb-1" />
+                                                        <span className="text-[10px] font-semibold text-black">
                                                             Uploading signature...
                                                         </span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Upload className="w-4 h-4 text-black mb-1" />
-                                                        <span className="text-xs font-bold text-black">
-                                                            Upload Signature (Good Quality)
+                                                        <span className="text-[11px] font-bold text-black">
+                                                            Upload Signature
                                                         </span>
-                                                        <span className="text-[10px] text-neutral-600">
-                                                            Clear PNG / JPG on white paper (up to 15 MB)
+                                                        <span className="text-[9.5px] text-neutral-600">
+                                                            Plain white paper (PNG/JPG)
                                                         </span>
                                                     </>
                                                 )}
                                             </label>
                                         )}
-
-                                        <div className="border-b border-black pt-1" />
-                                        <p className="text-[11px] font-bold text-black">
-                                            Traveler Signature
-                                        </p>
-                                        <p className="text-[11px] text-neutral-700">
-                                            Name: {booking.fullName} • Place: {details.place?.trim() || "__________"} • Date:{" "}
-                                            {new Date().toLocaleDateString("en-IN", {
-                                                day: "2-digit",
-                                                month: "short",
-                                                year: "numeric",
-                                            })}
-                                        </p>
                                     </div>
-                                </section>
+                                </div>
                             </div>
                         </div>
 
-                        {/* DOWNLOAD STEP (Unlocks Once Passport Photo Is Pasted) */}
+                        {/* DOWNLOAD STEP (Unlocks ONLY Once Entire Declaration Is Filled) */}
                         <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div className="space-y-1">
                                 <p className="font-bold text-sm flex items-center gap-2">
                                     <Download className="w-4 h-4 text-amber-500" />
-                                    Step 1: Download Declaration (After Pasting Photo)
+                                    {canDownload
+                                        ? "Declaration Complete — Ready to Download"
+                                        : "Complete Declaration to Unlock Download"}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    {!areDetailsComplete
-                                        ? `Fill all required fields above first (${missingDetails.join(", ")}).`
-                                        : !hasPassportPhoto
-                                            ? "Paste or upload your passport-size photo in the photo box above to make the Declaration PDF downloadable."
-                                            : "All required details and photo are ready! Download the official PDF."}
+                                    {missingDownloadItems.length > 0
+                                        ? `Still required: ${missingDownloadItems.join(", ")}.`
+                                        : "All mandatory fields, Aadhaar, passport photo & signature are attached. Download your official single-page PDF."}
                                 </p>
                             </div>
 
@@ -1100,7 +1098,6 @@ export function TravelerDeclarationDialog({
                             )}
                         </div>
                     </div>
-                )}
             </DialogContent>
         </Dialog>
     );

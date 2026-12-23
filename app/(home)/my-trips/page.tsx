@@ -13,7 +13,11 @@ import LoginTC from '@/components/auth/LoginTC';
 import { UploadAadhaarDialog } from '@/components/bookings/UploadAadhaarDialog';
 import { TravelerDeclarationDialog } from '@/components/bookings/TravelerDeclarationDialog';
 import { getAadhaarSides, getAadhaarUploadState } from '@/lib/aadhaar';
-import { getDeclarationState, type DeclarationDetails } from '@/lib/declaration';
+import {
+    getDeclarationState,
+    getMissingDeclarationItems,
+    type DeclarationDetails,
+} from '@/lib/declaration';
 
 interface Trip {
     id: string;
@@ -330,61 +334,41 @@ export default function MyTripsPage() {
                                             )}
 
                                             {activeTab === 'upcoming' && booking.status !== 'rejected' && (() => {
-                                                const aadhaarState = getAadhaarUploadState(booking);
                                                 const declarationState = getDeclarationState(booking);
+                                                const missingItems = getMissingDeclarationItems(booking);
+                                                const isReady = missingItems.length === 0;
                                                 return (
-                                                    <div className="space-y-1.5 pt-1.5">
+                                                    <div className="pt-1.5">
                                                         <div className="flex items-center gap-2">
-                                                            <Shield className={`w-4 h-4 shrink-0 ${
-                                                                aadhaarState === 'complete'
+                                                            <FileText className={`w-4 h-4 shrink-0 ${
+                                                                declarationState === 'verified' || isReady
                                                                     ? 'text-emerald-500'
-                                                                    : 'text-amber-500'
+                                                                    : declarationState === 'submitted'
+                                                                        ? 'text-sky-500'
+                                                                        : declarationState === 'rejected'
+                                                                            ? 'text-red-500'
+                                                                            : 'text-amber-500'
                                                             }`} />
-                                                            <span className={`text-xs font-semibold ${
-                                                                aadhaarState === 'complete'
-                                                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                                                    : 'text-amber-600 dark:text-amber-400'
+                                                            <span className={`text-xs font-medium ${
+                                                                declarationState === 'verified' || isReady
+                                                                    ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                                                    : declarationState === 'submitted'
+                                                                        ? 'text-sky-600 dark:text-sky-400'
+                                                                        : declarationState === 'rejected'
+                                                                            ? 'text-red-500'
+                                                                            : 'text-amber-600 dark:text-amber-400'
                                                             }`}>
-                                                                {aadhaarState === 'complete'
-                                                                    ? 'Aadhaar Both Sides Uploaded ✓'
-                                                                    : aadhaarState === 'partial'
-                                                                        ? 'Aadhaar Back Side Pending'
-                                                                        : 'Aadhaar Card Verification Recommended'}
+                                                                {declarationState === 'verified'
+                                                                    ? 'Declaration Verified ✓'
+                                                                    : declarationState === 'submitted'
+                                                                        ? 'Declaration Submitted (Checking)'
+                                                                        : declarationState === 'rejected'
+                                                                            ? 'Declaration Re-upload Requested'
+                                                                            : isReady
+                                                                                ? 'Declaration Complete — Ready to Download'
+                                                                                : 'Declaration Pending (Mandatory)'}
                                                             </span>
                                                         </div>
-
-                                                        {aadhaarState !== 'missing' && (
-                                                            <div className="flex items-center gap-2">
-                                                                <FileText className={`w-4 h-4 shrink-0 ${
-                                                                    declarationState === 'verified'
-                                                                        ? 'text-emerald-500'
-                                                                        : declarationState === 'submitted'
-                                                                            ? 'text-sky-500'
-                                                                            : declarationState === 'rejected'
-                                                                                ? 'text-red-500'
-                                                                                : 'text-amber-500'
-                                                                }`} />
-                                                                <span className={`text-xs font-medium ${
-                                                                    declarationState === 'verified'
-                                                                        ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                                                                        : declarationState === 'submitted'
-                                                                            ? 'text-sky-600 dark:text-sky-400'
-                                                                            : declarationState === 'rejected'
-                                                                                ? 'text-red-500'
-                                                                                : 'text-muted-foreground'
-                                                                }`}>
-                                                                    {declarationState === 'verified'
-                                                                        ? 'Signed Declaration Verified ✓'
-                                                                        : declarationState === 'submitted'
-                                                                            ? 'Declaration Submitted (Checking)'
-                                                                            : declarationState === 'rejected'
-                                                                                ? 'Declaration Re-upload Requested'
-                                                                                : declarationState === 'photo_added'
-                                                                                    ? 'Declaration Ready to Download'
-                                                                                    : 'Declaration Pending (Mandatory)'}
-                                                                </span>
-                                                            </div>
-                                                        )}
                                                     </div>
                                                 );
                                             })()}
@@ -394,60 +378,49 @@ export default function MyTripsPage() {
 
                                     <CardFooter className='flex flex-col gap-2.5 p-[1.5rem] mt-auto'>
                                         {activeTab === 'upcoming' && booking.status !== 'rejected' && (() => {
-                                            const aadhaarState = getAadhaarUploadState(booking);
                                             const declarationState = getDeclarationState(booking);
-                                            const isComplete = aadhaarState === 'complete';
+                                            const missingItems = getMissingDeclarationItems(booking);
+                                            const isReady = missingItems.length === 0;
                                             return (
-                                                <div className="w-full flex flex-col gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setAadhaarBooking(booking)}
-                                                        className={
-                                                            isComplete
-                                                                ? 'w-full font-semibold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                                                : 'group/btn relative w-full rounded-xl p-[1px] bg-gradient-to-r from-amber-300 via-yellow-500 to-orange-500 shadow-lg shadow-amber-500/20 hover:shadow-amber-500/35 transition-all cursor-pointer'
-                                                        }
-                                                    >
-                                                        {isComplete ? (
-                                                            <>
-                                                                <CheckCircle2 className="w-4 h-4" />
-                                                                Update Aadhaar Card (Uploaded)
-                                                            </>
-                                                        ) : (
-                                                            <span className="w-full bg-zinc-950 group-hover/btn:bg-zinc-900 text-amber-200 font-semibold py-2.5 px-4 rounded-[11px] flex items-center justify-between gap-2 text-sm transition-colors">
-                                                                <span className="flex items-center gap-2">
-                                                                    <Sparkles className="w-4 h-4 text-amber-400" />
-                                                                    <span>Upload Aadhaar Card</span>
-                                                                </span>
-                                                                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300">
-                                                                    Verify ID
-                                                                </span>
-                                                            </span>
-                                                        )}
-                                                    </button>
-
-                                                    {aadhaarState !== 'missing' && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setDeclarationBooking(booking)}
-                                                            className="w-full rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-orange-500/10 hover:from-amber-500/20 hover:to-orange-500/20 text-foreground font-semibold py-2.5 px-4 transition-all flex items-center justify-between gap-2 text-xs sm:text-sm cursor-pointer"
-                                                        >
-                                                            <span className="flex items-center gap-2">
-                                                                <FileText className="w-4 h-4 text-amber-500" />
-                                                                <span>
-                                                                    {declarationState === 'verified'
-                                                                        ? 'Declaration Verified ✓'
-                                                                        : declarationState === 'submitted'
-                                                                            ? 'View Declaration Status'
-                                                                            : 'Download & Sign Declaration'}
-                                                                </span>
-                                                            </span>
-                                                            <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold">
-                                                                {declarationState === 'verified' || declarationState === 'submitted' ? 'View' : 'Mandatory'}
-                                                            </span>
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDeclarationBooking(booking)}
+                                                    className={
+                                                        declarationState === 'verified' || isReady
+                                                            ? 'w-full rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold py-2.5 px-4 transition-all flex items-center justify-between gap-2 text-xs sm:text-sm cursor-pointer'
+                                                            : 'w-full rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-orange-500/10 hover:from-amber-500/20 hover:to-orange-500/20 text-foreground font-semibold py-2.5 px-4 transition-all flex items-center justify-between gap-2 text-xs sm:text-sm cursor-pointer'
+                                                    }
+                                                >
+                                                    <span className="flex items-center gap-2">
+                                                        <FileText className={`w-4 h-4 ${declarationState === 'verified' || isReady ? 'text-emerald-500' : 'text-amber-500'}`} />
+                                                        <span>
+                                                            {declarationState === 'verified'
+                                                                ? 'Declaration Verified ✓'
+                                                                : declarationState === 'submitted'
+                                                                    ? 'View Declaration Status'
+                                                                    : declarationState === 'rejected'
+                                                                        ? 'Update Declaration'
+                                                                        : isReady
+                                                                            ? 'Download Declaration'
+                                                                            : 'Fill Declaration'}
+                                                        </span>
+                                                    </span>
+                                                    <span className={`text-[10px] uppercase tracking-wider font-bold ${
+                                                        declarationState === 'verified' || isReady
+                                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                                            : declarationState === 'rejected'
+                                                                ? 'text-red-500'
+                                                                : 'text-amber-600 dark:text-amber-400'
+                                                    }`}>
+                                                        {declarationState === 'verified' || declarationState === 'submitted'
+                                                            ? 'View'
+                                                            : declarationState === 'rejected'
+                                                                ? 'Action'
+                                                                : isReady
+                                                                    ? 'Ready'
+                                                                    : 'Mandatory'}
+                                                    </span>
+                                                </button>
                                             );
                                         })()}
                                         <Link href={activeTab === 'upcoming' ? `/my-trips/${booking.id}` : `/past-trips/${trip.slug || trip.id}`} className="w-full">
@@ -516,9 +489,7 @@ export default function MyTripsPage() {
                             setAllBookings((prev) =>
                                 prev.map((b) => (b.id === updated.id ? updatedBooking : b))
                             );
-                            if (!updatedBooking.signedDeclarationUrl) {
-                                setDeclarationBooking(updatedBooking);
-                            }
+                            setDeclarationBooking(updatedBooking);
                         }}
                     />
                 );

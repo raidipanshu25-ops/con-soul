@@ -49,6 +49,51 @@ export const DECLARATION_CLAUSES: { title: string; text: string }[] = [
 ];
 
 /**
+ * Returns a list of missing mandatory requirements before the declaration PDF can be downloaded.
+ */
+export function getMissingDeclarationItems(
+    booking?: DeclarationBookingFields | null
+): string[] {
+    if (!booking) {
+        return [
+            "Aadhaar Card (Front & Back)",
+            "Emergency & Guardian Details",
+            "Passport Photo",
+            "Signature",
+        ];
+    }
+    const missing: string[] = [];
+    const aadhaarState = getAadhaarUploadState(booking);
+    if (aadhaarState !== "complete") {
+        missing.push(
+            aadhaarState === "partial"
+                ? "Aadhaar Back Side"
+                : "Aadhaar Card (Front & Back)"
+        );
+    }
+
+    const d = booking.declarationDetails || {};
+    const phoneDigits = String(d.emergencyContactPhone || "").replace(/\D/g, "");
+    const detailsIncomplete =
+        !d.parentGuardianName?.trim() ||
+        !d.emergencyContactName?.trim() ||
+        phoneDigits.length < 10 ||
+        !d.address?.trim() ||
+        !d.place?.trim();
+    if (detailsIncomplete) {
+        missing.push("Emergency & Guardian Details");
+    }
+
+    if (!booking.passportPhotoUrl?.trim()) {
+        missing.push("Passport Photo");
+    }
+    if (!booking.travelerSignatureUrl?.trim()) {
+        missing.push("Signature");
+    }
+    return missing;
+}
+
+/**
  * Derive normalized workflow state for the mandatory traveler self-declaration & verification.
  */
 export function getDeclarationState(
