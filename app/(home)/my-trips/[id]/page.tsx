@@ -36,6 +36,10 @@ import {
 } from "lucide-react";
 import { UploadAadhaarDialog } from "@/components/bookings/UploadAadhaarDialog";
 import { TravelerDeclarationDialog } from "@/components/bookings/TravelerDeclarationDialog";
+import {
+    TripItinerarySection,
+    type ItinerarySectionItem,
+} from "@/components/trips/TripItinerarySection";
 import { getAadhaarSides, getAadhaarUploadState } from "@/lib/aadhaar";
 import { getDeclarationState, type DeclarationDetails } from "@/lib/declaration";
 
@@ -74,13 +78,6 @@ interface Booking {
     declarationVerifiedAt?: string;
 }
 
-interface ItineraryItem {
-    day: number;
-    title: string;
-    activities?: string[];
-    description?: string;
-}
-
 interface Trip {
     id: string;
     title: string;
@@ -93,7 +90,7 @@ interface Trip {
     description?: string;
     included?: string[];
     notIncluded?: string[];
-    itinerary?: ItineraryItem[];
+    itinerary?: ItinerarySectionItem[];
     registrationAmount?: number;
 }
 
@@ -353,14 +350,24 @@ export default function MyTripDetailPage() {
         }
     };
 
+    const tripImages: string[] = (trip?.images || [])
+        .map((img) => (typeof img === "string" ? img : img?.url || ""))
+        .filter(Boolean);
+
+    const cardStyle = {
+        backgroundColor: "var(--color-canvas-raised)",
+        borderColor: "var(--color-border-subtle)",
+        color: "var(--color-ink)",
+    };
+
     // Render loading state
     if (authStatus === "loading" || loading) {
         return (
-            <div className="min-h-screen bg-black flex flex-col justify-between">
+            <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col justify-between">
                 <Header />
-                <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center">
-                    <Loader2 className="w-12 h-12 text-gold animate-spin mb-4" />
-                    <p className="text-gray-400 text-lg">Loading trip details...</p>
+                <div className="container mx-auto px-4 py-28 flex flex-col items-center justify-center">
+                    <Loader2 className="w-12 h-12 text-amber-500 animate-spin mb-4" />
+                    <p className="text-[var(--color-ink-muted)] text-lg">Loading trip details...</p>
                 </div>
                 <BottomTabBar />
                 <Footer />
@@ -371,17 +378,17 @@ export default function MyTripDetailPage() {
     // Render unauthenticated state
     if (authStatus === "unauthenticated") {
         return (
-            <div className="min-h-screen bg-black flex flex-col justify-between">
+            <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col justify-between">
                 <Header />
-                <div className="container mx-auto px-4 py-24 text-center">
-                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
-                        <User className="w-8 h-8 text-gold" />
+                <div className="container mx-auto px-4 py-28 text-center">
+                    <div className="w-16 h-16 bg-[var(--color-canvas-raised)] rounded-full flex items-center justify-center mx-auto mb-4 border border-[var(--color-border-subtle)]">
+                        <User className="w-8 h-8 text-amber-500" />
                     </div>
-                    <h2 className="text-2xl font-bold text-white mb-2">Authentication Required</h2>
-                    <p className="text-gray-400 mb-6">Please log in to view your trip details.</p>
+                    <h2 className="text-2xl font-bold text-[var(--color-ink)] mb-2">Authentication Required</h2>
+                    <p className="text-[var(--color-ink-muted)] mb-6">Please log in to view your trip details.</p>
                     <Button
                         onClick={() => router.push("/auth/login")}
-                        className="bg-gold text-black hover:bg-yellow-600 font-semibold px-6"
+                        className="bg-amber-500 text-black hover:bg-amber-600 font-semibold px-6"
                     >
                         Log In
                     </Button>
@@ -395,16 +402,16 @@ export default function MyTripDetailPage() {
     // Render error state
     if (error || !booking) {
         return (
-            <div className="min-h-screen bg-black flex flex-col justify-between">
+            <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col justify-between">
                 <Header />
-                <div className="container mx-auto px-4 py-24 text-center">
-                    <div className="w-16 h-16 bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/30">
-                        <AlertCircle className="w-8 h-8 text-red-400" />
+                <div className="container mx-auto px-4 py-28 text-center">
+                    <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/30">
+                        <AlertCircle className="w-8 h-8 text-red-500" />
                     </div>
-                    <h2 className="text-2xl font-bold text-white mb-2">{error || "Booking Not Found"}</h2>
-                    <p className="text-gray-400 mb-6">We couldn't find the requested trip booking.</p>
+                    <h2 className="text-2xl font-bold text-[var(--color-ink)] mb-2">{error || "Booking Not Found"}</h2>
+                    <p className="text-[var(--color-ink-muted)] mb-6">We couldn't find the requested trip booking.</p>
                     <Link href="/my-trips">
-                        <Button className="bg-gold text-black hover:bg-yellow-600 font-semibold px-6">
+                        <Button className="bg-amber-500 text-black hover:bg-amber-600 font-semibold px-6">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             Back to My Trips
                         </Button>
@@ -426,97 +433,100 @@ export default function MyTripDetailPage() {
     const declarationState = getDeclarationState(booking);
 
     return (
-        <div className="min-h-screen bg-black text-white pb-16 md:pb-0">
+        <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] pb-20 md:pb-0">
             <Header />
 
             {/* Hero Section */}
-            <div className="relative h-[45vh] md:h-[55vh] w-full overflow-hidden">
+            <div className="relative min-h-[420px] md:min-h-[500px] w-full overflow-hidden flex flex-col justify-between">
                 <img
                     src={getHeroImage()}
                     alt={trip?.title || "Trip Image"}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/45" />
 
-                {/* Back Button */}
-                <div className="absolute top-6 left-6 md:top-8 md:left-12 z-10">
+                {/* Top Bar positioned below fixed <Header /> so nothing overlaps on mobile */}
+                <div className="relative z-10 container mx-auto px-4 md:px-8 pt-20 md:pt-24 flex flex-wrap items-center justify-between gap-2.5">
                     <button
                         onClick={() => router.push("/my-trips")}
-                        className="flex items-center gap-2 px-4 py-2 bg-black/60 hover:bg-black/80 text-white text-sm font-medium rounded-full border border-white/10 backdrop-blur-sm transition-colors"
+                        className="flex items-center gap-2 px-3.5 py-2 bg-black/60 hover:bg-black/80 text-white text-xs sm:text-sm font-medium rounded-full border border-white/15 backdrop-blur-sm transition-colors"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to My Trips
                     </button>
-                </div>
 
-                {/* Status Badges */}
-                <div className="absolute top-6 right-6 md:top-8 md:right-12 z-10 flex flex-col items-end gap-2">
-                    {booking.status === "confirmed" && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-600/90 text-white text-sm font-semibold rounded-full border border-green-400/30 backdrop-blur-sm">
-                            <CheckCircle2 className="w-4 h-4" />
-                            Confirmed
-                        </div>
-                    )}
-                    {booking.status === "registrationConfirmed" && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500/20 text-amber-400 text-sm font-semibold rounded-full border border-amber-500/30 backdrop-blur-sm">
-                            <CheckCircle2 className="w-4 h-4" />
-                            Registration Confirmed ✓
-                        </div>
-                    )}
-                    {booking.status === "admin_registered" && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-sky-500/20 text-sky-300 text-sm font-semibold rounded-full border border-sky-500/30 backdrop-blur-sm">
-                            <CheckCircle2 className="w-4 h-4" />
-                            Added by Admin
-                        </div>
-                    )}
-                    {booking.status === "pending" && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-yellow-600/90 text-white text-sm font-semibold rounded-full border border-yellow-400/30 backdrop-blur-sm">
-                            <Clock className="w-4 h-4" />
-                            Pending Confirmation
-                        </div>
-                    )}
-                    {booking.status === "rejected" && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-red-600/90 text-white text-sm font-semibold rounded-full border border-red-400/30 backdrop-blur-sm">
-                            <XCircle className="w-4 h-4" />
-                            Rejected
-                        </div>
-                    )}
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        {booking.status === "confirmed" && (
+                            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600/90 text-white text-xs sm:text-sm font-semibold rounded-full border border-emerald-400/30 backdrop-blur-sm">
+                                <CheckCircle2 className="w-4 h-4" />
+                                Confirmed
+                            </div>
+                        )}
+                        {booking.status === "registrationConfirmed" && (
+                            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-500/90 text-black text-xs sm:text-sm font-bold rounded-full border border-amber-300/60 backdrop-blur-sm">
+                                <CheckCircle2 className="w-4 h-4" />
+                                Registration Confirmed
+                            </div>
+                        )}
+                        {booking.status === "admin_registered" && (
+                            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-sky-500/90 text-white text-xs sm:text-sm font-semibold rounded-full border border-sky-300/40 backdrop-blur-sm">
+                                <CheckCircle2 className="w-4 h-4" />
+                                Added by Admin
+                            </div>
+                        )}
+                        {booking.status === "pending" && (
+                            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-yellow-500/90 text-black text-xs sm:text-sm font-semibold rounded-full border border-yellow-300/50 backdrop-blur-sm">
+                                <Clock className="w-4 h-4" />
+                                Pending Confirmation
+                            </div>
+                        )}
+                        {booking.status === "rejected" && (
+                            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-red-600/90 text-white text-xs sm:text-sm font-semibold rounded-full border border-red-400/30 backdrop-blur-sm">
+                                <XCircle className="w-4 h-4" />
+                                Rejected
+                            </div>
+                        )}
 
-                    {booking.status === "confirmed" && booking.seatNumber && (
-                        <div className="px-3 py-1 bg-black/70 text-gold text-xs font-mono rounded-full border border-gold/30 backdrop-blur-sm">
-                            Seat: {booking.seatNumber}
-                        </div>
-                    )}
+                        {booking.status === "confirmed" && booking.seatNumber && (
+                            <div className="px-3 py-1.5 bg-black/75 text-amber-300 text-xs font-mono rounded-full border border-amber-400/40 backdrop-blur-sm">
+                                Seat: {booking.seatNumber}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Title Overlay */}
-                <div className="absolute bottom-0 left-0 right-0 p-6 md:p-12">
-                    <div className="container mx-auto">
-                        {trip?.category && (
-                            <span className="inline-block px-3 py-1 bg-gold/20 text-gold border border-gold/30 text-xs font-semibold rounded-full mb-3">
-                                {trip.category}
-                            </span>
-                        )}
-                        <h1 className="text-3xl md:text-5xl font-bold text-white mb-3">
-                            {trip?.title || "Trip Booking"}
-                        </h1>
-                        <div className="flex flex-wrap items-center gap-6 text-gray-300 text-sm md:text-base">
-                            {trip?.destination && (
-                                <div className="flex items-center gap-2">
-                                    <MapPin className="w-4 h-4 text-gold" />
-                                    <span>{trip.destination}</span>
-                                </div>
-                            )}
-                            {trip?.duration && (
-                                <div className="flex items-center gap-2">
-                                    <Clock className="w-4 h-4 text-gold" />
-                                    <span>{trip.duration}</span>
-                                </div>
-                            )}
+                <div className="relative z-10 container mx-auto px-4 md:px-8 pb-8 pt-12">
+                    {trip?.category && (
+                        <span className="inline-block px-3 py-1 bg-black/55 text-amber-300 border border-amber-400/40 text-xs font-semibold rounded-full mb-3 backdrop-blur-sm">
+                            {trip.category}
+                        </span>
+                    )}
+                    <h1
+                        className="text-3xl md:text-5xl font-bold mb-3 leading-tight"
+                        style={{ color: "#ffffff" }}
+                    >
+                        {trip?.title || "Trip Booking"}
+                    </h1>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-gray-200 text-sm md:text-base">
+                        {trip?.destination && (
                             <div className="flex items-center gap-2">
-                                <Shield className="w-4 h-4 text-gold" />
-                                <span>Booking ID: <span className="font-mono text-white">{booking.id}</span></span>
+                                <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
+                                <span>{trip.destination}</span>
                             </div>
+                        )}
+                        {trip?.duration && (
+                            <div className="flex items-center gap-2">
+                                <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                                <span>{trip.duration}</span>
+                            </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                            <Shield className="w-4 h-4 text-amber-400 shrink-0" />
+                            <span>
+                                Booking ID:{" "}
+                                <span className="font-mono text-white break-all">{booking.id}</span>
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -524,98 +534,88 @@ export default function MyTripDetailPage() {
 
             {/* Main Content */}
             <div className="container mx-auto px-4 py-8 md:py-12">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
                     {/* Left Column - Main Details & Itinerary */}
                     <div className="lg:col-span-2 space-y-6">
                         {/* Dates & Duration Card */}
-                        <Card className="bg-card border-border rounded-2xl p-6 md:p-8 shadow-sm">
-                            <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
+                        <Card
+                            className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-5 sm:p-6 md:p-8 shadow-sm"
+                            style={cardStyle}
+                        >
+                            <h2
+                                className="text-2xl font-bold mb-6 flex items-center gap-2"
+                                style={{ color: "var(--color-ink)" }}
+                            >
                                 <Calendar className="w-6 h-6 text-amber-500" />
                                 Trip Overview
                             </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="p-4 bg-muted/40 rounded-xl border border-border">
-                                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Start Date</p>
-                                    <p className="font-semibold text-lg text-foreground">{formatDate(trip?.startDate)}</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="p-4 bg-[var(--color-canvas)] rounded-xl border border-[var(--color-border-subtle)]">
+                                    <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider mb-1">Start Date</p>
+                                    <p className="font-semibold text-lg text-[var(--color-ink)]">{formatDate(trip?.startDate)}</p>
                                 </div>
-                                <div className="p-4 bg-muted/40 rounded-xl border border-border">
-                                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">End Date</p>
-                                    <p className="font-semibold text-lg text-foreground">{formatDate(trip?.endDate)}</p>
+                                <div className="p-4 bg-[var(--color-canvas)] rounded-xl border border-[var(--color-border-subtle)]">
+                                    <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider mb-1">End Date</p>
+                                    <p className="font-semibold text-lg text-[var(--color-ink)]">{formatDate(trip?.endDate)}</p>
                                 </div>
                                 {trip?.duration && (
-                                    <div className="p-4 bg-muted/40 rounded-xl border border-border">
-                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Duration</p>
-                                        <p className="font-semibold text-lg text-foreground">{trip.duration}</p>
+                                    <div className="p-4 bg-[var(--color-canvas)] rounded-xl border border-[var(--color-border-subtle)]">
+                                        <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider mb-1">Duration</p>
+                                        <p className="font-semibold text-lg text-[var(--color-ink)]">{trip.duration}</p>
                                     </div>
                                 )}
                                 {booking.seatNumber && (
-                                    <div className="p-4 bg-muted/40 rounded-xl border border-border">
-                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Assigned Seat</p>
+                                    <div className="p-4 bg-[var(--color-canvas)] rounded-xl border border-[var(--color-border-subtle)]">
+                                        <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider mb-1">Assigned Seat</p>
                                         <p className="font-semibold text-lg text-amber-600 dark:text-amber-400 font-mono">{booking.seatNumber}</p>
                                     </div>
                                 )}
                             </div>
 
                             {trip?.description && (
-                                <div className="mt-6 pt-6 border-t border-border">
-                                    <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider mb-2">Description</h3>
-                                    <p className="text-muted-foreground leading-relaxed">{trip.description}</p>
+                                <div className="mt-6 pt-6 border-t border-[var(--color-border-subtle)]">
+                                    <h3
+                                        className="text-sm font-semibold uppercase tracking-wider mb-2"
+                                        style={{ color: "var(--color-ink)" }}
+                                    >
+                                        Description
+                                    </h3>
+                                    <p className="text-[var(--color-ink-muted)] leading-relaxed">{trip.description}</p>
                                 </div>
                             )}
                         </Card>
 
-                        {/* Itinerary Section */}
+                        {/* Contiki-style Itinerary Section matching Explore Itinerary */}
                         {trip?.itinerary && trip.itinerary.length > 0 && (
-                            <Card className="bg-card border-border rounded-2xl p-6 md:p-8 shadow-sm">
-                                <h2 className="text-2xl font-bold text-foreground mb-6">Itinerary</h2>
-                                <div className="space-y-6">
-                                    {trip.itinerary.map((item, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="relative pl-8 pb-6 border-l-2 border-amber-500/30 last:border-0 last:pb-0"
-                                        >
-                                            <div className="absolute -left-[9px] top-0 w-4 h-4 bg-amber-500 rounded-full border-4 border-background" />
-                                            <div className="mb-2">
-                                                <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-                                                    Day {item.day || idx + 1}
-                                                </span>
-                                                <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
-                                            </div>
-
-                                            {item.description && (
-                                                <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{item.description}</p>
-                                            )}
-
-                                            {item.activities && item.activities.length > 0 && (
-                                                <ul className="space-y-1">
-                                                    {item.activities.map((act, actIdx) => (
-                                                        <li key={actIdx} className="text-sm text-muted-foreground flex items-start gap-2">
-                                                            <span className="text-amber-500 mt-0.5">•</span>
-                                                            <span>{act}</span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            </Card>
+                            <TripItinerarySection
+                                itinerary={trip.itinerary}
+                                tripImages={tripImages}
+                                defaultExpandFirst
+                            />
                         )}
 
                         {/* Included & Not Included Section */}
                         {((trip?.included && trip.included.length > 0) || (trip?.notIncluded && trip.notIncluded.length > 0)) && (
-                            <Card className="bg-card border-border rounded-2xl p-6 md:p-8 shadow-sm">
-                                <h2 className="text-2xl font-bold text-foreground mb-6">Inclusions & Exclusions</h2>
+                            <Card
+                                className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-5 sm:p-6 md:p-8 shadow-sm"
+                                style={cardStyle}
+                            >
+                                <h2
+                                    className="text-2xl font-bold mb-6"
+                                    style={{ color: "var(--color-ink)" }}
+                                >
+                                    Inclusions &amp; Exclusions
+                                </h2>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     {trip?.included && trip.included.length > 0 && (
                                         <div className="space-y-3">
-                                            <h3 className="text-lg font-semibold text-green-600 dark:text-green-400 flex items-center gap-2">
+                                            <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: "#16a34a" }}>
                                                 <CheckCircle2 className="w-5 h-5" /> What&apos;s Included
                                             </h3>
                                             <ul className="space-y-2">
                                                 {trip.included.map((inc, idx) => (
-                                                    <li key={idx} className="flex items-start gap-2 text-sm text-foreground">
-                                                        <Check className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                                                    <li key={idx} className="flex items-start gap-2 text-sm text-[var(--color-ink)]">
+                                                        <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                                                         <span>{inc}</span>
                                                     </li>
                                                 ))}
@@ -625,12 +625,12 @@ export default function MyTripDetailPage() {
 
                                     {trip?.notIncluded && trip.notIncluded.length > 0 && (
                                         <div className="space-y-3">
-                                            <h3 className="text-lg font-semibold text-red-600 dark:text-red-400 flex items-center gap-2">
+                                            <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: "#dc2626" }}>
                                                 <XCircle className="w-5 h-5" /> What&apos;s Not Included
                                             </h3>
                                             <ul className="space-y-2">
                                                 {trip.notIncluded.map((exc, idx) => (
-                                                    <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                                    <li key={idx} className="flex items-start gap-2 text-sm text-[var(--color-ink-muted)]">
                                                         <X className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                                                         <span>{exc}</span>
                                                     </li>
@@ -646,8 +646,14 @@ export default function MyTripDetailPage() {
                     {/* Right Column - Payment & Traveler Info */}
                     <div className="space-y-6">
                         {/* Payment Section */}
-                        <Card className="bg-card border-border rounded-2xl p-6 shadow-sm">
-                            <h2 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
+                        <Card
+                            className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm"
+                            style={cardStyle}
+                        >
+                            <h2
+                                className="text-xl font-bold mb-6 flex items-center gap-2"
+                                style={{ color: "var(--color-ink)" }}
+                            >
                                 <CreditCard className="w-5 h-5 text-amber-500" />
                                 Payment Details
                             </h2>
@@ -766,9 +772,12 @@ export default function MyTripDetailPage() {
                         </Card>
 
                         {/* Aadhaar Verification (Both Sides) */}
-                        <Card className="bg-card border-border rounded-2xl p-6 shadow-sm space-y-4">
+                        <Card
+                            className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm space-y-4"
+                            style={cardStyle}
+                        >
                             <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                                <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--color-ink)" }}>
                                     <Shield className="w-5 h-5 text-orange-500" />
                                     Aadhaar (Both Sides)
                                 </h2>
@@ -854,9 +863,12 @@ export default function MyTripDetailPage() {
 
                         {/* Traveler Declaration (Optional Safety & Indemnity Undertaking) */}
                         {booking.status !== "rejected" && (
-                            <Card className="bg-card border-border rounded-2xl p-6 shadow-sm space-y-4">
+                            <Card
+                                className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm space-y-4"
+                                style={cardStyle}
+                            >
                                 <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                                    <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: "var(--color-ink)" }}>
                                         <FileText className="w-5 h-5 text-amber-500" />
                                         Traveler Declaration
                                     </h2>
@@ -886,28 +898,28 @@ export default function MyTripDetailPage() {
                                 </p>
 
                                 <div className="space-y-2 text-xs">
-                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/40 border border-border">
-                                        <span className="text-muted-foreground">1. Aadhaar on Top</span>
-                                        <span className={aadhaarUploadState !== "missing" ? "text-emerald-500 font-semibold" : "text-amber-500 font-semibold"}>
+                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-border-subtle)]">
+                                        <span className="text-[var(--color-ink-muted)]">1. Aadhaar on Top</span>
+                                        <span className={aadhaarUploadState !== "missing" ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-amber-600 dark:text-amber-400 font-semibold"}>
                                             {aadhaarUploadState !== "missing" ? "Attached ✓" : "Upload First"}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/40 border border-border">
-                                        <span className="text-muted-foreground">2. Details & Passport Photo</span>
-                                        <span className={booking.passportPhotoUrl ? "text-emerald-500 font-semibold" : "text-muted-foreground"}>
+                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-border-subtle)]">
+                                        <span className="text-[var(--color-ink-muted)]">2. Details &amp; Passport Photo</span>
+                                        <span className={booking.passportPhotoUrl ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-[var(--color-ink-faint)]"}>
                                             {booking.passportPhotoUrl ? "Pasted ✓" : "Paste Inside"}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/40 border border-border">
-                                        <span className="text-muted-foreground">3. Signed Printout</span>
+                                    <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-border-subtle)]">
+                                        <span className="text-[var(--color-ink-muted)]">3. Signed Printout</span>
                                         <span className={
                                             declarationState === "verified"
-                                                ? "text-emerald-500 font-semibold"
+                                                ? "text-emerald-600 dark:text-emerald-400 font-semibold"
                                                 : declarationState === "submitted"
-                                                    ? "text-sky-500 font-semibold"
+                                                    ? "text-sky-600 dark:text-sky-400 font-semibold"
                                                     : declarationState === "rejected"
-                                                        ? "text-red-500 font-semibold"
-                                                        : "text-muted-foreground"
+                                                        ? "text-red-600 dark:text-red-400 font-semibold"
+                                                        : "text-[var(--color-ink-faint)]"
                                         }>
                                             {declarationState === "verified"
                                                 ? "Verified ✓"
@@ -938,8 +950,11 @@ export default function MyTripDetailPage() {
                         )}
 
                         {/* Traveler Information */}
-                        <Card className="bg-card border-border rounded-2xl p-6 shadow-sm">
-                            <h2 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
+                        <Card
+                            className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm"
+                            style={cardStyle}
+                        >
+                            <h2 className="text-xl font-bold mb-6 flex items-center gap-2" style={{ color: "var(--color-ink)" }}>
                                 <User className="w-5 h-5 text-amber-500" />
                                 Traveler Information
                             </h2>
@@ -948,24 +963,24 @@ export default function MyTripDetailPage() {
                                 <div className="flex items-start gap-3">
                                     <User className="w-4 h-4 text-amber-500 mt-1 shrink-0" />
                                     <div>
-                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Full Name</p>
-                                        <p className="font-semibold text-foreground">{booking.fullName}</p>
+                                        <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider">Full Name</p>
+                                        <p className="font-semibold text-[var(--color-ink)]">{booking.fullName}</p>
                                     </div>
                                 </div>
 
                                 <div className="flex items-start gap-3">
                                     <Mail className="w-4 h-4 text-amber-500 mt-1 shrink-0" />
                                     <div>
-                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Email Address</p>
-                                        <p className="font-semibold text-foreground break-all">{booking.email}</p>
+                                        <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider">Email Address</p>
+                                        <p className="font-semibold text-[var(--color-ink)] break-all">{booking.email}</p>
                                     </div>
                                 </div>
 
                                 <div className="flex items-start gap-3">
                                     <Phone className="w-4 h-4 text-amber-500 mt-1 shrink-0" />
                                     <div>
-                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Mobile Number</p>
-                                        <p className="font-semibold text-foreground">{booking.mobileNo}</p>
+                                        <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider">Mobile Number</p>
+                                        <p className="font-semibold text-[var(--color-ink)]">{booking.mobileNo}</p>
                                     </div>
                                 </div>
 
@@ -973,8 +988,8 @@ export default function MyTripDetailPage() {
                                     <div className="flex items-start gap-3">
                                         <Shield className="w-4 h-4 text-amber-500 mt-1 shrink-0" />
                                         <div>
-                                            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Aadhaar Number</p>
-                                            <p className="font-mono text-foreground">XXXX-XXXX-{booking.aadhaarNo.slice(-4)}</p>
+                                            <p className="text-xs text-[var(--color-ink-faint)] font-medium uppercase tracking-wider">Aadhaar Number</p>
+                                            <p className="font-mono text-[var(--color-ink)]">XXXX-XXXX-{booking.aadhaarNo.slice(-4)}</p>
                                         </div>
                                     </div>
                                 )}
@@ -982,13 +997,20 @@ export default function MyTripDetailPage() {
                         </Card>
 
                         {/* Refund Policy Card */}
-                        <Card className="bg-amber-500/5 border-amber-500/20 rounded-2xl p-5 space-y-2">
+                        <Card
+                            className="border rounded-2xl p-5 space-y-2"
+                            style={{
+                                backgroundColor: "rgba(245, 158, 11, 0.08)",
+                                borderColor: "rgba(245, 158, 11, 0.28)",
+                                color: "var(--color-ink)",
+                            }}
+                        >
                             <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-semibold text-sm">
                                 <ShieldAlert className="w-4 h-4" />
-                                <span>Cancellation & Refund Policy</span>
+                                <span>Cancellation &amp; Refund Policy</span>
                             </div>
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                                Cancellations between <strong className="text-amber-600 dark:text-amber-400">15 to 10 days</strong> prior to departure receive <strong className="text-amber-600 dark:text-amber-400">10% refund</strong> of registration fee. Cancellations <strong className="text-foreground">under 10 days</strong> are strictly non-refundable.
+                            <p className="text-xs text-[var(--color-ink-muted)] leading-relaxed">
+                                Cancellations between <strong className="text-amber-600 dark:text-amber-400">15 to 10 days</strong> prior to departure receive <strong className="text-amber-600 dark:text-amber-400">10% refund</strong> of registration fee. Cancellations <strong className="text-[var(--color-ink)]">under 10 days</strong> are strictly non-refundable.
                             </p>
                             <div className="pt-1">
                                 <Link href="/refund-policy" className="text-amber-600 dark:text-amber-400 text-xs hover:underline font-semibold inline-block">
@@ -998,13 +1020,16 @@ export default function MyTripDetailPage() {
                         </Card>
 
                         {/* Support Card */}
-                        <Card className="bg-card border-border rounded-2xl p-6 text-center shadow-sm">
-                            <h3 className="text-lg font-bold text-foreground mb-2">Need Assistance?</h3>
-                            <p className="text-xs text-muted-foreground mb-4">
+                        <Card
+                            className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 text-center shadow-sm"
+                            style={cardStyle}
+                        >
+                            <h3 className="text-lg font-bold mb-2" style={{ color: "var(--color-ink)" }}>Need Assistance?</h3>
+                            <p className="text-xs text-[var(--color-ink-muted)] mb-4">
                                 Have questions about your booking or itinerary? Contact our support team.
                             </p>
                             <Link href="/contact">
-                                <Button variant="outline" className="w-full border-border text-foreground hover:bg-foreground/5">
+                                <Button variant="outline" className="w-full border-[var(--color-border-subtle)] text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/40">
                                     Contact Support
                                 </Button>
                             </Link>
