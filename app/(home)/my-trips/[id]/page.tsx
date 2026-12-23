@@ -79,6 +79,11 @@ interface Booking {
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
+    declarationPdfCopyId?: string;
+    declarationPdfSavedAt?: string;
+    declarationPdfFilename?: string;
+    declarationPdfSize?: number;
+    declarationSubmittedAt?: string;
     declarationStatus?: string;
     declarationAdminNote?: string;
     declarationVerifiedAt?: string;
@@ -790,9 +795,9 @@ export default function MyTripDetailPage() {
                                         {declarationState === "verified"
                                             ? "Verified ✓"
                                             : declarationState === "submitted"
-                                                ? "Checking"
+                                                ? "Submitted"
                                                 : declarationState === "rejected"
-                                                    ? "Re-upload"
+                                                    ? "Resubmit"
                                                     : isDeclarationReady
                                                         ? "Ready"
                                                         : "Mandatory"}
@@ -800,7 +805,7 @@ export default function MyTripDetailPage() {
                                 </div>
 
                                 <p className="text-xs text-[var(--color-ink-muted)] leading-relaxed">
-                                    Complete Aadhaar upload, required details, passport photo &amp; signature inside one form to unlock your official single-page declaration PDF.
+                                    Complete Aadhaar upload, required details, passport photo &amp; signature inside one form and submit — a copy of the official single-page PDF is saved automatically for CONSOUL INDIA admin.
                                 </p>
 
                                 <div className="space-y-2 text-xs">
@@ -843,9 +848,9 @@ export default function MyTripDetailPage() {
                                     {declarationState === "verified"
                                         ? "View Verified Declaration"
                                         : declarationState === "submitted"
-                                            ? "View Declaration Status"
+                                            ? "View Submitted Declaration"
                                             : isDeclarationReady
-                                                ? "Download Declaration PDF"
+                                                ? "Submit Declaration"
                                                 : "Fill Declaration"}
                                 </Button>
                             </Card>
@@ -985,6 +990,11 @@ export default function MyTripDetailPage() {
                                 declarationDetails: updated.declarationDetails,
                                 signedDeclarationUrl: updated.signedDeclarationUrl,
                                 signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,
+                                declarationPdfCopyId: updated.declarationPdfCopyId ?? prev.declarationPdfCopyId,
+                                declarationPdfSavedAt: updated.declarationPdfSavedAt ?? prev.declarationPdfSavedAt,
+                                declarationPdfFilename: updated.declarationPdfFilename ?? prev.declarationPdfFilename,
+                                declarationPdfSize: updated.declarationPdfSize ?? prev.declarationPdfSize,
+                                declarationSubmittedAt: updated.declarationSubmittedAt ?? prev.declarationSubmittedAt,
                                 declarationStatus: updated.declarationStatus,
                                 declarationAdminNote: updated.declarationAdminNote,
                                 declarationVerifiedAt: updated.declarationVerifiedAt,

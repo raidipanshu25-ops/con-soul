@@ -183,13 +183,15 @@ async function handleDeclarationUpdate(
         }
 
         if (isAdmin && data.declarationStatus) {
-            if (
-                data.declarationStatus === "verified" &&
-                !booking.signedDeclarationUrl &&
-                !data.signedDeclarationUrl
-            ) {
+            const hasSavedDeclaration = Boolean(
+                booking.declarationPdfCopyId ||
+                booking.declarationPdfSavedAt ||
+                booking.signedDeclarationUrl ||
+                data.signedDeclarationUrl
+            );
+            if (data.declarationStatus === "verified" && !hasSavedDeclaration) {
                 return NextResponse.json(
-                    { error: "Cannot verify before the signed declaration copy is uploaded" },
+                    { error: "Cannot verify before the traveler submits their declaration" },
                     { status: 400 }
                 );
             }
@@ -202,7 +204,7 @@ async function handleDeclarationUpdate(
             } else if (data.declarationStatus === "rejected") {
                 updates.declarationAdminNote =
                     data.declarationAdminNote ||
-                    "Please print cleanly, sign manually, and upload a clear photo of the full declaration.";
+                    "Please review your details, Aadhaar card, photo, or signature and resubmit your declaration.";
             } else if (typeof data.declarationAdminNote === "string") {
                 updates.declarationAdminNote = data.declarationAdminNote;
             }
@@ -278,6 +280,11 @@ async function handleDeclarationUpdate(
                 declarationDetails: merged.declarationDetails || {},
                 signedDeclarationUrl: merged.signedDeclarationUrl || "",
                 signedDeclarationUploadedAt: merged.signedDeclarationUploadedAt || "",
+                declarationPdfCopyId: merged.declarationPdfCopyId || "",
+                declarationPdfSavedAt: merged.declarationPdfSavedAt || "",
+                declarationPdfFilename: merged.declarationPdfFilename || "",
+                declarationPdfSize: merged.declarationPdfSize || 0,
+                declarationSubmittedAt: merged.declarationSubmittedAt || "",
                 declarationStatus: merged.declarationStatus || "pending",
                 declarationAdminNote: merged.declarationAdminNote || "",
                 declarationVerifiedAt: merged.declarationVerifiedAt || "",

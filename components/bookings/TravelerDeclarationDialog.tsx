@@ -19,7 +19,7 @@ import {
     getDeclarationState,
     type DeclarationDetails,
 } from "@/lib/declaration";
-import { downloadDeclarationPdf } from "@/lib/declaration-pdf";
+import { downloadDeclarationPdf, generateDeclarationPdfBlob } from "@/lib/declaration-pdf";
 import {
     Camera,
     CheckCircle2,
@@ -29,9 +29,8 @@ import {
     FileText,
     Loader2,
     Printer,
-    Shield,
+    Send,
     ShieldAlert,
-    Sparkles,
     Upload,
 } from "lucide-react";
 
@@ -42,6 +41,11 @@ export interface DeclarationResult {
     declarationDetails: DeclarationDetails;
     signedDeclarationUrl: string;
     signedDeclarationUploadedAt: string;
+    declarationPdfCopyId?: string;
+    declarationPdfSavedAt?: string;
+    declarationPdfFilename?: string;
+    declarationPdfSize?: number;
+    declarationSubmittedAt?: string;
     declarationStatus: string;
     declarationAdminNote: string;
     declarationVerifiedAt: string;
@@ -67,6 +71,11 @@ interface TravelerDeclarationDialogProps {
         declarationDetails?: DeclarationDetails;
         signedDeclarationUrl?: string;
         signedDeclarationUploadedAt?: string;
+        declarationPdfCopyId?: string;
+        declarationPdfSavedAt?: string;
+        declarationPdfFilename?: string;
+        declarationPdfSize?: number;
+        declarationSubmittedAt?: string;
         declarationStatus?: string;
         declarationAdminNote?: string;
         declarationVerifiedAt?: string;
@@ -111,10 +120,10 @@ function formatTripDates(startDate?: string, endDate?: string): string {
 
 /**
  * Interactive A4 Traveler Self-Declaration modal:
- * 1) Aadhaar Front & Back appear on top,
+ * 1) Aadhaar Front & Back on top,
  * 2) Traveler details + Passport Photo paste frame right below,
- * 3) Downloadable A4 PDF unlocks once photo is pasted,
- * 4) Upload signed printout photo for admin verification.
+ * 3) Risk/Indemnity clauses + high-quality signature upload,
+ * 4) Direct Submit saves an immutable official PDF copy straight to the CONSOUL INDIA admin portal.
  */
 export function TravelerDeclarationDialog({
     open,
@@ -130,13 +139,17 @@ export function TravelerDeclarationDialog({
     const [signatureUrl, setSignatureUrl] = useState(
         booking.travelerSignatureUrl || ""
     );
-    const [signedUrl, setSignedUrl] = useState(
-        booking.signedDeclarationUrl || ""
+    const [savedPdfCopyId, setSavedPdfCopyId] = useState(
+        booking.declarationPdfCopyId || ""
+    );
+    const [savedPdfAt, setSavedPdfAt] = useState(
+        booking.declarationPdfSavedAt || booking.declarationSubmittedAt || ""
     );
     const [declarationStatus, setDeclarationStatus] = useState(
         booking.declarationStatus || "pending"
     );
     const [adminNote, setAdminNote] = useState(booking.declarationAdminNote || "");
+    const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [details, setDetails] = useState<DeclarationDetails>({
         parentGuardianName: booking.declarationDetails?.parentGuardianName || "",
         emergencyContactName: booking.declarationDetails?.emergencyContactName || "",
@@ -147,7 +160,7 @@ export function TravelerDeclarationDialog({
 
     const [uploadingPhoto, setUploadingPhoto] = useState(false);
     const [uploadingSignature, setUploadingSignature] = useState(false);
-    const [uploadingSigned, setUploadingSigned] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
     const [downloadingPdf, setDownloadingPdf] = useState(false);
     const [savingDetails, setSavingDetails] = useState(false);
 
@@ -155,9 +168,13 @@ export function TravelerDeclarationDialog({
         if (!open) return;
         setPassportPhotoUrl(booking.passportPhotoUrl || "");
         setSignatureUrl(booking.travelerSignatureUrl || "");
-        setSignedUrl(booking.signedDeclarationUrl || "");
+        setSavedPdfCopyId(booking.declarationPdfCopyId || "");
+        setSavedPdfAt(booking.declarationPdfSavedAt || booking.declarationSubmittedAt || "");
         setDeclarationStatus(booking.declarationStatus || "pending");
         setAdminNote(booking.declarationAdminNote || "");
+        setAcceptedTerms(
+            booking.declarationStatus === "submitted" || booking.declarationStatus === "verified"
+        );
         setDetails({
             parentGuardianName: booking.declarationDetails?.parentGuardianName || "",
             emergencyContactName: booking.declarationDetails?.emergencyContactName || "",
@@ -189,14 +206,27 @@ export function TravelerDeclarationDialog({
         missingDownloadItems.length === 0 &&
         !uploadingPhoto &&
         !uploadingSignature &&
+        !submitting &&
+        !downloadingPdf;
+    const isVerified = declarationStatus === "verified";
+    const isLocked = isVerified;
+    const canSubmit =
+        !isLocked &&
+        missingDownloadItems.length === 0 &&
+        acceptedTerms &&
+        !uploadingPhoto &&
+        !uploadingSignature &&
+        !submitting &&
         !downloadingPdf;
     const progressState = getDeclarationState({
         ...booking,
         passportPhotoUrl,
-        signedDeclarationUrl: signedUrl,
+        declarationPdfCopyId: savedPdfCopyId,
+        declarationPdfSavedAt: savedPdfAt,
         declarationStatus,
         declarationAdminNote: adminNote,
     });
+    const savedPdfUrl = `/api/bookings/${encodeURIComponent(booking.id)}/declaration-pdf`;
 
     const persistDeclaration = async (payload: Record<string, unknown>) => {
         const res = await fetch(
@@ -359,6 +389,10 @@ export function TravelerDeclarationDialog({
     };
 
     const handleDownloadPdf = async () => {
+        if (savedPdfCopyId) {
+            window.open(`${savedPdfUrl}?download=1`, "_blank", "noopener,noreferrer");
+            return;
+        }
         if (!areDetailsComplete) {
             toast({
                 title: "Complete Required Fields",
@@ -388,7 +422,7 @@ export function TravelerDeclarationDialog({
             });
             toast({
                 title: "Declaration Downloaded",
-                description: "Print the PDF, sign manually with a pen, and upload a photo back below.",
+                description: "Official single-page Declaration PDF downloaded.",
             });
         } catch (err: unknown) {
             toast({
@@ -402,73 +436,100 @@ export function TravelerDeclarationDialog({
         }
     };
 
-    const handleSignedUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        e.target.value = "";
-        if (!file) return;
-
+    const handleSubmitDeclaration = async () => {
         if (!areDetailsComplete) {
             toast({
-                title: "Complete Required Fields First",
-                description: `Please fill all mandatory fields before uploading: ${missingDetails.join(", ")}.`,
+                title: "Complete Required Fields",
+                description: `Please fill: ${missingDetails.join(", ")}.`,
+                variant: "destructive",
+            });
+            return;
+        }
+        if (missingDownloadItems.length > 0) {
+            toast({
+                title: "Declaration Incomplete",
+                description: `Still required: ${missingDownloadItems.join(", ")}.`,
+                variant: "destructive",
+            });
+            return;
+        }
+        if (!acceptedTerms) {
+            toast({
+                title: "Confirmation Required",
+                description: "Please tick the confirmation checkbox before submitting.",
                 variant: "destructive",
             });
             return;
         }
 
-        if (!file.type.startsWith("image/")) {
-            toast({
-                title: "Invalid File",
-                description: "Please upload a clear photo/scan (JPG, PNG, or WebP) of the signed printout.",
-                variant: "destructive",
-            });
-            return;
-        }
-        if (file.size > MAX_IMAGE_SIZE_BYTES) {
-            toast({
-                title: "File Too Large",
-                description: "Please choose a photo smaller than 15 MB.",
-                variant: "destructive",
-            });
-            return;
-        }
-
-        setUploadingSigned(true);
+        setSubmitting(true);
         try {
-            const uploaded = await uploadImageToImgBB(file);
-            const updated = await persistDeclaration({
-                signedDeclarationUrl: uploaded.url,
-                declarationDetails: details,
+            // Generate exact single-page official PDF copy and archive it directly for admin review
+            const { blob, filename } = await generateDeclarationPdfBlob({
+                bookingId: booking.id,
+                fullName: booking.fullName,
+                email: booking.email,
+                mobileNo: booking.mobileNo,
+                aadhaarNo: booking.aadhaarNo,
+                tripTitle: trip?.title || "CONSOUL Expedition",
+                tripDestination: trip?.destination,
+                tripDates: formatTripDates(trip?.startDate, trip?.endDate),
+                hasAadhaarFront: Boolean(frontUrl),
+                hasAadhaarBack: Boolean(backUrl),
+                hasPassportPhoto: Boolean(passportPhotoUrl),
+                hasSignature: Boolean(signatureUrl),
+                details,
             });
-            setSignedUrl(updated.signedDeclarationUrl);
+
+            const formData = new FormData();
+            formData.append("file", new File([blob], filename, { type: "application/pdf" }));
+            formData.append("acceptedTerms", "true");
+            formData.append("declarationDetails", JSON.stringify(details));
+
+            const res = await fetch(
+                `/api/bookings/${encodeURIComponent(booking.id)}/declaration-pdf`,
+                {
+                    method: "POST",
+                    body: formData,
+                }
+            );
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || "Failed to submit declaration");
+            }
+
+            const updated = data.data as DeclarationResult;
+            setSavedPdfCopyId(updated.declarationPdfCopyId || "");
+            setSavedPdfAt(updated.declarationPdfSavedAt || updated.declarationSubmittedAt || "");
             setDeclarationStatus(updated.declarationStatus);
             setAdminNote(updated.declarationAdminNote || "");
+            onSuccess?.(updated);
+
             toast({
-                title: "Signed Declaration Uploaded",
-                description: "Submitted to CONSOUL INDIA admin portal for verification check.",
+                title: "Declaration Submitted ✓",
+                description: "A copy of your declaration PDF has been saved for CONSOUL INDIA admin.",
             });
         } catch (err: unknown) {
             toast({
-                title: "Upload Failed",
+                title: "Submission Failed",
                 description:
-                    err instanceof Error ? err.message : "Could not upload signed declaration.",
+                    err instanceof Error ? err.message : "Could not submit declaration.",
                 variant: "destructive",
             });
         } finally {
-            setUploadingSigned(false);
+            setSubmitting(false);
         }
     };
 
     const photoInputId = `declaration-photo-${booking.id}`;
     const signatureInputId = `declaration-signature-${booking.id}`;
-    const signedInputId = `declaration-signed-${booking.id}`;
     const tripDatesText = formatTripDates(trip?.startDate, trip?.endDate);
 
     return (
         <Dialog
             open={open}
             onOpenChange={(next) =>
-                !uploadingPhoto && !uploadingSignature && !uploadingSigned && !downloadingPdf && onOpenChange(next)
+                !uploadingPhoto && !uploadingSignature && !submitting && !downloadingPdf && onOpenChange(next)
             }
         >
             <DialogContent className="bg-background border-border text-foreground max-w-4xl max-h-[94vh] overflow-y-auto p-4 sm:p-6">
@@ -492,14 +553,14 @@ export function TravelerDeclarationDialog({
                             {progressState === "verified"
                                 ? "Verified by CONSOUL ✓"
                                 : progressState === "submitted"
-                                    ? "Submitted — Awaiting Admin Check"
+                                    ? "Submitted — Saved to Admin"
                                     : progressState === "rejected"
-                                        ? "Re-upload Requested"
+                                        ? "Resubmission Requested"
                                         : "Mandatory"}
                         </span>
                     </div>
                     <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
-                        Complete all mandatory items inside — Aadhaar (front &amp; back), emergency details, passport photo, and signature — to unlock your official single-page Declaration PDF.
+                        Fill all mandatory details, upload your Aadhaar, passport photo &amp; signature, and submit directly — a copy of the official single-page PDF is saved automatically for CONSOUL INDIA admin.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -633,7 +694,7 @@ export function TravelerDeclarationDialog({
                             </div>
                             {!areDetailsComplete && (
                                 <p className="text-[11px] text-red-600 dark:text-red-400">
-                                    Required before downloading PDF or uploading signed copy: {missingDetails.join(", ")}.
+                                    Required before submitting declaration: {missingDetails.join(", ")}.
                                 </p>
                             )}
                         </div>
@@ -956,146 +1017,127 @@ export function TravelerDeclarationDialog({
                             </div>
                         </div>
 
-                        {/* DOWNLOAD STEP (Unlocks ONLY Once Entire Declaration Is Filled) */}
-                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                            <div className="space-y-1">
-                                <p className="font-bold text-sm flex items-center gap-2">
-                                    <Download className="w-4 h-4 text-amber-500" />
-                                    {canDownload
-                                        ? "Declaration Complete — Ready to Download"
-                                        : "Complete Declaration to Unlock Download"}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {missingDownloadItems.length > 0
-                                        ? `Still required: ${missingDownloadItems.join(", ")}.`
-                                        : "All mandatory fields, Aadhaar, passport photo & signature are attached. Download your official single-page PDF."}
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-2 w-full sm:w-auto">
-                                <Button
-                                    type="button"
-                                    onClick={handleDownloadPdf}
-                                    disabled={!canDownload}
-                                    className="flex-1 sm:flex-initial bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500 hover:brightness-105 text-black font-bold shadow-md disabled:opacity-50"
-                                >
-                                    {downloadingPdf ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                            Building PDF...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Download className="w-4 h-4 mr-2" />
-                                            Download Declaration PDF
-                                        </>
-                                    )}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={!canDownload}
-                                    onClick={() => window.print()}
-                                    title="Print page"
-                                    className="shrink-0"
-                                >
-                                    <Printer className="w-4 h-4" />
-                                </Button>
-                            </div>
-                        </div>
-
-                        {/* UPLOAD SIGNED PRINTOUT STEP */}
-                        <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <p className="font-bold text-sm flex items-center gap-2">
-                                        <FileCheck2 className="w-4 h-4 text-emerald-500" />
-                                        Step 2: Upload Manually Signed Declaration for Verification
-                                    </p>
-                                    <p className="text-xs text-muted-foreground mt-0.5">
-                                        After printing and signing manually with pen, upload a clear photo of the full page here so our team can verify it.
-                                    </p>
-                                </div>
-                                {signedUrl && (
+                        {/* DIRECT SUBMISSION & DOWNLOAD (Saves Official PDF Copy Automatically to Admin) */}
+                        <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-4 sm:p-5 space-y-4">
+                            {savedPdfCopyId && (progressState === "submitted" || progressState === "verified") && (
+                                <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                                    <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                        <span>
+                                            {progressState === "verified"
+                                                ? "Declaration Verified — Official PDF Copy Saved"
+                                                : "Submitted — Copy Saved to CONSOUL INDIA Admin"}
+                                            {savedPdfAt && (
+                                                <span className="font-normal opacity-80 ml-1">
+                                                    ({new Date(savedPdfAt).toLocaleString("en-IN")})
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
                                     <a
-                                        href={signedUrl}
+                                        href={savedPdfUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-xs font-semibold text-amber-500 hover:underline inline-flex items-center gap-1"
+                                        className="text-xs font-bold underline inline-flex items-center gap-1"
                                     >
                                         <ExternalLink className="w-3.5 h-3.5" />
-                                        View Uploaded Copy
+                                        View Saved PDF
                                     </a>
-                                )}
-                            </div>
-
-                            <input
-                                id={signedInputId}
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                disabled={uploadingSigned}
-                                onChange={handleSignedUpload}
-                                className="hidden"
-                            />
-
-                            {signedUrl ? (
-                                <div className="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-lg border border-border bg-muted/30">
-                                    <img
-                                        src={signedUrl}
-                                        alt="Uploaded Signed Declaration"
-                                        className="w-24 h-28 object-cover rounded border border-border bg-background shrink-0"
-                                    />
-                                    <div className="flex-1 text-center sm:text-left space-y-1">
-                                        <p className="text-sm font-semibold flex items-center justify-center sm:justify-start gap-1.5">
-                                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                                            {progressState === "verified"
-                                                ? "Signed Declaration Verified by CONSOUL INDIA"
-                                                : progressState === "rejected"
-                                                    ? "Re-upload Requested — Please Upload a Clear Signed Photo"
-                                                    : "Signed Declaration Submitted — Under Admin Check"}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {booking.signedDeclarationUploadedAt
-                                                ? `Uploaded on ${new Date(booking.signedDeclarationUploadedAt).toLocaleString("en-IN")}`
-                                                : "Uploaded to portal"}
-                                        </p>
-                                    </div>
-                                    <label
-                                        htmlFor={signedInputId}
-                                        className="px-3.5 py-2 rounded-lg bg-foreground hover:bg-foreground/90 text-background text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
-                                    >
-                                        <Upload className="w-3.5 h-3.5" />
-                                        {uploadingSigned ? "Uploading..." : "Replace Signed Copy"}
-                                    </label>
                                 </div>
-                            ) : (
-                                <label
-                                    htmlFor={signedInputId}
-                                    className={`flex flex-col items-center justify-center text-center p-5 rounded-xl border-2 border-dashed border-border hover:border-amber-500/70 bg-muted/20 cursor-pointer transition-colors ${
-                                        uploadingSigned ? "opacity-60 pointer-events-none" : ""
-                                    }`}
-                                >
-                                    {uploadingSigned ? (
-                                        <>
-                                            <Loader2 className="w-7 h-7 text-amber-500 animate-spin mb-2" />
-                                            <span className="text-xs font-semibold">
-                                                Uploading signed declaration...
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Upload className="w-6 h-6 text-amber-500 mb-2" />
-                                            <span className="text-sm font-semibold">
-                                                Click to Upload Signed Printout Photo
-                                            </span>
-                                            <span className="text-[11px] text-muted-foreground mt-1">
-                                                Ensure Aadhaar card, pasted photo, all clauses, and your manual pen signature are clearly visible
-                                            </span>
-                                        </>
-                                    )}
+                            )}
+
+                            {!isLocked && (
+                                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        checked={acceptedTerms}
+                                        onChange={(e) => setAcceptedTerms(e.target.checked)}
+                                        disabled={submitting}
+                                        className="mt-0.5 h-4 w-4 accent-amber-500 rounded shrink-0"
+                                    />
+                                    <span className="text-xs text-foreground leading-relaxed">
+                                        I confirm that all details, Aadhaar card images, passport photograph, and signature above are genuine, and I accept the self-declaration &amp; indemnity clauses. Submitting automatically saves a copy to CONSOUL INDIA admin.
+                                    </span>
                                 </label>
                             )}
+
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-1">
+                                <div className="space-y-0.5">
+                                    <p className="font-bold text-sm flex items-center gap-2">
+                                        {isLocked ? (
+                                            <FileCheck2 className="w-4 h-4 text-emerald-500" />
+                                        ) : (
+                                            <Send className="w-4 h-4 text-amber-500" />
+                                        )}
+                                        {isLocked
+                                            ? "Declaration Verified & Locked"
+                                            : missingDownloadItems.length > 0
+                                                ? "Complete All Items to Submit"
+                                                : progressState === "submitted"
+                                                    ? "Resubmit Updated Copy or Download"
+                                                    : "Ready to Submit Declaration"}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {isLocked
+                                            ? "Your declaration has been verified by the CONSOUL INDIA team. You may download your saved PDF anytime."
+                                            : missingDownloadItems.length > 0
+                                                ? `Still required: ${missingDownloadItems.join(", ")}.`
+                                                : "Submitting saves your official single-page PDF copy straight to the admin portal — no manual printout upload required."}
+                                    </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                                    {!isLocked && (
+                                        <Button
+                                            type="button"
+                                            onClick={handleSubmitDeclaration}
+                                            disabled={!canSubmit}
+                                            className="flex-1 sm:flex-initial bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500 hover:brightness-105 text-black font-bold shadow-md disabled:opacity-50"
+                                        >
+                                            {submitting ? (
+                                                <>
+                                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                                    Saving Copy...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Send className="w-4 h-4 mr-2" />
+                                                    {progressState === "submitted" ? "Resubmit Declaration" : "Submit Declaration"}
+                                                </>
+                                            )}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={handleDownloadPdf}
+                                        disabled={!canDownload && !savedPdfCopyId}
+                                        className="flex-1 sm:flex-initial shrink-0"
+                                    >
+                                        {downloadingPdf ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                                Building PDF...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Download className="w-4 h-4 mr-2" />
+                                                {savedPdfCopyId ? "Download Saved PDF" : "Preview PDF"}
+                                            </>
+                                        )}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={!canDownload && !savedPdfCopyId}
+                                        onClick={() => window.print()}
+                                        title="Print page"
+                                        className="shrink-0"
+                                    >
+                                        <Printer className="w-4 h-4" />
+                                    </Button>
+                                </div>
+                            </div>
                         </div>
                     </div>
             </DialogContent>

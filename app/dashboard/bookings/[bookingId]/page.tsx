@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, ArrowLeft, Check, X, ExternalLink, Edit, Trash2, Upload, Shield, FileText, FileCheck2 } from "lucide-react";
+import { Loader2, ArrowLeft, Check, X, ExternalLink, Edit, Trash2, Upload, Shield, FileText, FileCheck2, Download } from "lucide-react";
 import Image from "next/image";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { UploadAadhaarDialog } from "@/components/bookings/UploadAadhaarDialog";
@@ -46,6 +46,11 @@ interface BookingDetail {
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
+    declarationPdfCopyId?: string;
+    declarationPdfSavedAt?: string;
+    declarationPdfFilename?: string;
+    declarationPdfSize?: number;
+    declarationSubmittedAt?: string;
     declarationStatus?: string;
     declarationAdminNote?: string;
     declarationVerifiedAt?: string;
@@ -293,16 +298,16 @@ export default function BookingDetailPage() {
                     data.emailSent === false
                         ? nextStatus === 'verified'
                             ? "Declaration Verified (Email Failed)"
-                            : "Re-upload Requested (Email Failed)"
+                            : "Resubmission Requested (Email Failed)"
                         : nextStatus === 'verified'
                             ? "Declaration Verified"
-                            : "Re-upload Requested",
+                            : "Resubmission Requested",
                 description:
                     data.emailSent === false
                         ? "Status saved, but the email notification failed to send."
                         : nextStatus === 'verified'
-                            ? "Traveler's manually signed declaration is marked as Verified."
-                            : "Traveler will be asked to re-upload their signed declaration.",
+                            ? "Traveler's submitted declaration copy is marked as Verified."
+                            : "Traveler will be asked to update and resubmit their declaration.",
                 variant: data.emailSent === false ? "destructive" : "default",
             });
             fetchBooking();
@@ -694,12 +699,12 @@ export default function BookingDetailPage() {
                         </CardContent>
                     </Card>
 
-                    {/* Traveler Declaration & Signed Printout Verification */}
+                    {/* Traveler Declaration — Auto-Saved PDF Copy & Admin Verification */}
                     <Card className="bg-white/5 border-white/10 md:col-span-2">
                         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
                             <CardTitle className="text-white flex items-center gap-2">
                                 <FileText className="w-5 h-5 text-gold" />
-                                Traveler Self-Declaration & Signed Copy Check
+                                Traveler Self-Declaration &amp; Saved PDF Copy
                             </CardTitle>
                             {(() => {
                                 const state = getDeclarationState(booking);
@@ -715,14 +720,14 @@ export default function BookingDetailPage() {
                                     state === 'verified'
                                         ? 'Verified ✓'
                                         : state === 'submitted'
-                                            ? 'Signed Copy Submitted — Ready to Check'
+                                            ? 'Submitted — Saved PDF Ready'
                                             : state === 'rejected'
-                                                ? 'Re-upload Requested'
+                                                ? 'Resubmission Requested'
                                                 : state === 'photo_added'
-                                                    ? 'Passport Photo Pasted — Signed Copy Pending'
+                                                    ? 'Draft In Progress — Photo Added'
                                                     : state === 'ready'
                                                         ? 'Aadhaar Uploaded — Declaration Pending (Mandatory)'
-                                                        : 'Not Uploaded Yet';
+                                                        : 'Not Submitted Yet';
                                 return (
                                     <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${badgeClass}`}>
                                         {label}
@@ -792,9 +797,25 @@ export default function BookingDetailPage() {
                                                 ].filter(Boolean).join(', ') || 'Not provided'}
                                             </span>
                                         </p>
+                                        {(booking.declarationSubmittedAt || booking.declarationPdfSavedAt) && (
+                                            <p className="text-gray-400 pt-1 border-t border-white/10">
+                                                Submitted:{' '}
+                                                <span className="text-white">
+                                                    {new Date(booking.declarationSubmittedAt || booking.declarationPdfSavedAt!).toLocaleString()}
+                                                </span>
+                                            </p>
+                                        )}
+                                        {booking.declarationPdfSize ? (
+                                            <p className="text-gray-400">
+                                                Saved PDF Size:{' '}
+                                                <span className="text-white font-mono">
+                                                    {(booking.declarationPdfSize / 1024).toFixed(1)} KB
+                                                </span>
+                                            </p>
+                                        ) : null}
                                         {booking.signedDeclarationUploadedAt && (
                                             <p className="text-gray-400 pt-1 border-t border-white/10">
-                                                Signed Copy Uploaded:{' '}
+                                                Legacy Copy Uploaded:{' '}
                                                 <span className="text-white">
                                                     {new Date(booking.signedDeclarationUploadedAt).toLocaleString()}
                                                 </span>
@@ -803,17 +824,53 @@ export default function BookingDetailPage() {
                                     </div>
                                 </div>
 
-                                {/* Uploaded Signed Declaration Printout */}
+                                {/* Saved Declaration PDF Copy (Auto-Archived on Submission) */}
                                 <div className="space-y-3">
                                     <div className="space-y-2">
                                         <Label className="text-gray-400 text-xs uppercase tracking-wider">
-                                            Uploaded Signed Declaration Printout
+                                            Saved Declaration Copy (PDF)
                                         </Label>
-                                        {booking.signedDeclarationUrl ? (
+                                        {booking.declarationPdfCopyId ? (
+                                            <div className="rounded-lg border border-gold/30 bg-gold/5 p-4 space-y-3">
+                                                <div className="flex items-start gap-3">
+                                                    <div className="w-10 h-10 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center shrink-0">
+                                                        <FileText className="w-5 h-5 text-gold" />
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-semibold text-white truncate">
+                                                            {booking.declarationPdfFilename || `CONSOUL-Declaration-${booking.fullName}.pdf`}
+                                                        </p>
+                                                        <p className="text-xs text-gray-400 mt-0.5">
+                                                            Immutable copy archived on traveler submission
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-wrap gap-2">
+                                                    <a
+                                                        href={`/api/bookings/${encodeURIComponent(booking.id)}/declaration-pdf`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-gold hover:bg-yellow-600 text-black text-xs font-bold transition-colors"
+                                                    >
+                                                        <ExternalLink className="w-3.5 h-3.5" />
+                                                        View Saved PDF
+                                                    </a>
+                                                    <a
+                                                        href={`/api/bookings/${encodeURIComponent(booking.id)}/declaration-pdf?download=1`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-white/20 hover:bg-white/10 text-white text-xs font-semibold transition-colors"
+                                                    >
+                                                        <Download className="w-3.5 h-3.5" />
+                                                        Download PDF
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        ) : booking.signedDeclarationUrl ? (
                                             <div className="relative h-48 rounded-lg border border-white/10 bg-black/50 overflow-hidden group">
                                                 <img
                                                     src={booking.signedDeclarationUrl}
-                                                    alt="Signed Traveler Declaration"
+                                                    alt="Legacy Signed Traveler Declaration"
                                                     className="w-full h-full object-contain"
                                                 />
                                                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -823,13 +880,13 @@ export default function BookingDetailPage() {
                                                         rel="noopener noreferrer"
                                                         className="flex items-center gap-1.5 text-white hover:text-gold text-xs font-medium"
                                                     >
-                                                        <ExternalLink className="w-4 h-4" /> Inspect Full Signed Page
+                                                        <ExternalLink className="w-4 h-4" /> View Legacy Signed Photo
                                                     </a>
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="h-48 rounded-lg border border-dashed border-white/15 bg-black/30 flex items-center justify-center text-xs text-gray-500 italic px-4 text-center">
-                                                Traveler has not uploaded signed printout yet
+                                            <div className="h-36 rounded-lg border border-dashed border-white/15 bg-black/30 flex items-center justify-center text-xs text-gray-500 italic px-4 text-center">
+                                                Traveler has not submitted the declaration yet
                                             </div>
                                         )}
                                     </div>
@@ -855,16 +912,26 @@ export default function BookingDetailPage() {
                                 </div>
                             </div>
 
-                            {booking.signedDeclarationUrl && (
+                            {booking.declarationPdfCopyId && (
+                                <div className="rounded-lg overflow-hidden border border-white/10 bg-zinc-950 hidden sm:block">
+                                    <iframe
+                                        src={`/api/bookings/${encodeURIComponent(booking.id)}/declaration-pdf`}
+                                        title={`Saved Declaration PDF for ${booking.fullName}`}
+                                        className="w-full h-[540px]"
+                                    />
+                                </div>
+                            )}
+
+                            {(booking.declarationPdfCopyId || booking.declarationPdfSavedAt || booking.signedDeclarationUrl) && (
                                 <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                                     <div className="flex-1 space-y-1.5">
                                         <Label className="text-gray-400 text-xs">
-                                            Verification Note (Visible to traveler if re-upload requested)
+                                            Verification Note (Visible to traveler if resubmission requested)
                                         </Label>
                                         <Input
                                             value={declarationNote}
                                             onChange={(e) => setDeclarationNote(e.target.value)}
-                                            placeholder="e.g. Verified clearly, or Signature missing at bottom"
+                                            placeholder="e.g. Verified clearly, or Address/signature unclear"
                                             className="bg-black/50 border-white/10 text-white text-sm"
                                         />
                                     </div>
@@ -885,7 +952,7 @@ export default function BookingDetailPage() {
                                             onClick={() => handleDeclarationReview('rejected')}
                                         >
                                             <X className="w-4 h-4 mr-1.5" />
-                                            Request Re-upload
+                                            Request Resubmission
                                         </Button>
                                     </div>
                                 </div>

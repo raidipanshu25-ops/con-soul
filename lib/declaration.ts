@@ -18,12 +18,37 @@ export interface DeclarationDetails {
     place?: string;
 }
 
+export interface DeclarationSnapshot {
+    bookingId: string;
+    fullName: string;
+    email: string;
+    mobileNo: string;
+    aadhaarNo?: string;
+    tripTitle: string;
+    tripDestination?: string;
+    tripDates?: string;
+    aadhaarFrontImage: string;
+    aadhaarBackImage: string;
+    passportPhotoUrl: string;
+    travelerSignatureUrl: string;
+    declarationDetails: DeclarationDetails;
+    clausesVersion: string;
+    acceptedTermsAt: string;
+}
+
 export interface DeclarationBookingFields extends AadhaarBookingFields {
     passportPhotoUrl?: string;
     travelerSignatureUrl?: string;
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
+    declarationPdfCopyId?: string;
+    declarationPdfSavedAt?: string;
+    declarationPdfFilename?: string;
+    declarationPdfSize?: number;
+    declarationSubmittedAt?: string;
+    declarationAcceptedAt?: string;
+    declarationSnapshot?: DeclarationSnapshot;
     declarationStatus?: DeclarationStatus | string;
     declarationAdminNote?: string;
     declarationVerifiedAt?: string;
@@ -100,13 +125,18 @@ export function getDeclarationState(
     booking?: DeclarationBookingFields | null
 ): DeclarationProgressState {
     if (!booking) return "needs_aadhaar";
-    if (booking.declarationStatus === "verified" && booking.signedDeclarationUrl) {
+    const hasSavedCopy = Boolean(
+        booking.declarationPdfSavedAt ||
+        booking.declarationPdfCopyId ||
+        booking.signedDeclarationUrl
+    );
+    if (booking.declarationStatus === "verified" && hasSavedCopy) {
         return "verified";
     }
     if (booking.declarationStatus === "rejected") {
         return "rejected";
     }
-    if (booking.signedDeclarationUrl || booking.declarationStatus === "submitted") {
+    if (hasSavedCopy || booking.declarationStatus === "submitted") {
         return "submitted";
     }
     if (booking.passportPhotoUrl?.trim()) {

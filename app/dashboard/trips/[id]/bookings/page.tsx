@@ -36,6 +36,9 @@ interface Booking {
     aadhaarBackImage?: string;
     passportPhotoUrl?: string;
     signedDeclarationUrl?: string;
+    declarationPdfCopyId?: string;
+    declarationPdfSavedAt?: string;
+    declarationSubmittedAt?: string;
     declarationStatus?: string;
     confirmationEmailSentAt?: string;
     registrationEmailSentAt?: string;
@@ -942,13 +945,23 @@ function BookingCard({
                                     {declState === 'verified'
                                         ? 'Declaration: Verified ✓'
                                         : declState === 'submitted'
-                                            ? 'Declaration: Needs Check'
+                                            ? 'Declaration: Submitted (PDF Saved)'
                                             : declState === 'rejected'
-                                                ? 'Declaration: Re-upload Sent'
+                                                ? 'Declaration: Resubmission Needed'
                                                 : declState === 'photo_added'
-                                                    ? 'Declaration: Photo Added'
+                                                    ? 'Declaration: In Progress'
                                                     : 'Declaration: Mandatory'}
                                 </span>
+                                {booking.declarationPdfCopyId && (
+                                    <a
+                                        href={`/api/bookings/${encodeURIComponent(booking.id)}/declaration-pdf`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="ml-auto text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gold/15 text-gold border border-gold/30 hover:bg-gold/25 transition-colors"
+                                    >
+                                        PDF
+                                    </a>
+                                )}
                             </div>
                             {(booking.lastEmailError ||
                                 booking.confirmationEmailSentAt ||

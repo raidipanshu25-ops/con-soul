@@ -29,10 +29,12 @@ interface LoadedImage {
 async function fetchImageDataUrl(
     url: string,
     maxDimension = 1200,
-    options?: { circularLogoCrop?: boolean; losslessPng?: boolean }
+    options?: { circularLogoCrop?: boolean; losslessPng?: boolean; jpegQuality?: number; maxPngBytes?: number }
 ): Promise<LoadedImage | null> {
     const circularLogoCrop = Boolean(options?.circularLogoCrop);
     const losslessPng = Boolean(options?.losslessPng);
+    const jpegQuality = options?.jpegQuality ?? 0.92;
+    const maxPngBytes = options?.maxPngBytes ?? 700_000;
     try {
         const res = await fetch(url, { credentials: "include" });
         if (!res.ok) return null;
@@ -95,16 +97,27 @@ async function fetchImageDataUrl(
             ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
             if (losslessPng) {
+                const pngUrl = canvas.toDataURL("image/png");
+                // Estimate raw PNG byte size; keep PNG when compact, otherwise high-quality JPEG so PDF stays well under server limits
+                const approxBytes = Math.round((pngUrl.length * 3) / 4);
+                if (approxBytes <= maxPngBytes) {
+                    return {
+                        dataUrl: pngUrl,
+                        format: "PNG",
+                        width: targetWidth,
+                        height: targetHeight,
+                    };
+                }
                 return {
-                    dataUrl: canvas.toDataURL("image/png"),
-                    format: "PNG",
+                    dataUrl: canvas.toDataURL("image/jpeg", 0.92),
+                    format: "JPEG",
                     width: targetWidth,
                     height: targetHeight,
                 };
             }
 
             return {
-                dataUrl: canvas.toDataURL("image/jpeg", 0.95),
+                dataUrl: canvas.toDataURL("image/jpeg", jpegQuality),
                 format: "JPEG",
                 width: targetWidth,
                 height: targetHeight,
@@ -181,28 +194,37 @@ function drawMonochromeSectionHeading(
 }
 
 /**
- * Generate a strictly monochrome, clean A4 legal Self-Declaration PDF:
- * Website-matched header (circular logo + CONSOUL) -> Top Aadhaar Front/Back ->
- * Details & Passport Photo -> Risk/Calamity Indemnity Clauses -> Manual Signature Lines.
+ * Build the official single-page A4 Declaration jsPDF document and filename.
+ * Shared by both traveler download and automatic PDF submission to admin.
  */
-export async function downloadDeclarationPdf(
-    input: DeclarationPdfInput
-): Promise<void> {
+async function buildDeclarationPdfDoc(
+    input: DeclarationPdfInput,
+    qualityPreset: "high" | "compact" = "high"
+): Promise<{ doc: jsPDF; filename: string }> {
     const assetBase = `/api/bookings/${encodeURIComponent(input.bookingId)}/declaration-assets`;
+    const isCompact = qualityPreset === "compact";
+    const cardMax = isCompact ? 1050 : 1400;
+    const photoMax = isCompact ? 800 : 1100;
+    const sigMax = isCompact ? 1200 : 1600;
+    const jpgQ = isCompact ? 0.78 : 0.88;
 
     const [logoImg, frontImg, backImg, photoImg, signatureImg] = await Promise.all([
         fetchImageDataUrl("/images/logo.png", 320, { circularLogoCrop: true }),
         input.hasAadhaarFront
-            ? fetchImageDataUrl(`${assetBase}?asset=front`, 1600)
+            ? fetchImageDataUrl(`${assetBase}?asset=front`, cardMax, { jpegQuality: jpgQ })
             : Promise.resolve(null),
         input.hasAadhaarBack
-            ? fetchImageDataUrl(`${assetBase}?asset=back`, 1600)
+            ? fetchImageDataUrl(`${assetBase}?asset=back`, cardMax, { jpegQuality: jpgQ })
             : Promise.resolve(null),
         input.hasPassportPhoto
-            ? fetchImageDataUrl(`${assetBase}?asset=photo`, 1200)
+            ? fetchImageDataUrl(`${assetBase}?asset=photo`, photoMax, { jpegQuality: jpgQ })
             : Promise.resolve(null),
         input.hasSignature
-            ? fetchImageDataUrl(`${assetBase}?asset=signature`, 2000, { losslessPng: true })
+            ? fetchImageDataUrl(`${assetBase}?asset=signature`, sigMax, {
+                  losslessPng: !isCompact,
+                  jpegQuality: 0.9,
+                  maxPngBytes: 600_000,
+              })
             : Promise.resolve(null),
     ]);
 
@@ -527,5 +549,31 @@ export async function downloadDeclarationPdf(
     );
 
     const filename = `CONSOUL-Declaration-${sanitizeFilename(input.fullName)}.pdf`;
+    return { doc, filename };
+}
+
+/**
+ * Generates the official single-page declaration PDF as a Blob for saving to the admin portal.
+ * Automatically retries with compact image compression if the initial PDF exceeds 3.2 MB.
+ */
+export async function generateDeclarationPdfBlob(
+    input: DeclarationPdfInput
+): Promise<{ blob: Blob; filename: string }> {
+    let { doc, filename } = await buildDeclarationPdfDoc(input, "high");
+    let blob = doc.output("blob");
+    if (blob.size > 3.2 * 1024 * 1024) {
+        ({ doc, filename } = await buildDeclarationPdfDoc(input, "compact"));
+        blob = doc.output("blob");
+    }
+    return { blob, filename };
+}
+
+/**
+ * Generate and trigger a browser download of the strictly monochrome A4 Self-Declaration PDF.
+ */
+export async function downloadDeclarationPdf(
+    input: DeclarationPdfInput
+): Promise<void> {
+    const { doc, filename } = await buildDeclarationPdfDoc(input, "high");
     doc.save(filename);
 }

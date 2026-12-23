@@ -1,16 +1,16 @@
 import nodemailer from "nodemailer";
 
 function cleanEnv(value?: string): string {
-    return (value || "").trim().replace(/^["']|["']$/g, "");
+  return (value || "").trim().replace(/^["']|["']$/g, "");
 }
 
 function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 const DEFAULT_FROM_NAME = "CONSOUL INDIA Travel";
@@ -18,47 +18,47 @@ const DEFAULT_CONTACT_EMAIL = "contact@consoulindia.social";
 const DEFAULT_VERIFIED_INBOX = "consoulindia@gmail.com";
 
 function getAppUrl(): string {
-    return (cleanEnv(process.env.NEXT_PUBLIC_APP_URL) || "https://consoulindia.social").replace(/\/+$/, "");
+  return (cleanEnv(process.env.NEXT_PUBLIC_APP_URL) || "https://consoulindia.social").replace(/\/+$/, "");
 }
 
 function getSmtpTransporter() {
-    const user = cleanEnv(process.env.NEXT_EMAIL_ADD);
-    const pass = cleanEnv(process.env.NEXT_EMAIL_SMTP);
-    if (!user || !pass) return null;
+  const user = cleanEnv(process.env.NEXT_EMAIL_ADD);
+  const pass = cleanEnv(process.env.NEXT_EMAIL_SMTP);
+  if (!user || !pass) return null;
 
-    return {
-        user,
-        transporter: nodemailer.createTransport({
-            service: "gmail",
-            auth: { user, pass },
-        }),
-    };
+  return {
+    user,
+    transporter: nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass },
+    }),
+  };
 }
 
 function htmlToPlainText(html: string): string {
-    return html
-        .replace(/<style[\s\S]*?<\/style>/gi, " ")
-        .replace(/<script[\s\S]*?<\/script>/gi, " ")
-        .replace(/<\/(p|div|tr|h[1-6]|li)>/gi, "\n")
-        .replace(/<br\s*\/?>/gi, "\n")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&nbsp;/gi, " ")
-        .replace(/&amp;/gi, "&")
-        .replace(/&lt;/gi, "<")
-        .replace(/&gt;/gi, ">")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<\/(p|div|tr|h[1-6]|li)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export interface TransactionalEmailOptions {
-    to: string | string[];
-    subject: string;
-    html: string;
-    text?: string;
-    replyTo?: string;
-    fromAddress?: string;
-    fromName?: string;
+  to: string | string[];
+  subject: string;
+  html: string;
+  text?: string;
+  replyTo?: string;
+  fromAddress?: string;
+  fromName?: string;
 }
 
 /**
@@ -66,144 +66,144 @@ export interface TransactionalEmailOptions {
  * with automatic fallback to Gmail SMTP when Cloudflare token is absent or restricted to verified recipients.
  */
 export async function sendTransactionalEmail(
-    options: TransactionalEmailOptions
+  options: TransactionalEmailOptions
 ): Promise<{ provider: "cloudflare" | "smtp"; messageId?: string }> {
-    const recipients = (Array.isArray(options.to) ? options.to : [options.to])
-        .map((r) => r.trim())
-        .filter(Boolean);
+  const recipients = (Array.isArray(options.to) ? options.to : [options.to])
+    .map((r) => r.trim())
+    .filter(Boolean);
 
-    if (recipients.length === 0) {
-        throw new Error("At least one recipient email address is required");
+  if (recipients.length === 0) {
+    throw new Error("At least one recipient email address is required");
+  }
+
+  const fromAddress =
+    options.fromAddress ||
+    cleanEnv(process.env.EMAIL_FROM_ADDRESS) ||
+    DEFAULT_CONTACT_EMAIL;
+  const fromName =
+    options.fromName ||
+    cleanEnv(process.env.EMAIL_FROM_NAME) ||
+    DEFAULT_FROM_NAME;
+  const replyTo =
+    options.replyTo ||
+    cleanEnv(process.env.EMAIL_REPLY_TO) ||
+    DEFAULT_CONTACT_EMAIL;
+  const text = options.text?.trim() || htmlToPlainText(options.html);
+  const safeSubject = options.subject.replace(/[\r\n]+/g, " ").trim();
+
+  const cfAccountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
+  const cfToken = cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN);
+  const smtp = getSmtpTransporter();
+
+  if (cfAccountId && cfToken) {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/email/sending/send`,
+      {
+        method: "POST",
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          Authorization: `Bearer ${cfToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: { address: fromAddress, name: fromName },
+          to: recipients,
+          reply_to: replyTo,
+          subject: safeSubject,
+          html: options.html,
+          text,
+        }),
+      }
+    );
+
+    const payload = await res.json().catch(() => null);
+    if (res.ok && payload?.success) {
+      return {
+        provider: "cloudflare",
+        messageId: payload?.result?.message_id,
+      };
     }
 
-    const fromAddress =
-        options.fromAddress ||
-        cleanEnv(process.env.EMAIL_FROM_ADDRESS) ||
-        DEFAULT_CONTACT_EMAIL;
-    const fromName =
-        options.fromName ||
-        cleanEnv(process.env.EMAIL_FROM_NAME) ||
-        DEFAULT_FROM_NAME;
-    const replyTo =
-        options.replyTo ||
-        cleanEnv(process.env.EMAIL_REPLY_TO) ||
-        DEFAULT_CONTACT_EMAIL;
-    const text = options.text?.trim() || htmlToPlainText(options.html);
-    const safeSubject = options.subject.replace(/[\r\n]+/g, " ").trim();
-
-    const cfAccountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
-    const cfToken = cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN);
-    const smtp = getSmtpTransporter();
-
-    if (cfAccountId && cfToken) {
-        const res = await fetch(
-            `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/email/sending/send`,
-            {
-                method: "POST",
-                signal: AbortSignal.timeout(10000),
-                headers: {
-                    Authorization: `Bearer ${cfToken}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    from: { address: fromAddress, name: fromName },
-                    to: recipients,
-                    reply_to: replyTo,
-                    subject: safeSubject,
-                    html: options.html,
-                    text,
-                }),
-            }
-        );
-
-        const payload = await res.json().catch(() => null);
-        if (res.ok && payload?.success) {
-            return {
-                provider: "cloudflare",
-                messageId: payload?.result?.message_id,
-            };
-        }
-
-        const errCode = payload?.errors?.[0]?.message || `HTTP ${res.status}`;
-        if (!smtp) {
-            throw new Error(`Cloudflare Email Sending failed (${errCode})`);
-        }
-
-        console.warn(
-            `[Email] Cloudflare Email Sending unavailable (${errCode}); falling back to SMTP.`
-        );
-    }
-
+    const errCode = payload?.errors?.[0]?.message || `HTTP ${res.status}`;
     if (!smtp) {
-        throw new Error(
-            "Email credentials missing. Set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_EMAIL_API_TOKEN or NEXT_EMAIL_ADD + NEXT_EMAIL_SMTP."
-        );
+      throw new Error(`Cloudflare Email Sending failed (${errCode})`);
     }
 
-    const info = await smtp.transporter.sendMail({
-        from: `"${fromName}" <${smtp.user}>`,
-        to: recipients.join(", "),
-        replyTo,
-        subject: safeSubject,
-        html: options.html,
-        text,
-    });
+    console.warn(
+      `[Email] Cloudflare Email Sending unavailable (${errCode}); falling back to SMTP.`
+    );
+  }
 
-    return {
-        provider: "smtp",
-        messageId: info.messageId,
-    };
+  if (!smtp) {
+    throw new Error(
+      "Email credentials missing. Set CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_EMAIL_API_TOKEN or NEXT_EMAIL_ADD + NEXT_EMAIL_SMTP."
+    );
+  }
+
+  const info = await smtp.transporter.sendMail({
+    from: `"${fromName}" <${smtp.user}>`,
+    to: recipients.join(", "),
+    replyTo,
+    subject: safeSubject,
+    html: options.html,
+    text,
+  });
+
+  return {
+    provider: "smtp",
+    messageId: info.messageId,
+  };
 }
 
 interface BookingEmailParams {
-    email: string;
-    fullName: string;
-    tripName: string;
-    tripDestination?: string;
-    tripDates?: string;
-    amount: number;
-    amountPaid: number;
-    status: "registrationConfirmed" | "confirmed";
-    seatNumber?: string;
-    bookingId: string;
+  email: string;
+  fullName: string;
+  tripName: string;
+  tripDestination?: string;
+  tripDates?: string;
+  amount: number;
+  amountPaid: number;
+  status: "registrationConfirmed" | "confirmed";
+  seatNumber?: string;
+  bookingId: string;
 }
 
 export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
-    const {
-        email,
-        fullName,
-        tripName,
-        tripDestination,
-        tripDates,
-        amount,
-        amountPaid,
-        status,
-        seatNumber,
-        bookingId,
-    } = params;
+  const {
+    email,
+    fullName,
+    tripName,
+    tripDestination,
+    tripDates,
+    amount,
+    amountPaid,
+    status,
+    seatNumber,
+    bookingId,
+  } = params;
 
-    const appUrl = getAppUrl();
-    const logoUrl = `${appUrl}/images/logo.png`;
+  const appUrl = getAppUrl();
+  const logoUrl = `${appUrl}/images/logo.png`;
 
-    const isFullyConfirmed = status === "confirmed";
-    const remainingAmount = Math.max(0, amount - amountPaid);
+  const isFullyConfirmed = status === "confirmed";
+  const remainingAmount = Math.max(0, amount - amountPaid);
 
-    const safeName = escapeHtml(fullName || "Traveler");
-    const safeTrip = escapeHtml(tripName || "Your Trip");
-    const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
-    const safeDates = tripDates ? escapeHtml(tripDates) : "";
-    const safeSeat = seatNumber ? escapeHtml(seatNumber) : "";
-    const safeBookingRef = escapeHtml(bookingId.slice(0, 8).toUpperCase());
+  const safeName = escapeHtml(fullName || "Traveler");
+  const safeTrip = escapeHtml(tripName || "Your Trip");
+  const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
+  const safeDates = tripDates ? escapeHtml(tripDates) : "";
+  const safeSeat = seatNumber ? escapeHtml(seatNumber) : "";
+  const safeBookingRef = escapeHtml(bookingId.slice(0, 8).toUpperCase());
 
-    const statusLabel = isFullyConfirmed ? "Booking Confirmed ✓" : "Registration Confirmed ✓";
-    const statusColor = isFullyConfirmed ? "#16a34a" : "#d97706";
-    const statusBg = isFullyConfirmed ? "#f0fdf4" : "#fffbeb";
+  const statusLabel = isFullyConfirmed ? "Booking Confirmed ✓" : "Registration Confirmed ✓";
+  const statusColor = isFullyConfirmed ? "#16a34a" : "#d97706";
+  const statusBg = isFullyConfirmed ? "#f0fdf4" : "#fffbeb";
 
-    const subject = isFullyConfirmed
-        ? `🎉 Booking Confirmed – ${tripName} | CONSOUL INDIA Travel`
-        : `✅ Registration Received – ${tripName} | CONSOUL INDIA Travel`;
+  const subject = isFullyConfirmed
+    ? `🎉 Booking Confirmed – ${tripName} | CONSOUL INDIA Travel`
+    : `✅ Registration Received – ${tripName} | CONSOUL INDIA Travel`;
 
-    const html = `
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -241,9 +241,9 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
               <h2 style="margin:0 0 8px;font-size:22px;color:#ffffff;font-weight:600;">Hey ${safeName}! 👋</h2>
               <p style="margin:0;font-size:15px;color:#aaaaaa;line-height:1.6;">
                 ${isFullyConfirmed
-                    ? "Fantastic news! Your booking is fully confirmed. Get ready for an incredible adventure with CONSOUL INDIA Travel!"
-                    : "Great news! We've received your registration. Your spot is reserved — complete your remaining payment to lock in your booking."
-                }
+      ? "Fantastic news! Your booking is fully confirmed. Get ready for an incredible adventure with CONSOUL INDIA Travel!"
+      : "Great news! We've received your registration. Your spot is reserved — complete your remaining payment to lock in your booking."
+    }
               </p>
             </td>
           </tr>
@@ -365,52 +365,52 @@ export async function sendBookingConfirmationEmail(params: BookingEmailParams) {
 </body>
 </html>`;
 
-    const result = await sendTransactionalEmail({
-        to: email,
-        subject,
-        html,
-    });
+  const result = await sendTransactionalEmail({
+    to: email,
+    subject,
+    html,
+  });
 
-    console.log(`[Booking Email] ${status} email sent to ${email} for booking ${bookingId}`);
-    return result;
+  console.log(`[Booking Email] ${status} email sent to ${email} for booking ${bookingId}`);
+  return result;
 }
 
 export interface RemainingPaymentEmailParams {
-    email: string;
-    fullName: string;
-    tripName: string;
-    tripDestination?: string;
-    tripDates?: string;
-    amount: number;
-    amountPaid: number;
-    bookingId: string;
+  email: string;
+  fullName: string;
+  tripName: string;
+  tripDestination?: string;
+  tripDates?: string;
+  amount: number;
+  amountPaid: number;
+  bookingId: string;
 }
 
 export async function sendRemainingPaymentEmail(params: RemainingPaymentEmailParams) {
-    const {
-        email,
-        fullName,
-        tripName,
-        tripDestination,
-        tripDates,
-        amount,
-        amountPaid,
-        bookingId,
-    } = params;
+  const {
+    email,
+    fullName,
+    tripName,
+    tripDestination,
+    tripDates,
+    amount,
+    amountPaid,
+    bookingId,
+  } = params;
 
-    const appUrl = getAppUrl();
-    const logoUrl = `${appUrl}/images/logo.png`;
-    const remainingAmount = Math.max(0, amount - amountPaid);
-    const payUrl = `${appUrl}/my-trips/${encodeURIComponent(bookingId)}`;
+  const appUrl = getAppUrl();
+  const logoUrl = `${appUrl}/images/logo.png`;
+  const remainingAmount = Math.max(0, amount - amountPaid);
+  const payUrl = `${appUrl}/my-trips/${encodeURIComponent(bookingId)}`;
 
-    const safeName = escapeHtml(fullName || "Traveler");
-    const safeTrip = escapeHtml(tripName || "Your Trip");
-    const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
-    const safeDates = tripDates ? escapeHtml(tripDates) : "";
+  const safeName = escapeHtml(fullName || "Traveler");
+  const safeTrip = escapeHtml(tripName || "Your Trip");
+  const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
+  const safeDates = tripDates ? escapeHtml(tripDates) : "";
 
-    const subject = `💳 Pay Remaining ₹${remainingAmount.toLocaleString("en-IN")} – ${tripName} | CONSOUL INDIA Travel`;
+  const subject = `💳 Pay Remaining ₹${remainingAmount.toLocaleString("en-IN")} – ${tripName} | CONSOUL INDIA Travel`;
 
-    const html = `
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -502,48 +502,48 @@ export async function sendRemainingPaymentEmail(params: RemainingPaymentEmailPar
 </body>
 </html>`;
 
-    const result = await sendTransactionalEmail({
-        to: email,
-        subject,
-        html,
-    });
+  const result = await sendTransactionalEmail({
+    to: email,
+    subject,
+    html,
+  });
 
-    console.log(`[Remaining Payment Email] Sent to ${email} for booking ${bookingId} (due ₹${remainingAmount})`);
-    return result;
+  console.log(`[Remaining Payment Email] Sent to ${email} for booking ${bookingId} (due ₹${remainingAmount})`);
+  return result;
 }
 
 export interface TrainTicketEmailParams {
-    email: string;
-    tripName: string;
-    tripDestination: string;
-    passengerName: string;
-    passengerAge: number;
-    seatNumber: string;
-    bookingId?: string;
+  email: string;
+  tripName: string;
+  tripDestination: string;
+  passengerName: string;
+  passengerAge: number;
+  seatNumber: string;
+  bookingId?: string;
 }
 
 export async function sendTrainTicketEmail(params: TrainTicketEmailParams) {
-    const {
-        email,
-        tripName,
-        tripDestination,
-        passengerName,
-        passengerAge,
-        seatNumber,
-        bookingId,
-    } = params;
+  const {
+    email,
+    tripName,
+    tripDestination,
+    passengerName,
+    passengerAge,
+    seatNumber,
+    bookingId,
+  } = params;
 
-    const appUrl = getAppUrl();
-    const logoUrl = `${appUrl}/images/logo.png`;
+  const appUrl = getAppUrl();
+  const logoUrl = `${appUrl}/images/logo.png`;
 
-    const safeTrip = escapeHtml(tripName || "Your Trip");
-    const safeDest = escapeHtml(tripDestination || "");
-    const safePassenger = escapeHtml(passengerName || "Traveler");
-    const safeSeat = escapeHtml(seatNumber || "");
+  const safeTrip = escapeHtml(tripName || "Your Trip");
+  const safeDest = escapeHtml(tripDestination || "");
+  const safePassenger = escapeHtml(passengerName || "Traveler");
+  const safeSeat = escapeHtml(seatNumber || "");
 
-    const subject = `🎫 Train Ticket Allotted – ${tripName} | CONSOUL INDIA Travel`;
+  const subject = `🎫 Train Ticket Allotted – ${tripName} | CONSOUL INDIA Travel`;
 
-    const html = `
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -638,88 +638,88 @@ export async function sendTrainTicketEmail(params: TrainTicketEmailParams) {
 </body>
 </html>`;
 
-    const result = await sendTransactionalEmail({
-        to: email,
-        subject,
-        html,
-    });
+  const result = await sendTransactionalEmail({
+    to: email,
+    subject,
+    html,
+  });
 
-    console.log(`[Train Ticket Email] Sent to ${email} for passenger ${passengerName}`);
-    return result;
+  console.log(`[Train Ticket Email] Sent to ${email} for passenger ${passengerName}`);
+  return result;
 }
 
 export interface BookingStatusEmailParams {
-    email: string;
-    fullName: string;
-    tripName: string;
-    tripDestination?: string;
-    tripDates?: string;
-    amount: number;
-    amountPaid: number;
-    status: "admin_registered" | "rejected" | "pending";
-    bookingId: string;
-    note?: string;
+  email: string;
+  fullName: string;
+  tripName: string;
+  tripDestination?: string;
+  tripDates?: string;
+  amount: number;
+  amountPaid: number;
+  status: "admin_registered" | "rejected" | "pending";
+  bookingId: string;
+  note?: string;
 }
 
 export async function sendBookingStatusEmail(params: BookingStatusEmailParams) {
-    const {
-        email,
-        fullName,
-        tripName,
-        tripDestination,
-        tripDates,
-        amount,
-        amountPaid,
-        status,
-        bookingId,
-        note,
-    } = params;
+  const {
+    email,
+    fullName,
+    tripName,
+    tripDestination,
+    tripDates,
+    amount,
+    amountPaid,
+    status,
+    bookingId,
+    note,
+  } = params;
 
-    const appUrl = getAppUrl();
-    const logoUrl = `${appUrl}/images/logo.png`;
-    const bookingUrl = `${appUrl}/my-trips/${encodeURIComponent(bookingId)}`;
-    const remainingAmount = Math.max(0, amount - amountPaid);
+  const appUrl = getAppUrl();
+  const logoUrl = `${appUrl}/images/logo.png`;
+  const bookingUrl = `${appUrl}/my-trips/${encodeURIComponent(bookingId)}`;
+  const remainingAmount = Math.max(0, amount - amountPaid);
 
-    const safeName = escapeHtml(fullName || "Traveler");
-    const safeTrip = escapeHtml(tripName || "Your Trip");
-    const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
-    const safeDates = tripDates ? escapeHtml(tripDates) : "";
-    const safeBookingRef = escapeHtml(bookingId.slice(0, 8).toUpperCase());
-    const safeNote = note ? escapeHtml(note) : "";
+  const safeName = escapeHtml(fullName || "Traveler");
+  const safeTrip = escapeHtml(tripName || "Your Trip");
+  const safeDest = tripDestination ? escapeHtml(tripDestination) : "";
+  const safeDates = tripDates ? escapeHtml(tripDates) : "";
+  const safeBookingRef = escapeHtml(bookingId.slice(0, 8).toUpperCase());
+  const safeNote = note ? escapeHtml(note) : "";
 
-    let statusLabel = "Booking Update";
-    let statusColor = "#d97706";
-    let statusBg = "#fffbeb";
-    let subject = `Booking Update – ${tripName} | CONSOUL INDIA Travel`;
-    let leadCopy = `Here is an update regarding your booking for ${safeTrip}.`;
-    let ctaLabel = "View My Booking →";
+  let statusLabel = "Booking Update";
+  let statusColor = "#d97706";
+  let statusBg = "#fffbeb";
+  let subject = `Booking Update – ${tripName} | CONSOUL INDIA Travel`;
+  let leadCopy = `Here is an update regarding your booking for ${safeTrip}.`;
+  let ctaLabel = "View My Booking →";
 
-    if (status === "admin_registered") {
-        statusLabel = "Spot Reserved • Payment Pending";
-        statusColor = "#38bdf8";
-        statusBg = "#f0f9ff";
-        subject = `📋 Spot Reserved (Payment Pending) – ${tripName} | CONSOUL INDIA Travel`;
-        leadCopy =
-            remainingAmount > 0
-                ? `Our team has reserved a spot for you on <strong style="color:#ffffff;">${safeTrip}</strong>. No online payment has been recorded yet — please pay <strong style="color:#D4AF37;">₹${remainingAmount.toLocaleString("en-IN")}</strong> (or contact us if paying via cash/UPI) to confirm your booking.`
-                : `Our team has added your registration for <strong style="color:#ffffff;">${safeTrip}</strong>. Open your booking page to view trip details and upload your documents.`;
-        ctaLabel = remainingAmount > 0 ? "Complete Payment →" : "View My Booking →";
-    } else if (status === "rejected") {
-        statusLabel = "Booking Cancelled / Rejected";
-        statusColor = "#ef4444";
-        statusBg = "#fef2f2";
-        subject = `Booking Cancelled – ${tripName} | CONSOUL INDIA Travel`;
-        leadCopy = `Your booking for <strong style="color:#ffffff;">${safeTrip}</strong> has been marked as cancelled/rejected by our team. If you believe this was a mistake or have questions about a refund, please reply to this email right away.`;
-        ctaLabel = "View Booking Status →";
-    } else {
-        statusLabel = "Booking Pending Review";
-        statusColor = "#eab308";
-        statusBg = "#fefce8";
-        subject = `Booking Pending Review – ${tripName} | CONSOUL INDIA Travel`;
-        leadCopy = `Your booking for <strong style="color:#ffffff;">${safeTrip}</strong> is currently pending review. We'll email you again as soon as your status is updated.`;
-    }
+  if (status === "admin_registered") {
+    statusLabel = "Spot Reserved • Payment Pending";
+    statusColor = "#38bdf8";
+    statusBg = "#f0f9ff";
+    subject = `📋 Spot Reserved (Payment Pending) – ${tripName} | CONSOUL INDIA Travel`;
+    leadCopy =
+      remainingAmount > 0
+        ? `Our team has reserved a spot for you on <strong style="color:#ffffff;">${safeTrip}</strong>. No online payment has been recorded yet — please pay <strong style="color:#D4AF37;">₹${remainingAmount.toLocaleString("en-IN")}</strong> (or contact us if paying via cash/UPI) to confirm your booking.`
+        : `Our team has added your registration for <strong style="color:#ffffff;">${safeTrip}</strong>. Open your booking page to view trip details and upload your documents.`;
+    ctaLabel = remainingAmount > 0 ? "Complete Payment →" : "View My Booking →";
+  } else if (status === "rejected") {
+    statusLabel = "Booking Cancelled / Rejected";
+    statusColor = "#ef4444";
+    statusBg = "#fef2f2";
+    subject = `Booking Cancelled – ${tripName} | CONSOUL INDIA Travel`;
+    leadCopy = `Your booking for <strong style="color:#ffffff;">${safeTrip}</strong> has been marked as cancelled/rejected by our team. If you believe this was a mistake or have questions about a refund, please reply to this email right away.`;
+    ctaLabel = "View Booking Status →";
+  } else {
+    statusLabel = "Booking Pending Review";
+    statusColor = "#eab308";
+    statusBg = "#fefce8";
+    subject = `Booking Pending Review – ${tripName} | CONSOUL INDIA Travel`;
+    leadCopy = `Your booking for <strong style="color:#ffffff;">${safeTrip}</strong> is currently pending review. We'll email you again as soon as your status is updated.`;
+  }
 
-    const html = `
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -821,43 +821,43 @@ export async function sendBookingStatusEmail(params: BookingStatusEmailParams) {
 </body>
 </html>`;
 
-    const result = await sendTransactionalEmail({
-        to: email,
-        subject,
-        html,
-    });
+  const result = await sendTransactionalEmail({
+    to: email,
+    subject,
+    html,
+  });
 
-    console.log(`[Booking Status Email] ${status} email sent to ${email} for booking ${bookingId}`);
-    return result;
+  console.log(`[Booking Status Email] ${status} email sent to ${email} for booking ${bookingId}`);
+  return result;
 }
 
 export async function sendDeclarationStatusEmail(params: {
-    email: string;
-    fullName: string;
-    tripName: string;
-    bookingId: string;
-    status: "verified" | "rejected";
-    adminNote?: string;
+  email: string;
+  fullName: string;
+  tripName: string;
+  bookingId: string;
+  status: "verified" | "rejected";
+  adminNote?: string;
 }) {
-    const { email, fullName, tripName, bookingId, status, adminNote } = params;
-    const appUrl = getAppUrl();
-    const logoUrl = `${appUrl}/images/logo.png`;
-    const bookingUrl = `${appUrl}/my-trips/${encodeURIComponent(bookingId)}`;
+  const { email, fullName, tripName, bookingId, status, adminNote } = params;
+  const appUrl = getAppUrl();
+  const logoUrl = `${appUrl}/images/logo.png`;
+  const bookingUrl = `${appUrl}/my-trips/${encodeURIComponent(bookingId)}`;
 
-    const safeName = escapeHtml(fullName || "Traveler");
-    const safeTrip = escapeHtml(tripName || "Your Trip");
-    const safeNote = adminNote ? escapeHtml(adminNote) : "";
-    const isVerified = status === "verified";
+  const safeName = escapeHtml(fullName || "Traveler");
+  const safeTrip = escapeHtml(tripName || "Your Trip");
+  const safeNote = adminNote ? escapeHtml(adminNote) : "";
+  const isVerified = status === "verified";
 
-    const subject = isVerified
-        ? `✅ Declaration Verified – ${tripName} | CONSOUL INDIA Travel`
-        : `⚠️ Action Required: Re-upload Declaration – ${tripName} | CONSOUL INDIA Travel`;
+  const subject = isVerified
+    ? `✅ Declaration Verified – ${tripName} | CONSOUL INDIA Travel`
+    : `⚠️ Action Required: Update & Resubmit Declaration – ${tripName} | CONSOUL INDIA Travel`;
 
-    const badgeColor = isVerified ? "#16a34a" : "#ef4444";
-    const badgeBg = isVerified ? "#f0fdf4" : "#fef2f2";
-    const badgeText = isVerified ? "Declaration Verified ✓" : "Re-upload Requested";
+  const badgeColor = isVerified ? "#16a34a" : "#ef4444";
+  const badgeBg = isVerified ? "#f0fdf4" : "#fef2f2";
+  const badgeText = isVerified ? "Declaration Verified ✓" : "Resubmission Requested";
 
-    const html = `
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -888,8 +888,8 @@ export async function sendDeclarationStatusEmail(params: {
               <h2 style="margin:0 0 8px;font-size:20px;color:#ffffff;font-weight:600;">Hey ${safeName},</h2>
               <p style="margin:0;font-size:15px;color:#aaaaaa;line-height:1.6;">
                 ${isVerified
-                    ? `Your signed declaration for <strong style="color:#ffffff;">${safeTrip}</strong> has been verified by our team. You're all set on documentation!`
-                    : `We reviewed your signed declaration for <strong style="color:#ffffff;">${safeTrip}</strong> and need a clearer or updated copy uploaded before departure.`}
+      ? `Your self-declaration for <strong style="color:#ffffff;">${safeTrip}</strong> has been verified by our team. You're all set on documentation!`
+      : `We reviewed your declaration for <strong style="color:#ffffff;">${safeTrip}</strong> and need an updated submission before departure.`}
               </p>
               ${!isVerified && safeNote ? `
               <div style="margin-top:16px;background-color:#18181b;border:1px solid #27272a;border-left:3px solid #ef4444;border-radius:8px;padding:12px 16px;">
@@ -902,7 +902,7 @@ export async function sendDeclarationStatusEmail(params: {
           <tr>
             <td style="padding:26px 36px 0;text-align:center;">
               <a href="${bookingUrl}" style="display:inline-block;background:linear-gradient(135deg,#D4AF37,#b8941e);color:#000000;text-decoration:none;padding:13px 28px;border-radius:8px;font-size:14px;font-weight:700;">
-                ${isVerified ? "View My Booking →" : "Re-upload Declaration →"}
+                ${isVerified ? "View My Booking →" : "Update & Resubmit Declaration →"}
               </a>
             </td>
           </tr>
@@ -919,23 +919,23 @@ export async function sendDeclarationStatusEmail(params: {
 </body>
 </html>`;
 
-    const result = await sendTransactionalEmail({
-        to: email,
-        subject,
-        html,
-    });
+  const result = await sendTransactionalEmail({
+    to: email,
+    subject,
+    html,
+  });
 
-    console.log(`[Declaration Email] ${status} sent to ${email} for booking ${bookingId}`);
-    return result;
+  console.log(`[Declaration Email] ${status} sent to ${email} for booking ${bookingId}`);
+  return result;
 }
 
 export async function sendWelcomeEmail(params: { email: string; name: string }) {
-    const appUrl = getAppUrl();
-    const logoUrl = `${appUrl}/images/logo.png`;
-    const safeName = escapeHtml(params.name || "Traveler");
-    const subject = "Welcome to CONSOUL INDIA Travel!";
+  const appUrl = getAppUrl();
+  const logoUrl = `${appUrl}/images/logo.png`;
+  const safeName = escapeHtml(params.name || "Traveler");
+  const subject = "Welcome to CONSOUL INDIA Travel!";
 
-    const html = `
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -984,53 +984,53 @@ export async function sendWelcomeEmail(params: { email: string; name: string }) 
 </body>
 </html>`;
 
-    const result = await sendTransactionalEmail({
-        to: params.email,
-        subject,
-        html,
-    });
+  const result = await sendTransactionalEmail({
+    to: params.email,
+    subject,
+    html,
+  });
 
-    console.log(`[Welcome Email] Sent to ${params.email}`);
-    return result;
+  console.log(`[Welcome Email] Sent to ${params.email}`);
+  return result;
 }
 
 export interface TripSuggestionEmailParams {
-    destination: string;
-    name: string;
-    email: string;
-    phone?: string;
-    suggestion: string;
-    suggestionId: string;
+  destination: string;
+  name: string;
+  email: string;
+  phone?: string;
+  suggestion: string;
+  suggestionId: string;
 }
 
 export async function sendTripSuggestionEmail(
-    params: TripSuggestionEmailParams
+  params: TripSuggestionEmailParams
 ): Promise<{ sent: boolean; reason?: string }> {
-    const hasCloudflare =
-        Boolean(cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID)) &&
-        Boolean(cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN));
-    const hasSmtp = Boolean(getSmtpTransporter());
+  const hasCloudflare =
+    Boolean(cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID)) &&
+    Boolean(cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN));
+  const hasSmtp = Boolean(getSmtpTransporter());
 
-    if (!hasCloudflare && !hasSmtp) {
-        console.warn("[Trip Suggestion Email] No Cloudflare or SMTP credentials configured; skipping send.");
-        return { sent: false, reason: "Email credentials not configured" };
-    }
+  if (!hasCloudflare && !hasSmtp) {
+    console.warn("[Trip Suggestion Email] No Cloudflare or SMTP credentials configured; skipping send.");
+    return { sent: false, reason: "Email credentials not configured" };
+  }
 
-    // Verified destination inbox ensures delivery works cleanly even on Cloudflare Workers Free tier
-    const recipient =
-        cleanEnv(process.env.CONTACT_TEAM_EMAIL) ||
-        cleanEnv(process.env.NEXT_EMAIL_ADD) ||
-        DEFAULT_VERIFIED_INBOX;
+  // Verified destination inbox ensures delivery works cleanly even on Cloudflare Workers Free tier
+  const recipient =
+    cleanEnv(process.env.CONTACT_TEAM_EMAIL) ||
+    cleanEnv(process.env.NEXT_EMAIL_ADD) ||
+    DEFAULT_VERIFIED_INBOX;
 
-    const { destination, name, email, phone, suggestion, suggestionId } = params;
-    const safeDest = escapeHtml(destination);
-    const safeName = escapeHtml(name);
-    const safeEmail = escapeHtml(email);
-    const safePhone = phone ? escapeHtml(phone) : "Not provided";
-    const safeSuggestion = escapeHtml(suggestion).replace(/\n/g, "<br/>");
+  const { destination, name, email, phone, suggestion, suggestionId } = params;
+  const safeDest = escapeHtml(destination);
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safePhone = phone ? escapeHtml(phone) : "Not provided";
+  const safeSuggestion = escapeHtml(suggestion).replace(/\n/g, "<br/>");
 
-    const subject = `New Trip Request for ${destination} — ${name} | CONSOUL INDIA`;
-    const html = `
+  const subject = `New Trip Request for ${destination} — ${name} | CONSOUL INDIA`;
+  const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1082,22 +1082,22 @@ export async function sendTripSuggestionEmail(
 </body>
 </html>`;
 
-    await sendTransactionalEmail({
-        to: recipient,
-        replyTo: email,
-        subject,
-        html,
-    });
+  await sendTransactionalEmail({
+    to: recipient,
+    replyTo: email,
+    subject,
+    html,
+  });
 
-    console.log(`[Trip Suggestion Email] Sent to ${recipient} for ${destination} from ${email}`);
-    return { sent: true };
+  console.log(`[Trip Suggestion Email] Sent to ${recipient} for ${destination} from ${email}`);
+  return { sent: true };
 }
 
 export async function sendPasswordResetEmail(params: {
-    email: string;
-    resetCode: string;
+  email: string;
+  resetCode: string;
 }) {
-    const html = `
+  const html = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaec; border-radius: 10px;">
             <h2 style="color: #FFD700; text-align: center; background-color: #000; padding: 15px; border-radius: 5px;">Password Reset Request</h2>
             <p style="color: #333; font-size: 16px;">Hello,</p>
@@ -1110,9 +1110,9 @@ export async function sendPasswordResetEmail(params: {
         </div>
     `;
 
-    await sendTransactionalEmail({
-        to: params.email,
-        subject: "CONSOUL - Password Reset Code",
-        html,
-    });
+  await sendTransactionalEmail({
+    to: params.email,
+    subject: "CONSOUL - Password Reset Code",
+    html,
+  });
 }

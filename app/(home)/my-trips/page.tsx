@@ -61,6 +61,11 @@ interface Booking {
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
+    declarationPdfCopyId?: string;
+    declarationPdfSavedAt?: string;
+    declarationPdfFilename?: string;
+    declarationPdfSize?: number;
+    declarationSubmittedAt?: string;
     declarationStatus?: string;
     declarationAdminNote?: string;
     declarationVerifiedAt?: string;
@@ -361,11 +366,11 @@ export default function MyTripsPage() {
                                                                 {declarationState === 'verified'
                                                                     ? 'Declaration Verified ✓'
                                                                     : declarationState === 'submitted'
-                                                                        ? 'Declaration Submitted (Checking)'
+                                                                        ? 'Declaration Submitted (Saved)'
                                                                         : declarationState === 'rejected'
-                                                                            ? 'Declaration Re-upload Requested'
+                                                                            ? 'Declaration Resubmission Needed'
                                                                             : isReady
-                                                                                ? 'Declaration Complete — Ready to Download'
+                                                                                ? 'Declaration Complete — Ready to Submit'
                                                                                 : 'Declaration Pending (Mandatory)'}
                                                             </span>
                                                         </div>
@@ -397,11 +402,11 @@ export default function MyTripsPage() {
                                                             {declarationState === 'verified'
                                                                 ? 'Declaration Verified ✓'
                                                                 : declarationState === 'submitted'
-                                                                    ? 'View Declaration Status'
+                                                                    ? 'View Submitted Declaration'
                                                                     : declarationState === 'rejected'
                                                                         ? 'Update Declaration'
                                                                         : isReady
-                                                                            ? 'Download Declaration'
+                                                                            ? 'Submit Declaration'
                                                                             : 'Fill Declaration'}
                                                         </span>
                                                     </span>
@@ -518,6 +523,11 @@ export default function MyTripsPage() {
                         declarationDetails: declarationBooking.declarationDetails,
                         signedDeclarationUrl: declarationBooking.signedDeclarationUrl,
                         signedDeclarationUploadedAt: declarationBooking.signedDeclarationUploadedAt,
+                        declarationPdfCopyId: declarationBooking.declarationPdfCopyId,
+                        declarationPdfSavedAt: declarationBooking.declarationPdfSavedAt,
+                        declarationPdfFilename: declarationBooking.declarationPdfFilename,
+                        declarationPdfSize: declarationBooking.declarationPdfSize,
+                        declarationSubmittedAt: declarationBooking.declarationSubmittedAt,
                         declarationStatus: declarationBooking.declarationStatus,
                         declarationAdminNote: declarationBooking.declarationAdminNote,
                         declarationVerifiedAt: declarationBooking.declarationVerifiedAt,
@@ -535,6 +545,11 @@ export default function MyTripsPage() {
                                         declarationDetails: updated.declarationDetails,
                                         signedDeclarationUrl: updated.signedDeclarationUrl,
                                         signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,
+                                        declarationPdfCopyId: updated.declarationPdfCopyId ?? b.declarationPdfCopyId,
+                                        declarationPdfSavedAt: updated.declarationPdfSavedAt ?? b.declarationPdfSavedAt,
+                                        declarationPdfFilename: updated.declarationPdfFilename ?? b.declarationPdfFilename,
+                                        declarationPdfSize: updated.declarationPdfSize ?? b.declarationPdfSize,
+                                        declarationSubmittedAt: updated.declarationSubmittedAt ?? b.declarationSubmittedAt,
                                         declarationStatus: updated.declarationStatus,
                                         declarationAdminNote: updated.declarationAdminNote,
                                         declarationVerifiedAt: updated.declarationVerifiedAt,
@@ -551,6 +566,11 @@ export default function MyTripsPage() {
                                     declarationDetails: updated.declarationDetails,
                                     signedDeclarationUrl: updated.signedDeclarationUrl,
                                     signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,
+                                    declarationPdfCopyId: updated.declarationPdfCopyId ?? prev.declarationPdfCopyId,
+                                    declarationPdfSavedAt: updated.declarationPdfSavedAt ?? prev.declarationPdfSavedAt,
+                                    declarationPdfFilename: updated.declarationPdfFilename ?? prev.declarationPdfFilename,
+                                    declarationPdfSize: updated.declarationPdfSize ?? prev.declarationPdfSize,
+                                    declarationSubmittedAt: updated.declarationSubmittedAt ?? prev.declarationSubmittedAt,
                                     declarationStatus: updated.declarationStatus,
                                     declarationAdminNote: updated.declarationAdminNote,
                                     declarationVerifiedAt: updated.declarationVerifiedAt,
