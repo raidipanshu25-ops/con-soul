@@ -43,6 +43,7 @@ export function parseDateSafe(dateVal: unknown, fallback?: unknown): string | nu
  * Format a date string to Indian locale (e.g., "15 Aug 2026").
  */
 export function formatDateIN(dateStr: string): string {
-    const d = new Date(dateStr + 'T00:00:00');
+    const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T00:00:00`);
+    if (isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
