@@ -584,12 +584,12 @@ export function TravelerDeclarationDialog({
                                     <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 bg-black flex items-center justify-center">
                                         <img
                                             src="/images/logo.png"
-                                            alt="CONSOUL"
+                                            alt="CONSOUL INDIA"
                                             className="w-full h-full object-cover scale-[1.03]"
                                         />
                                     </div>
                                     <span className="font-black tracking-[0.14em] text-lg text-black uppercase">
-                                        CONSOUL
+                                        CONSOUL INDIA
                                     </span>
                                 </div>
                                 <div className="text-left sm:text-right text-[11px] text-neutral-700 space-y-0.5">

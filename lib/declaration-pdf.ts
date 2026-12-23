@@ -225,7 +225,7 @@ export async function downloadDeclarationPdf(
     doc.setTextColor(0, 0, 0);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
-    doc.text("CONSOUL", brandX, 20.8);
+    doc.text("CONSOUL INDIA", brandX, 20.8);
 
     // Minimal Right Header: Reference Metadata Only (Title shifted centered below the black border line)
     doc.setFont("helvetica", "normal");
