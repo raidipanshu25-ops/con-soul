@@ -139,14 +139,7 @@ export default function MyTripsPage() {
     }
 
     if (status === 'unauthenticated') {
-        return (
-            <div className="min-h-screen bg-background text-foreground pb-16 md:pb-0">
-                <Header />
-                <LoginTC />
-                <Footer />
-                <BottomTabBar />
-            </div>
-        );
+        return <LoginTC />;
     }
 
     const getStatusBadge = (status: string, seatNumber?: string) => {

@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { UploadAadhaarDialog } from "@/components/bookings/UploadAadhaarDialog";
 import { TravelerDeclarationDialog } from "@/components/bookings/TravelerDeclarationDialog";
+import LoginTC from "@/components/auth/LoginTC";
 import {
     TripItinerarySection,
     type ItinerarySectionItem,
@@ -378,24 +379,10 @@ export default function MyTripDetailPage() {
     // Render unauthenticated state
     if (authStatus === "unauthenticated") {
         return (
-            <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col justify-between">
-                <Header />
-                <div className="container mx-auto px-4 py-28 text-center">
-                    <div className="w-16 h-16 bg-[var(--color-canvas-raised)] rounded-full flex items-center justify-center mx-auto mb-4 border border-[var(--color-border-subtle)]">
-                        <User className="w-8 h-8 text-amber-500" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-[var(--color-ink)] mb-2">Authentication Required</h2>
-                    <p className="text-[var(--color-ink-muted)] mb-6">Please log in to view your trip details.</p>
-                    <Button
-                        onClick={() => router.push("/auth/login")}
-                        className="bg-amber-500 text-black hover:bg-amber-600 font-semibold px-6"
-                    >
-                        Log In
-                    </Button>
-                </div>
-                <BottomTabBar />
-                <Footer />
-            </div>
+            <LoginTC
+                title="Login Required"
+                subtitle="Please log in to view your booking details, upload documents, and track your itinerary."
+            />
         );
     }
 
