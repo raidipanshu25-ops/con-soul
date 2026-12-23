@@ -53,6 +53,7 @@ export default function ProfilePage() {
     const [isEditing, setIsEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [avatarError, setAvatarError] = useState(false);
 
     const [formData, setFormData] = useState({
         name: "",
@@ -181,6 +182,7 @@ export default function ProfilePage() {
 
             if (res.ok) {
                 setProfile(prev => prev ? { ...prev, image: result.url } : null);
+                setAvatarError(false);
                 toast({
                     title: "Success",
                     description: "Profile picture updated"
@@ -267,8 +269,8 @@ export default function ProfilePage() {
 
     if (status === "loading" || loading) {
         return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <div className="w-16 h-16 border-4 border-foreground border-t-transparent rounded-full animate-spin"></div>
+            <div className="min-h-screen bg-[var(--color-canvas)] flex items-center justify-center">
+                <div className="w-16 h-16 border-4 border-[var(--color-ink)] border-t-transparent rounded-full animate-spin"></div>
             </div>
         );
     }
@@ -277,30 +279,32 @@ export default function ProfilePage() {
         return <LoginTC />;
     }
 
+    const activeAvatarUrl = !avatarError ? (formData.image || profile?.image) : "";
+
     return (
-        <div className="min-h-screen bg-background text-foreground pb-20 md:pb-0">
+        <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] pb-20 md:pb-0">
             <Header />
 
-            <div className="container mx-auto px-4 py-8 mt-16 md:mt-20 max-w-2xl">
-                <h1 className="text-3xl font-display font-bold text-foreground mb-8">My Profile</h1>
+            <div className="container mx-auto px-4 pt-24 md:pt-28 pb-10 max-w-2xl">
+                <h1 className="text-3xl font-display font-bold text-[var(--color-ink)] mb-8">My Profile</h1>
 
                 <Tabs defaultValue="profile" className="w-full">
-                    <TabsList className="w-full bg-white/5 border border-white/10 rounded-xl p-1 h-auto">
+                    <TabsList className="w-full bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-xl p-1 h-auto shadow-sm">
                         <TabsTrigger
                             value="profile"
-                            className="flex-1 text-xs sm:text-sm data-[state=active]:bg-foreground data-[state=active]:text-black rounded-lg py-2.5"
+                            className="flex-1 text-xs sm:text-sm text-[var(--color-ink-muted)] data-[state=active]:bg-[var(--color-ink)] data-[state=active]:text-[var(--color-canvas)] rounded-lg py-2.5 font-medium transition-colors"
                         >
-                            Profile & Info
+                            Profile &amp; Info
                         </TabsTrigger>
                         <TabsTrigger
                             value="support"
-                            className="flex-1 text-xs sm:text-sm data-[state=active]:bg-foreground data-[state=active]:text-black rounded-lg py-2.5"
+                            className="flex-1 text-xs sm:text-sm text-[var(--color-ink-muted)] data-[state=active]:bg-[var(--color-ink)] data-[state=active]:text-[var(--color-canvas)] rounded-lg py-2.5 font-medium transition-colors"
                         >
-                            About & Support
+                            About &amp; Support
                         </TabsTrigger>
                         <TabsTrigger
                             value="ambassador"
-                            className="flex-1 text-xs sm:text-sm data-[state=active]:bg-foreground data-[state=active]:text-black rounded-lg py-2.5 relative"
+                            className="flex-1 text-xs sm:text-sm text-[var(--color-ink-muted)] data-[state=active]:bg-[var(--color-ink)] data-[state=active]:text-[var(--color-canvas)] rounded-lg py-2.5 font-medium transition-colors relative"
                         >
                             Campus IB
                             <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-500 rounded-full" />
@@ -309,27 +313,28 @@ export default function ProfilePage() {
 
                     {/* Tab 1: Profile & Info */}
                     <TabsContent value="profile">
-                        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mt-4 relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-gold/20 to-transparent"></div>
+                        <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 mt-4 relative overflow-hidden shadow-sm">
+                            <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-amber-500/10 to-transparent pointer-events-none"></div>
 
                             <div className="relative flex flex-col md:flex-row gap-6 items-start md:items-center">
-                                <div className="relative group">
-                                    <div className="w-24 h-24 rounded-full border-2 border-foreground overflow-hidden bg-black/50 flex items-center justify-center">
-                                        {profile?.image || formData.image ? (
+                                <div className="relative group shrink-0">
+                                    <div className="w-24 h-24 rounded-full border-2 border-[var(--color-border-subtle)] overflow-hidden bg-[var(--color-canvas)] flex items-center justify-center">
+                                        {activeAvatarUrl ? (
                                             <img
-                                                src={formData.image || profile?.image}
+                                                src={activeAvatarUrl}
                                                 alt="Profile"
                                                 className="w-full h-full object-cover"
+                                                onError={() => setAvatarError(true)}
                                             />
                                         ) : (
-                                            <User className="w-10 h-10 text-gray-400" />
+                                            <User className="w-10 h-10 text-[var(--color-ink-faint)]" />
                                         )}
                                     </div>
-                                    <label className="absolute bottom-0 right-0 p-1.5 bg-foreground rounded-full cursor-pointer hover:bg-yellow-500 transition-colors shadow-lg">
+                                    <label className="absolute bottom-0 right-0 p-1.5 bg-[var(--color-ink)] text-[var(--color-canvas)] rounded-full cursor-pointer hover:opacity-90 transition-opacity shadow-lg">
                                         {uploadingImage ? (
-                                            <Loader2 className="w-4 h-4 text-black animate-spin" />
+                                            <Loader2 className="w-4 h-4 animate-spin" />
                                         ) : (
-                                            <Camera className="w-4 h-4 text-black" />
+                                            <Camera className="w-4 h-4" />
                                         )}
                                         <input
                                             type="file"
@@ -341,18 +346,20 @@ export default function ProfilePage() {
                                     </label>
                                 </div>
 
-                                <div className="flex-1 w-full">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div>
-                                            <h2 className="text-2xl font-bold text-white">{profile?.name}</h2>
-                                            <p className="text-gray-400">{profile?.email}</p>
+                                <div className="flex-1 w-full min-w-0">
+                                    <div className="flex justify-between items-start gap-3 mb-4">
+                                        <div className="min-w-0">
+                                            <h2 className="text-2xl font-bold text-[var(--color-ink)] break-words">
+                                                {profile?.name || "Traveler"}
+                                            </h2>
+                                            <p className="text-[var(--color-ink-muted)] break-all">{profile?.email}</p>
                                         </div>
                                         {!isEditing && (
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => setIsEditing(true)}
-                                                className="text-foreground hover:text-white hover:bg-white/10"
+                                                className="text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/50 shrink-0"
                                             >
                                                 <Edit2 className="w-4 h-4 mr-2" />
                                                 Edit
@@ -363,21 +370,21 @@ export default function ProfilePage() {
                                     {isEditing ? (
                                         <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
                                             <div>
-                                                <Label htmlFor="name" className="text-gray-300">Full Name</Label>
+                                                <Label htmlFor="name" className="text-[var(--color-ink-muted)]">Full Name</Label>
                                                 <Input
                                                     id="name"
                                                     value={formData.name}
                                                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                                                    className="bg-black/50 border-white/10 text-white mt-1"
+                                                    className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                 />
                                             </div>
                                             <div>
-                                                <Label htmlFor="number" className="text-gray-300">Mobile Number</Label>
+                                                <Label htmlFor="number" className="text-[var(--color-ink-muted)]">Mobile Number</Label>
                                                 <Input
                                                     id="number"
                                                     value={formData.number}
                                                     onChange={(e) => setFormData(prev => ({ ...prev, number: e.target.value }))}
-                                                    className="bg-black/50 border-white/10 text-white mt-1"
+                                                    className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                     placeholder="+91 98765 43210"
                                                 />
                                             </div>
@@ -392,7 +399,7 @@ export default function ProfilePage() {
                                                             image: profile?.image || ""
                                                         });
                                                     }}
-                                                    className="text-gray-400 hover:text-white"
+                                                    className="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/50"
                                                 >
                                                     <X className="w-4 h-4 mr-2" />
                                                     Cancel
@@ -400,7 +407,7 @@ export default function ProfilePage() {
                                                 <Button
                                                     onClick={handleSave}
                                                     disabled={saving}
-                                                    className="bg-foreground hover:bg-foreground/80 text-black"
+                                                    className="bg-[var(--color-ink)] hover:opacity-90 text-[var(--color-canvas)]"
                                                 >
                                                     {saving ? (
                                                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -413,13 +420,13 @@ export default function ProfilePage() {
                                         </div>
                                     ) : (
                                         <div className="space-y-2">
-                                            <div className="flex items-center gap-3 text-gray-300">
-                                                <Phone className="w-4 h-4 text-foreground" />
+                                            <div className="flex items-center gap-3 text-[var(--color-ink-muted)]">
+                                                <Phone className="w-4 h-4 text-[var(--color-ink)] shrink-0" />
                                                 <span>{profile?.number || "No number added"}</span>
                                             </div>
-                                            <div className="flex items-center gap-3 text-gray-300">
-                                                <Mail className="w-4 h-4 text-foreground" />
-                                                <span>{profile?.email}</span>
+                                            <div className="flex items-center gap-3 text-[var(--color-ink-muted)]">
+                                                <Mail className="w-4 h-4 text-[var(--color-ink)] shrink-0" />
+                                                <span className="break-all">{profile?.email}</span>
                                             </div>
                                         </div>
                                     )}
@@ -431,45 +438,45 @@ export default function ProfilePage() {
                     {/* Tab 2: About & Support */}
                     <TabsContent value="support">
                         <div className="mt-4 space-y-4">
-                            <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-                                <a href="/about" className="flex items-center justify-between p-4 hover:bg-white/5 transition-colors border-b border-white/5">
+                            <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-xl overflow-hidden shadow-sm">
+                                <a href="/about" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-blue-500/10 rounded-lg text-blue-400">
+                                        <div className="p-2 bg-blue-500/10 rounded-lg text-blue-600 dark:text-blue-400">
                                             <Info className="w-5 h-5" />
                                         </div>
-                                        <span className="text-white font-medium">About CONSOUL INDIA</span>
+                                        <span className="text-[var(--color-ink)] font-medium">About CONSOUL INDIA</span>
                                     </div>
-                                    <ChevronRight className="w-5 h-5 text-gray-500" />
+                                    <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
                                 </a>
 
-                                <a href="/privacy-policy" className="flex items-center justify-between p-4 hover:bg-white/5 transition-colors border-b border-white/5">
+                                <a href="/privacy-policy" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-green-500/10 rounded-lg text-green-400">
+                                        <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
                                             <Shield className="w-5 h-5" />
                                         </div>
-                                        <span className="text-white font-medium">Privacy Policy</span>
+                                        <span className="text-[var(--color-ink)] font-medium">Privacy Policy</span>
                                     </div>
-                                    <ChevronRight className="w-5 h-5 text-gray-500" />
+                                    <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
                                 </a>
 
-                                <a href="/terms" className="flex items-center justify-between p-4 hover:bg-white/5 transition-colors border-b border-white/5">
+                                <a href="/terms" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-purple-500/10 rounded-lg text-purple-400">
+                                        <div className="p-2 bg-purple-500/10 rounded-lg text-purple-600 dark:text-purple-400">
                                             <FileText className="w-5 h-5" />
                                         </div>
-                                        <span className="text-white font-medium">Terms & Conditions</span>
+                                        <span className="text-[var(--color-ink)] font-medium">Terms &amp; Conditions</span>
                                     </div>
-                                    <ChevronRight className="w-5 h-5 text-gray-500" />
+                                    <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
                                 </a>
 
-                                <a href="/refund-policy" className="flex items-center justify-between p-4 hover:bg-white/5 transition-colors">
+                                <a href="/refund-policy" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-amber-500/10 rounded-lg text-amber-400">
+                                        <div className="p-2 bg-amber-500/10 rounded-lg text-amber-600 dark:text-amber-400">
                                             <ShieldAlert className="w-5 h-5" />
                                         </div>
-                                        <span className="text-white font-medium">Cancellation & Refund Policy</span>
+                                        <span className="text-[var(--color-ink)] font-medium">Cancellation &amp; Refund Policy</span>
                                     </div>
-                                    <ChevronRight className="w-5 h-5 text-gray-500" />
+                                    <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
                                 </a>
                             </div>
                         </div>
@@ -479,19 +486,19 @@ export default function ProfilePage() {
                     <TabsContent value="ambassador">
                         <div className="mt-4">
                             {ambassadorStatus === "not_applied" && !showApplicationForm && (
-                                <div className="bg-white/5 border border-white/10 rounded-2xl p-6 relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+                                <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 relative overflow-hidden shadow-sm">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
                                     <div className="relative">
                                         <div className="flex items-center gap-3 mb-3">
-                                            <GraduationCap className="w-6 h-6 text-amber-400" />
-                                            <h3 className="text-lg font-bold text-white">BECOME A CONSOUL CAMPUS AMBASSADOR (IB)</h3>
+                                            <GraduationCap className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0" />
+                                            <h3 className="text-lg font-bold text-[var(--color-ink)]">BECOME A CONSOUL CAMPUS AMBASSADOR (IB)</h3>
                                         </div>
-                                        <p className="text-gray-400 mb-5">
+                                        <p className="text-[var(--color-ink-muted)] mb-5">
                                             Represent your college. Earn ₹500–₹1,000 per booking + Free Trips.
                                         </p>
 
                                         <div className="space-y-2.5 mb-6">
-                                            <p className="text-sm font-semibold text-gray-300">Benefits:</p>
+                                            <p className="text-sm font-semibold text-[var(--color-ink)]">Benefits:</p>
                                             <div className="space-y-2">
                                                 {[
                                                     "Earn ₹500–₹1,000 commission per booking",
@@ -501,8 +508,8 @@ export default function ProfilePage() {
                                                     "Join the Campus Leaderboard",
                                                 ].map((benefit) => (
                                                     <div key={benefit} className="flex items-start gap-2">
-                                                        <CheckCircle2 className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
-                                                        <span className="text-sm text-gray-300">{benefit}</span>
+                                                        <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                                                        <span className="text-sm text-[var(--color-ink-muted)]">{benefit}</span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -510,7 +517,7 @@ export default function ProfilePage() {
 
                                         <Button
                                             onClick={() => setShowApplicationForm(true)}
-                                            className="bg-foreground hover:bg-foreground/80 text-black font-semibold"
+                                            className="bg-[var(--color-ink)] hover:opacity-90 text-[var(--color-canvas)] font-semibold"
                                         >
                                             Apply Now
                                             <ArrowRight className="w-4 h-4 ml-2" />
@@ -520,14 +527,14 @@ export default function ProfilePage() {
                             )}
 
                             {ambassadorStatus === "not_applied" && showApplicationForm && (
-                                <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+                                <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm">
                                     <div className="flex items-center justify-between mb-6">
-                                        <h3 className="text-lg font-bold text-white">Campus Ambassador Application</h3>
+                                        <h3 className="text-lg font-bold text-[var(--color-ink)]">Campus Ambassador Application</h3>
                                         <Button
                                             variant="ghost"
                                             size="sm"
                                             onClick={() => setShowApplicationForm(false)}
-                                            className="text-gray-400 hover:text-white"
+                                            className="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/50"
                                         >
                                             <X className="w-4 h-4" />
                                         </Button>
@@ -535,82 +542,82 @@ export default function ProfilePage() {
 
                                     <div className="space-y-4">
                                         <div>
-                                            <Label htmlFor="amb-name" className="text-gray-300">Full Name</Label>
+                                            <Label htmlFor="amb-name" className="text-[var(--color-ink-muted)]">Full Name</Label>
                                             <Input
                                                 id="amb-name"
                                                 value={ambassadorForm.fullName}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, fullName: e.target.value }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                             />
                                         </div>
 
                                         <div>
-                                            <Label htmlFor="amb-phone" className="text-gray-300">Phone Number</Label>
+                                            <Label htmlFor="amb-phone" className="text-[var(--color-ink-muted)]">Phone Number</Label>
                                             <Input
                                                 id="amb-phone"
                                                 value={ambassadorForm.phone}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, phone: e.target.value }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                 placeholder="+91 98765 43210"
                                             />
                                         </div>
 
                                         <div>
-                                            <Label htmlFor="amb-college" className="text-gray-300">College / University Name</Label>
+                                            <Label htmlFor="amb-college" className="text-[var(--color-ink-muted)]">College / University Name</Label>
                                             <Input
                                                 id="amb-college"
                                                 value={ambassadorForm.collegeName}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, collegeName: e.target.value }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                 placeholder="e.g. NIT Raipur, GGU Bilaspur"
                                             />
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
-                                                <Label htmlFor="amb-degree" className="text-gray-300">Degree</Label>
+                                                <Label htmlFor="amb-degree" className="text-[var(--color-ink-muted)]">Degree</Label>
                                                 <Input
                                                     id="amb-degree"
                                                     value={ambassadorForm.degree}
                                                     onChange={(e) => setAmbassadorForm(prev => ({ ...prev, degree: e.target.value }))}
-                                                    className="bg-black/50 border-white/10 text-white mt-1"
+                                                    className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                     placeholder="e.g. B.Tech"
                                                 />
                                             </div>
                                             <div>
-                                                <Label htmlFor="amb-branch" className="text-gray-300">Branch</Label>
+                                                <Label htmlFor="amb-branch" className="text-[var(--color-ink-muted)]">Branch</Label>
                                                 <Input
                                                     id="amb-branch"
                                                     value={ambassadorForm.branch}
                                                     onChange={(e) => setAmbassadorForm(prev => ({ ...prev, branch: e.target.value }))}
-                                                    className="bg-black/50 border-white/10 text-white mt-1"
+                                                    className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                     placeholder="e.g. Mechanical Engineering"
                                                 />
                                             </div>
                                         </div>
 
                                         <div>
-                                            <Label htmlFor="amb-year" className="text-gray-300">Year of Graduation</Label>
+                                            <Label htmlFor="amb-year" className="text-[var(--color-ink-muted)]">Year of Graduation</Label>
                                             <Input
                                                 id="amb-year"
                                                 value={ambassadorForm.graduationYear}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, graduationYear: e.target.value }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                 placeholder="e.g. 2027"
                                             />
                                         </div>
 
                                         <div>
-                                            <Label className="text-gray-300">Student ID Photo</Label>
+                                            <Label className="text-[var(--color-ink-muted)]">Student ID Photo</Label>
                                             <div className="mt-1">
                                                 {ambassadorForm.studentIdUrl ? (
                                                     <div className="flex items-center gap-3">
                                                         <img
                                                             src={ambassadorForm.studentIdUrl}
                                                             alt="Student ID"
-                                                            className="w-16 h-16 rounded-lg object-cover border border-white/10"
+                                                            className="w-16 h-16 rounded-lg object-cover border border-[var(--color-border-subtle)]"
                                                         />
-                                                        <label className="cursor-pointer text-sm text-amber-400 hover:text-amber-300 transition-colors">
+                                                        <label className="cursor-pointer text-sm text-amber-600 dark:text-amber-400 hover:underline transition-colors">
                                                             Change photo
                                                             <input
                                                                 type="file"
@@ -622,13 +629,13 @@ export default function ProfilePage() {
                                                         </label>
                                                     </div>
                                                 ) : (
-                                                    <label className="flex items-center justify-center gap-2 p-4 border border-dashed border-white/20 rounded-xl cursor-pointer hover:border-white/40 hover:bg-white/5 transition-colors">
+                                                    <label className="flex items-center justify-center gap-2 p-4 border border-dashed border-[var(--color-border-subtle)] rounded-xl cursor-pointer hover:border-[var(--color-border-hover)] hover:bg-[var(--color-border-subtle)]/20 transition-colors">
                                                         {uploadingStudentId ? (
-                                                            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+                                                            <Loader2 className="w-5 h-5 text-[var(--color-ink-muted)] animate-spin" />
                                                         ) : (
-                                                            <Upload className="w-5 h-5 text-gray-400" />
+                                                            <Upload className="w-5 h-5 text-[var(--color-ink-muted)]" />
                                                         )}
-                                                        <span className="text-sm text-gray-400">
+                                                        <span className="text-sm text-[var(--color-ink-muted)]">
                                                             {uploadingStudentId ? "Uploading..." : "Upload Student ID Photo"}
                                                         </span>
                                                         <input
@@ -644,44 +651,44 @@ export default function ProfilePage() {
                                         </div>
 
                                         <div>
-                                            <Label htmlFor="amb-social" className="text-gray-300">Instagram or LinkedIn Profile URL</Label>
+                                            <Label htmlFor="amb-social" className="text-[var(--color-ink-muted)]">Instagram or LinkedIn Profile URL</Label>
                                             <Input
                                                 id="amb-social"
                                                 value={ambassadorForm.socialProfileUrl}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, socialProfileUrl: e.target.value }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                 placeholder="https://instagram.com/yourhandle"
                                             />
                                         </div>
 
                                         <div>
-                                            <Label htmlFor="amb-influence" className="text-gray-300">Campus Influence</Label>
+                                            <Label htmlFor="amb-influence" className="text-[var(--color-ink-muted)]">Campus Influence</Label>
                                             <Textarea
                                                 id="amb-influence"
                                                 value={ambassadorForm.campusInfluence}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, campusInfluence: e.target.value }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1"
                                                 placeholder="Describe your campus networks, clubs, hostel influence..."
                                                 rows={3}
                                             />
                                         </div>
 
                                         <div>
-                                            <Label htmlFor="amb-promo" className="text-gray-300">Preferred Promo Code</Label>
+                                            <Label htmlFor="amb-promo" className="text-[var(--color-ink-muted)]">Preferred Promo Code</Label>
                                             <Input
                                                 id="amb-promo"
                                                 value={ambassadorForm.preferredPromoCode}
                                                 onChange={(e) => setAmbassadorForm(prev => ({ ...prev, preferredPromoCode: e.target.value.toUpperCase() }))}
-                                                className="bg-black/50 border-white/10 text-white mt-1 uppercase"
+                                                className="bg-[var(--color-canvas)] border-[var(--color-border-subtle)] text-[var(--color-ink)] mt-1 uppercase"
                                                 placeholder="e.g. ARYAN-NITR"
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">Format: FIRSTNAME-COLLEGE_ABBREVIATION</p>
+                                            <p className="text-xs text-[var(--color-ink-faint)] mt-1">Format: FIRSTNAME-COLLEGE_ABBREVIATION</p>
                                         </div>
 
                                         <Button
                                             onClick={handleAmbassadorSubmit}
                                             disabled={submittingApplication}
-                                            className="w-full bg-foreground hover:bg-foreground/80 text-black font-semibold py-5 mt-2"
+                                            className="w-full bg-[var(--color-ink)] hover:opacity-90 text-[var(--color-canvas)] font-semibold py-5 mt-2"
                                         >
                                             {submittingApplication ? (
                                                 <>
@@ -697,12 +704,12 @@ export default function ProfilePage() {
                             )}
 
                             {ambassadorStatus === "pending" && ambassadorApplication && (
-                                <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+                                <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <Clock className="w-6 h-6 text-amber-400" />
-                                        <h3 className="text-lg font-bold text-white">Application Under Review</h3>
+                                        <Clock className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+                                        <h3 className="text-lg font-bold text-[var(--color-ink)]">Application Under Review</h3>
                                     </div>
-                                    <p className="text-gray-400 mb-4">
+                                    <p className="text-[var(--color-ink-muted)] mb-4">
                                         Your Campus Ambassador application was submitted on{" "}
                                         {new Date(ambassadorApplication.appliedAt).toLocaleDateString("en-IN", {
                                             day: "numeric",
@@ -712,35 +719,35 @@ export default function ProfilePage() {
                                         . Our team is reviewing your details. You&apos;ll be notified once approved.
                                     </p>
                                     <div className="space-y-2 text-sm">
-                                        <div className="flex items-center gap-2 text-gray-300">
-                                            <span className="text-gray-500">Applied as:</span>
+                                        <div className="flex items-center gap-2 text-[var(--color-ink-muted)]">
+                                            <span className="text-[var(--color-ink-faint)]">Applied as:</span>
                                             <span>{ambassadorApplication.fullName} from {ambassadorApplication.collegeName}</span>
                                         </div>
-                                        <div className="flex items-center gap-2 text-gray-300">
-                                            <span className="text-gray-500">Preferred Code:</span>
-                                            <span className="font-mono text-amber-400">{ambassadorApplication.preferredPromoCode}</span>
+                                        <div className="flex items-center gap-2 text-[var(--color-ink-muted)]">
+                                            <span className="text-[var(--color-ink-faint)]">Preferred Code:</span>
+                                            <span className="font-mono text-amber-600 dark:text-amber-400">{ambassadorApplication.preferredPromoCode}</span>
                                         </div>
                                     </div>
                                 </div>
                             )}
 
                             {ambassadorStatus === "approved" && ambassadorApplication && (
-                                <div className="bg-white/5 border border-white/10 rounded-2xl p-6 relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+                                <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 relative overflow-hidden shadow-sm">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
                                     <div className="relative">
                                         <div className="flex items-center gap-3 mb-3">
-                                            <CheckCircle2 className="w-6 h-6 text-green-400" />
-                                            <h3 className="text-lg font-bold text-white">You&apos;re a CONSOUL Campus Ambassador!</h3>
+                                            <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                                            <h3 className="text-lg font-bold text-[var(--color-ink)]">You&apos;re a CONSOUL Campus Ambassador!</h3>
                                         </div>
-                                        <p className="text-gray-400 mb-4">
+                                        <p className="text-[var(--color-ink-muted)] mb-4">
                                             Your promo code:{" "}
-                                            <span className="font-mono text-amber-400 font-bold text-lg">
+                                            <span className="font-mono text-amber-600 dark:text-amber-400 font-bold text-lg">
                                                 {ambassadorApplication.generatedPromoCode || ambassadorApplication.preferredPromoCode}
                                             </span>
                                         </p>
                                         <Button
-                                            onClick={() => router.push("/ambassador/dashboard")}
-                                            className="bg-foreground hover:bg-foreground/80 text-black font-semibold"
+                                            onClick={() => router.push("/ambassador")}
+                                            className="bg-[var(--color-ink)] hover:opacity-90 text-[var(--color-canvas)] font-semibold"
                                         >
                                             Open Ambassador Dashboard
                                             <ArrowRight className="w-4 h-4 ml-2" />
@@ -750,21 +757,21 @@ export default function ProfilePage() {
                             )}
 
                             {ambassadorStatus === "rejected" && ambassadorApplication && (
-                                <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+                                <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <XCircle className="w-6 h-6 text-red-400" />
-                                        <h3 className="text-lg font-bold text-white">Application Not Approved</h3>
+                                        <XCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                                        <h3 className="text-lg font-bold text-[var(--color-ink)]">Application Not Approved</h3>
                                     </div>
-                                    <p className="text-gray-400 mb-4">
+                                    <p className="text-[var(--color-ink-muted)] mb-4">
                                         Unfortunately your application wasn&apos;t approved at this time.
                                     </p>
                                     {ambassadorApplication.adminNotes && (
-                                        <div className="bg-black/30 border border-white/5 rounded-xl p-3 mb-4">
-                                            <p className="text-xs text-gray-500 mb-1">Feedback:</p>
-                                            <p className="text-sm text-gray-300">{ambassadorApplication.adminNotes}</p>
+                                        <div className="bg-[var(--color-canvas)] border border-[var(--color-border-subtle)] rounded-xl p-3 mb-4">
+                                            <p className="text-xs text-[var(--color-ink-faint)] mb-1">Feedback:</p>
+                                            <p className="text-sm text-[var(--color-ink-muted)]">{ambassadorApplication.adminNotes}</p>
                                         </div>
                                     )}
-                                    <p className="text-sm text-gray-500">
+                                    <p className="text-sm text-[var(--color-ink-faint)]">
                                         You can reapply after improving your campus presence.
                                     </p>
                                 </div>
@@ -776,13 +783,13 @@ export default function ProfilePage() {
                 <Button
                     onClick={handleLogout}
                     variant="destructive"
-                    className="w-full py-6 mt-8 text-lg font-medium bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20"
+                    className="w-full py-6 mt-8 text-lg font-medium bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/25"
                 >
                     <LogOut className="w-5 h-5 mr-2" />
                     Log Out
                 </Button>
 
-                <p className="text-center text-gray-600 text-sm mt-8">
+                <p className="text-center text-[var(--color-ink-faint)] text-sm mt-8">
                     CONSOUL INDIA App v1.0.0
                 </p>
             </div>

@@ -38,18 +38,24 @@ const tierConfig = {
   },
   silver: {
     label: "Silver",
-    color: "text-gray-300",
-    bg: "bg-gray-400/10",
-    border: "border-gray-400/20",
+    color: "text-slate-600 dark:text-gray-300",
+    bg: "bg-slate-500/10",
+    border: "border-slate-500/25",
     commission: "₹750",
   },
   gold: {
     label: "Gold",
-    color: "text-gold",
-    bg: "bg-gold/10",
-    border: "border-gold/20",
+    color: "text-amber-600 dark:text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/25",
     commission: "₹1,000 + Free Trip",
   },
+};
+
+const raisedCardStyle = {
+  backgroundColor: "var(--color-canvas-raised)",
+  borderColor: "var(--color-border-subtle)",
+  color: "var(--color-ink)",
 };
 
 export default function AmbassadorOverviewPage() {
@@ -96,7 +102,7 @@ export default function AmbassadorOverviewPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-gold animate-spin" />
+        <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
       </div>
     );
   }
@@ -110,23 +116,23 @@ export default function AmbassadorOverviewPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Welcome Banner */}
-      <div className="bg-gradient-to-r from-gold/10 to-transparent border border-gold/20 rounded-2xl p-6">
-        <h2 className="text-2xl font-bold text-white mb-1">
+      <div className="bg-gradient-to-r from-amber-500/10 to-transparent border border-amber-500/25 rounded-2xl p-6">
+        <h2 className="text-2xl font-bold text-[var(--color-ink)] mb-1">
           Welcome back, {session?.user?.name?.split(" ")[0]}! 👋
         </h2>
-        <p className="text-gray-400">
-          Here's your ambassador dashboard overview.
+        <p className="text-[var(--color-ink-muted)]">
+          Here&apos;s your ambassador dashboard overview.
         </p>
       </div>
 
       {/* Promo Code Card */}
-      <Card className="bg-white/5 border-white/10">
+      <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm text-gray-400 mb-1">Your Promo Code</p>
-              <div className="flex items-center gap-3">
-                <span className="text-2xl font-bold text-gold tracking-wider font-mono">
+              <p className="text-sm text-[var(--color-ink-muted)] mb-1">Your Promo Code</p>
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-2xl font-bold text-amber-600 dark:text-amber-400 tracking-wider font-mono">
                   {stats.promoCode}
                 </span>
                 <span
@@ -135,7 +141,7 @@ export default function AmbassadorOverviewPage() {
                   {tier.label} Tier
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-[var(--color-ink-faint)] mt-1">
                 Commission rate: {tier.commission}/seat
               </p>
             </div>
@@ -144,10 +150,10 @@ export default function AmbassadorOverviewPage() {
                 onClick={handleCopyCode}
                 variant="outline"
                 size="sm"
-                className="border-white/20 text-white hover:bg-white/5"
+                className="border-[var(--color-border-subtle)] bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/40"
               >
                 {copied ? (
-                  <CheckCircle className="w-4 h-4 mr-1 text-green-400" />
+                  <CheckCircle className="w-4 h-4 mr-1 text-emerald-500" />
                 ) : (
                   <Copy className="w-4 h-4 mr-1" />
                 )}
@@ -156,7 +162,7 @@ export default function AmbassadorOverviewPage() {
               <Button
                 onClick={handleWhatsAppShare}
                 size="sm"
-                className="bg-green-600 hover:bg-green-700 text-white"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
               >
                 <Share2 className="w-4 h-4 mr-1" />
                 WhatsApp
@@ -168,54 +174,54 @@ export default function AmbassadorOverviewPage() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-white/5 border-white/10">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-4 text-center">
-            <Users className="w-6 h-6 text-gold mx-auto mb-2" />
-            <p className="text-2xl font-bold text-white">{stats.totalReferrals}</p>
-            <p className="text-xs text-gray-400">Total Referrals</p>
+            <Users className="w-6 h-6 text-amber-600 dark:text-amber-400 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-[var(--color-ink)]">{stats.totalReferrals}</p>
+            <p className="text-xs text-[var(--color-ink-muted)]">Total Referrals</p>
           </CardContent>
         </Card>
-        <Card className="bg-white/5 border-white/10">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-4 text-center">
-            <DollarSign className="w-6 h-6 text-green-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-white">₹{stats.totalEarnings.toLocaleString()}</p>
-            <p className="text-xs text-gray-400">Total Earnings</p>
+            <DollarSign className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-[var(--color-ink)]">₹{stats.totalEarnings.toLocaleString()}</p>
+            <p className="text-xs text-[var(--color-ink-muted)]">Total Earnings</p>
           </CardContent>
         </Card>
-        <Card className="bg-white/5 border-white/10">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-4 text-center">
-            <TrendingUp className="w-6 h-6 text-amber-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-white">₹{stats.pendingEarnings.toLocaleString()}</p>
-            <p className="text-xs text-gray-400">Pending Clearance</p>
+            <TrendingUp className="w-6 h-6 text-amber-600 dark:text-amber-400 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-[var(--color-ink)]">₹{stats.pendingEarnings.toLocaleString()}</p>
+            <p className="text-xs text-[var(--color-ink-muted)]">Pending Clearance</p>
           </CardContent>
         </Card>
-        <Card className="bg-white/5 border-white/10">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-4 text-center">
-            <Gift className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-white">
+            <Gift className="w-6 h-6 text-purple-600 dark:text-purple-400 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-[var(--color-ink)]">
               {stats.seatsFilledForFreeTripGoal}/{freeTripGoal}
             </p>
-            <p className="text-xs text-gray-400">Free Trip Goal</p>
+            <p className="text-xs text-[var(--color-ink-muted)]">Free Trip Goal</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Free Trip Progress */}
-      <Card className="bg-white/5 border-white/10">
+      <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <Target className="w-5 h-5 text-gold" />
+            <h3 className="text-lg font-bold text-[var(--color-ink)] flex items-center gap-2">
+              <Target className="w-5 h-5 text-amber-600 dark:text-amber-400" />
               Free Trip Goal
             </h3>
-            <span className="text-sm text-gray-400">
+            <span className="text-sm text-[var(--color-ink-muted)]">
               {stats.seatsFilledForFreeTripGoal} of {freeTripGoal} seats
             </span>
           </div>
         </CardHeader>
         <CardContent className="pb-6">
-          <Progress value={goalProgress} className="h-3 bg-white/10" />
-          <p className="text-xs text-gray-500 mt-2">
+          <Progress value={goalProgress} className="h-3 bg-[var(--color-border-subtle)]" />
+          <p className="text-xs text-[var(--color-ink-faint)] mt-2">
             Fill {freeTripGoal} seats to earn a 100% free expedition! 🎉
           </p>
         </CardContent>
@@ -223,27 +229,27 @@ export default function AmbassadorOverviewPage() {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Card className="bg-white/5 border-white/10 hover:bg-white/10 transition-colors cursor-pointer">
+        <Card className="border rounded-2xl shadow-sm hover:opacity-95 transition-opacity cursor-pointer" style={raisedCardStyle}>
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 bg-gold/10 rounded-xl">
-              <Users className="w-6 h-6 text-gold" />
+            <div className="p-3 bg-amber-500/10 rounded-xl">
+              <Users className="w-6 h-6 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <h4 className="text-white font-semibold">View Referrals</h4>
-              <p className="text-xs text-gray-400">
+              <h4 className="text-[var(--color-ink)] font-semibold">View Referrals</h4>
+              <p className="text-xs text-[var(--color-ink-muted)]">
                 Track bookings using your code
               </p>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-white/5 border-white/10 hover:bg-white/10 transition-colors cursor-pointer">
+        <Card className="border rounded-2xl shadow-sm hover:opacity-95 transition-opacity cursor-pointer" style={raisedCardStyle}>
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 bg-green-500/10 rounded-xl">
-              <Wallet className="w-6 h-6 text-green-400" />
+            <div className="p-3 bg-emerald-500/10 rounded-xl">
+              <Wallet className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
-              <h4 className="text-white font-semibold">Request Payout</h4>
-              <p className="text-xs text-gray-400">
+              <h4 className="text-[var(--color-ink)] font-semibold">Request Payout</h4>
+              <p className="text-xs text-[var(--color-ink-muted)]">
                 Withdraw earnings via UPI
               </p>
             </div>

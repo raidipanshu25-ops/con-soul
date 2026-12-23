@@ -24,28 +24,34 @@ interface LeaderboardEntry {
 const tierConfig = {
   bronze: {
     label: "Bronze",
-    color: "text-orange-400",
+    color: "text-orange-600 dark:text-orange-400",
     bg: "bg-orange-500/10",
-    border: "border-orange-500/20",
+    border: "border-orange-500/25",
     commission: "₹500/seat",
     minSeats: 0,
   },
   silver: {
     label: "Silver",
-    color: "text-gray-300",
-    bg: "bg-gray-400/10",
-    border: "border-gray-400/20",
+    color: "text-slate-600 dark:text-gray-300",
+    bg: "bg-slate-500/10",
+    border: "border-slate-500/25",
     commission: "₹750/seat",
     minSeats: 5,
   },
   gold: {
     label: "Gold",
-    color: "text-amber-400",
+    color: "text-amber-600 dark:text-amber-400",
     bg: "bg-amber-500/10",
-    border: "border-amber-500/20",
+    border: "border-amber-500/25",
     commission: "₹1,000/seat + Free Trip",
     minSeats: 10,
   },
+};
+
+const raisedCardStyle = {
+  backgroundColor: "var(--color-canvas-raised)",
+  borderColor: "var(--color-border-subtle)",
+  color: "var(--color-ink)",
 };
 
 const rankEmoji = (rank: number) => {
@@ -84,7 +90,7 @@ export default function LeaderboardPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-gold animate-spin" />
+        <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
       </div>
     );
   }
@@ -93,11 +99,11 @@ export default function LeaderboardPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Trophy className="w-6 h-6 text-amber-400" />
+        <h1 className="text-2xl font-bold text-[var(--color-ink)] flex items-center gap-2">
+          <Trophy className="w-6 h-6 text-amber-600 dark:text-amber-400" />
           Campus Leaderboard
         </h1>
-        <p className="text-sm text-gray-400 mt-1">
+        <p className="text-sm text-[var(--color-ink-muted)] mt-1">
           See where you rank among ambassadors across Central India
         </p>
       </div>
@@ -109,19 +115,18 @@ export default function LeaderboardPage() {
           return (
             <Card
               key={entry.rank}
-              className={`bg-white/5 border-white/10 ${
-                entry.rank === 1
-                  ? "ring-2 ring-amber-500/30"
-                  : ""
+              className={`border rounded-2xl shadow-sm ${
+                entry.rank === 1 ? "ring-2 ring-amber-500/40" : ""
               }`}
+              style={raisedCardStyle}
             >
               <CardContent className="p-4 text-center">
                 <div className="text-3xl mb-2">{rankEmoji(entry.rank)}</div>
-                <h3 className="text-sm font-bold text-white truncate">{entry.name}</h3>
-                <p className="text-[11px] text-gray-400 truncate">{entry.college}</p>
+                <h3 className="text-sm font-bold text-[var(--color-ink)] truncate">{entry.name}</h3>
+                <p className="text-[11px] text-[var(--color-ink-muted)] truncate">{entry.college}</p>
                 <div className="mt-3">
-                  <p className="text-xl font-bold text-white">{entry.seatsFilled}</p>
-                  <p className="text-[10px] text-gray-500 uppercase tracking-wider">seats</p>
+                  <p className="text-xl font-bold text-[var(--color-ink)]">{entry.seatsFilled}</p>
+                  <p className="text-[10px] text-[var(--color-ink-faint)] uppercase tracking-wider">seats</p>
                 </div>
                 <span
                   className={`inline-block mt-2 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${tier.bg} ${tier.color} ${tier.border}`}
@@ -135,20 +140,20 @@ export default function LeaderboardPage() {
       </div>
 
       {/* Full Leaderboard Table */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center gap-2">
-            <Medal className="w-4 h-4 text-gray-400" />
+      <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl overflow-hidden shadow-sm">
+        <div className="px-6 py-4 border-b border-[var(--color-border-subtle)] flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-[var(--color-ink)] uppercase tracking-wider flex items-center gap-2">
+            <Medal className="w-4 h-4 text-[var(--color-ink-muted)]" />
             Full Rankings
           </h3>
-          <span className="text-xs text-gray-500">{leaderboard.length} ambassadors</span>
+          <span className="text-xs text-[var(--color-ink-faint)]">{leaderboard.length} ambassadors</span>
         </div>
 
         {/* Desktop table */}
         <div className="hidden sm:block">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-white/5 text-[11px] text-gray-500 uppercase tracking-wider">
+              <tr className="border-b border-[var(--color-border-subtle)] text-[11px] text-[var(--color-ink-faint)] uppercase tracking-wider">
                 <th className="text-left px-6 py-3 font-medium">Rank</th>
                 <th className="text-left px-6 py-3 font-medium">Ambassador</th>
                 <th className="text-left px-6 py-3 font-medium">College</th>
@@ -157,34 +162,34 @@ export default function LeaderboardPage() {
                 <th className="text-right px-6 py-3 font-medium">Earned</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-[var(--color-border-subtle)]">
               {leaderboard.map((entry) => {
                 const tier = tierConfig[entry.tier];
                 return (
                   <tr
                     key={entry.rank}
-                    className={`hover:bg-white/5 transition-colors ${
+                    className={`hover:bg-[var(--color-border-subtle)]/25 transition-colors ${
                       entry.isCurrentUser
-                        ? "bg-amber-500/5 border-l-2 border-l-amber-500"
+                        ? "bg-amber-500/10 border-l-2 border-l-amber-500"
                         : ""
                     }`}
                   >
                     <td className="px-6 py-3.5">
-                      <span className={`text-sm font-bold ${entry.rank <= 3 ? "text-amber-400" : "text-gray-400"}`}>
+                      <span className={`text-sm font-bold ${entry.rank <= 3 ? "text-amber-600 dark:text-amber-400" : "text-[var(--color-ink-muted)]"}`}>
                         {rankEmoji(entry.rank)}
                       </span>
                     </td>
                     <td className="px-6 py-3.5">
-                      <span className="text-sm font-medium text-white">{entry.name}</span>
+                      <span className="text-sm font-medium text-[var(--color-ink)]">{entry.name}</span>
                       {entry.isCurrentUser && (
-                        <span className="ml-2 text-[10px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded-full">
+                        <span className="ml-2 text-[10px] bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full">
                           You
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 text-sm text-gray-400">{entry.college}</td>
+                    <td className="px-6 py-3.5 text-sm text-[var(--color-ink-muted)]">{entry.college}</td>
                     <td className="px-6 py-3.5 text-center">
-                      <span className="text-sm font-semibold text-white">{entry.seatsFilled}</span>
+                      <span className="text-sm font-semibold text-[var(--color-ink)]">{entry.seatsFilled}</span>
                     </td>
                     <td className="px-6 py-3.5 text-center">
                       <span
@@ -194,7 +199,7 @@ export default function LeaderboardPage() {
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right">
-                      <span className="text-sm font-semibold text-green-400">
+                      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                         ₹{entry.commissionEarned.toLocaleString("en-IN")}
                       </span>
                     </td>
@@ -206,30 +211,30 @@ export default function LeaderboardPage() {
         </div>
 
         {/* Mobile cards */}
-        <div className="sm:hidden divide-y divide-white/5">
+        <div className="sm:hidden divide-y divide-[var(--color-border-subtle)]">
           {leaderboard.map((entry) => {
             const tier = tierConfig[entry.tier];
             return (
               <div
                 key={entry.rank}
                 className={`px-4 py-3 flex items-center gap-3 ${
-                  entry.isCurrentUser ? "bg-amber-500/5" : ""
+                  entry.isCurrentUser ? "bg-amber-500/10" : ""
                 }`}
               >
-                <span className={`text-lg font-bold w-8 ${entry.rank <= 3 ? "text-amber-400" : "text-gray-500"}`}>
+                <span className={`text-lg font-bold w-8 ${entry.rank <= 3 ? "text-amber-600 dark:text-amber-400" : "text-[var(--color-ink-faint)]"}`}>
                   {rankEmoji(entry.rank)}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-[var(--color-ink)] truncate">
                     {entry.name}
                     {entry.isCurrentUser && (
-                      <span className="ml-1 text-[10px] text-amber-400">(You)</span>
+                      <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400">(You)</span>
                     )}
                   </p>
-                  <p className="text-[11px] text-gray-500 truncate">{entry.college}</p>
+                  <p className="text-[11px] text-[var(--color-ink-faint)] truncate">{entry.college}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-semibold text-white">{entry.seatsFilled} seats</p>
+                  <p className="text-sm font-semibold text-[var(--color-ink)]">{entry.seatsFilled} seats</p>
                   <span
                     className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full border ${tier.bg} ${tier.color} ${tier.border}`}
                   >
@@ -243,9 +248,9 @@ export default function LeaderboardPage() {
       </div>
 
       {/* Tier Unlock Info */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-        <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-gray-400" />
+      <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm">
+        <h3 className="text-sm font-semibold text-[var(--color-ink)] uppercase tracking-wider mb-4 flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-[var(--color-ink-muted)]" />
           Commission Tier Unlocks
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -264,8 +269,8 @@ export default function LeaderboardPage() {
                   )}
                   <h4 className={`font-bold ${tier.color}`}>{tier.label}</h4>
                 </div>
-                <p className="text-sm text-gray-300 font-semibold">{tier.commission}</p>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-sm text-[var(--color-ink)] font-semibold">{tier.commission}</p>
+                <p className="text-xs text-[var(--color-ink-muted)] mt-1">
                   {tier.minSeats === 0
                     ? "Start earning immediately"
                     : `Unlock at ${tier.minSeats}+ seats filled`}

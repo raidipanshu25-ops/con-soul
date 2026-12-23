@@ -83,9 +83,15 @@ const filterTabs: { label: string; value: ReferralStatus | "All" }[] = [
 ];
 
 const statusConfig: Record<ReferralStatus, { color: string; bg: string; icon: React.ElementType }> = {
-  Confirmed: { color: "text-blue-400", bg: "bg-blue-500/10", icon: CheckCircle },
-  "Deposit Paid": { color: "text-amber-400", bg: "bg-amber-500/10", icon: Clock },
-  Completed: { color: "text-green-400", bg: "bg-green-500/10", icon: CheckCircle },
+  Confirmed: { color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500/10", icon: CheckCircle },
+  "Deposit Paid": { color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/10", icon: Clock },
+  Completed: { color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10", icon: CheckCircle },
+};
+
+const raisedCardStyle = {
+  backgroundColor: "var(--color-canvas-raised)",
+  borderColor: "var(--color-border-subtle)",
+  color: "var(--color-ink)",
 };
 
 export default function ReferralsPage() {
@@ -109,46 +115,46 @@ export default function ReferralsPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Page Header */}
       <div>
-        <h2 className="text-2xl font-bold text-white">My Referrals</h2>
-        <p className="text-gray-400 mt-1">
+        <h2 className="text-2xl font-bold text-[var(--color-ink)]">My Referrals</h2>
+        <p className="text-[var(--color-ink-muted)] mt-1">
           Track students who booked using your promo code
         </p>
       </div>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-white/5 border border-white/10 rounded-2xl">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 bg-gold/10 rounded-xl">
-              <Users className="w-6 h-6 text-gold" />
+            <div className="p-3 bg-amber-500/10 rounded-xl">
+              <Users className="w-6 h-6 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{totalReferrals}</p>
-              <p className="text-xs text-gray-400">Total Referrals</p>
+              <p className="text-2xl font-bold text-[var(--color-ink)]">{totalReferrals}</p>
+              <p className="text-xs text-[var(--color-ink-muted)]">Total Referrals</p>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-white/5 border border-white/10 rounded-2xl">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-5 flex items-center gap-4">
             <div className="p-3 bg-blue-500/10 rounded-xl">
-              <CheckCircle className="w-6 h-6 text-blue-400" />
+              <CheckCircle className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{confirmedBookings}</p>
-              <p className="text-xs text-gray-400">Confirmed Bookings</p>
+              <p className="text-2xl font-bold text-[var(--color-ink)]">{confirmedBookings}</p>
+              <p className="text-xs text-[var(--color-ink-muted)]">Confirmed Bookings</p>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-white/5 border border-white/10 rounded-2xl">
+        <Card className="border rounded-2xl shadow-sm" style={raisedCardStyle}>
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 bg-green-500/10 rounded-xl">
-              <IndianRupee className="w-6 h-6 text-green-400" />
+            <div className="p-3 bg-emerald-500/10 rounded-xl">
+              <IndianRupee className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">
+              <p className="text-2xl font-bold text-[var(--color-ink)]">
                 ₹{totalCommission.toLocaleString()}
               </p>
-              <p className="text-xs text-gray-400">Total Commission</p>
+              <p className="text-xs text-[var(--color-ink-muted)]">Total Commission</p>
             </div>
           </CardContent>
         </Card>
@@ -156,7 +162,7 @@ export default function ReferralsPage() {
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <Filter className="w-4 h-4 text-gray-500 flex-shrink-0" />
+        <Filter className="w-4 h-4 text-[var(--color-ink-faint)] flex-shrink-0" />
         {filterTabs.map((tab) => (
           <Button
             key={tab.value}
@@ -165,8 +171,8 @@ export default function ReferralsPage() {
             onClick={() => setActiveFilter(tab.value)}
             className={`rounded-full px-4 text-sm whitespace-nowrap ${
               activeFilter === tab.value
-                ? "bg-gold/20 text-gold border border-gold/30"
-                : "text-gray-400 hover:text-white hover:bg-white/5"
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30"
+                : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/40"
             }`}
           >
             {tab.label}
@@ -175,27 +181,27 @@ export default function ReferralsPage() {
       </div>
 
       {/* Desktop Table */}
-      <Card className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden hidden md:block">
+      <Card className="border rounded-2xl overflow-hidden hidden md:block shadow-sm" style={raisedCardStyle}>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-white/10">
-                <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+              <tr className="border-b border-[var(--color-border-subtle)]">
+                <th className="text-left text-xs font-medium text-[var(--color-ink-faint)] uppercase tracking-wider px-6 py-4">
                   Student Name
                 </th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+                <th className="text-left text-xs font-medium text-[var(--color-ink-faint)] uppercase tracking-wider px-6 py-4">
                   Campus
                 </th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+                <th className="text-left text-xs font-medium text-[var(--color-ink-faint)] uppercase tracking-wider px-6 py-4">
                   Trip Name
                 </th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+                <th className="text-left text-xs font-medium text-[var(--color-ink-faint)] uppercase tracking-wider px-6 py-4">
                   Booking Date
                 </th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+                <th className="text-left text-xs font-medium text-[var(--color-ink-faint)] uppercase tracking-wider px-6 py-4">
                   Status
                 </th>
-                <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+                <th className="text-right text-xs font-medium text-[var(--color-ink-faint)] uppercase tracking-wider px-6 py-4">
                   Commission (₹)
                 </th>
               </tr>
@@ -207,18 +213,18 @@ export default function ReferralsPage() {
                 return (
                   <tr
                     key={referral.id}
-                    className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                    className="border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-border-subtle)]/25 transition-colors"
                   >
-                    <td className="px-6 py-4 text-sm text-white font-medium">
+                    <td className="px-6 py-4 text-sm text-[var(--color-ink)] font-medium">
                       {referral.studentName}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-300">
+                    <td className="px-6 py-4 text-sm text-[var(--color-ink-muted)]">
                       {referral.campus}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-300">
+                    <td className="px-6 py-4 text-sm text-[var(--color-ink-muted)]">
                       {referral.tripName}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-400">
+                    <td className="px-6 py-4 text-sm text-[var(--color-ink-faint)]">
                       {new Date(referral.bookingDate).toLocaleDateString("en-IN", {
                         day: "numeric",
                         month: "short",
@@ -233,7 +239,7 @@ export default function ReferralsPage() {
                         {referral.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-green-400 font-semibold text-right">
+                    <td className="px-6 py-4 text-sm text-emerald-600 dark:text-emerald-400 font-semibold text-right">
                       ₹{referral.commissionEarned.toLocaleString()}
                     </td>
                   </tr>
@@ -243,7 +249,7 @@ export default function ReferralsPage() {
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-6 py-12 text-center text-gray-500 text-sm"
+                    className="px-6 py-12 text-center text-[var(--color-ink-faint)] text-sm"
                   >
                     No referrals found for this filter.
                   </td>
@@ -262,15 +268,16 @@ export default function ReferralsPage() {
           return (
             <Card
               key={referral.id}
-              className="bg-white/5 border border-white/10 rounded-2xl"
+              className="border rounded-2xl shadow-sm"
+              style={raisedCardStyle}
             >
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-white font-medium text-sm">
+                    <p className="text-[var(--color-ink)] font-medium text-sm">
                       {referral.studentName}
                     </p>
-                    <p className="text-gray-500 text-xs">{referral.campus}</p>
+                    <p className="text-[var(--color-ink-faint)] text-xs">{referral.campus}</p>
                   </div>
                   <span
                     className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${cfg.color} ${cfg.bg}`}
@@ -280,12 +287,12 @@ export default function ReferralsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-400">{referral.tripName}</span>
-                  <span className="text-green-400 font-semibold">
+                  <span className="text-[var(--color-ink-muted)]">{referral.tripName}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                     ₹{referral.commissionEarned.toLocaleString()}
                   </span>
                 </div>
-                <p className="text-gray-500 text-xs">
+                <p className="text-[var(--color-ink-faint)] text-xs">
                   Booked:{" "}
                   {new Date(referral.bookingDate).toLocaleDateString("en-IN", {
                     day: "numeric",
@@ -298,7 +305,7 @@ export default function ReferralsPage() {
           );
         })}
         {filtered.length === 0 && (
-          <p className="text-center text-gray-500 text-sm py-8">
+          <p className="text-center text-[var(--color-ink-faint)] text-sm py-8">
             No referrals found for this filter.
           </p>
         )}

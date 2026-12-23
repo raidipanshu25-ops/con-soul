@@ -35,8 +35,8 @@ const toolkitSections: ToolkitSection[] = [
     title: "WhatsApp Group Announcements",
     description: "Copy & paste these into your college WhatsApp groups",
     icon: MessageCircle,
-    iconColor: "text-green-400",
-    iconBg: "bg-green-500/10",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    iconBg: "bg-emerald-500/10",
     blocks: [
       {
         id: "wa-1",
@@ -96,7 +96,7 @@ Book safely: consoulindia.social`,
     title: "Instagram Story Captions",
     description: "Ready-to-use captions for your IG stories and posts",
     icon: Instagram,
-    iconColor: "text-pink-400",
+    iconColor: "text-pink-600 dark:text-pink-400",
     iconBg: "bg-pink-500/10",
     blocks: [
       {
@@ -141,8 +141,8 @@ DM for promo code 🎒
     title: "Parent Safety Information Sheet",
     description: "Share with parents who want to know their kids are safe",
     icon: Shield,
-    iconColor: "text-gold",
-    iconBg: "bg-gold/10",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    iconBg: "bg-amber-500/10",
     blocks: [
       {
         id: "safety-1",
@@ -204,12 +204,18 @@ export default function ToolkitPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const raisedCardStyle = {
+    backgroundColor: "var(--color-canvas-raised)",
+    borderColor: "var(--color-border-subtle)",
+    color: "var(--color-ink)",
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Page Header */}
       <div>
-        <h2 className="text-2xl font-bold text-white">Marketing Toolkit</h2>
-        <p className="text-gray-400 mt-1">
+        <h2 className="text-2xl font-bold text-[var(--color-ink)]">Marketing Toolkit</h2>
+        <p className="text-[var(--color-ink-muted)] mt-1">
           Ready-to-share content for your campus promotions
         </p>
       </div>
@@ -225,10 +231,10 @@ export default function ToolkitPage() {
                 <SectionIcon className={`w-5 h-5 ${section.iconColor}`} />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">
+                <h3 className="text-lg font-bold text-[var(--color-ink)]">
                   {section.title}
                 </h3>
-                <p className="text-xs text-gray-500">{section.description}</p>
+                <p className="text-xs text-[var(--color-ink-faint)]">{section.description}</p>
               </div>
             </div>
 
@@ -237,22 +243,23 @@ export default function ToolkitPage() {
               {section.blocks.map((block) => (
                 <Card
                   key={block.id}
-                  className="bg-white/5 border border-white/10 rounded-2xl"
+                  className="border rounded-2xl shadow-sm"
+                  style={raisedCardStyle}
                 >
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-3 mb-3">
-                      <h4 className="text-sm font-semibold text-white">
+                      <h4 className="text-sm font-semibold text-[var(--color-ink)]">
                         {block.title}
                       </h4>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleCopy(block.content, block.id)}
-                        className="border-white/20 text-white hover:bg-white/10 flex-shrink-0"
+                        className="border-[var(--color-border-subtle)] bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)]/40 flex-shrink-0"
                       >
                         {copiedId === block.id ? (
                           <>
-                            <CheckCircle className="w-3.5 h-3.5 mr-1.5 text-green-400" />
+                            <CheckCircle className="w-3.5 h-3.5 mr-1.5 text-emerald-500" />
                             Copied
                           </>
                         ) : (
@@ -263,7 +270,7 @@ export default function ToolkitPage() {
                         )}
                       </Button>
                     </div>
-                    <pre className="text-sm text-gray-300 whitespace-pre-wrap font-sans leading-relaxed bg-black/30 rounded-xl p-4 border border-white/5">
+                    <pre className="text-sm text-[var(--color-ink-muted)] whitespace-pre-wrap font-sans leading-relaxed bg-[var(--color-canvas)] rounded-xl p-4 border border-[var(--color-border-subtle)]">
                       {block.content}
                     </pre>
                   </CardContent>

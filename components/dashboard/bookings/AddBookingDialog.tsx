@@ -627,7 +627,7 @@ export function AddBookingDialog({
                         <Button
                             type="submit"
                             disabled={submitting || !form.tripId}
-                            className="bg-gold hover:bg-yellow-600 text-black font-semibold"
+                            className="bg-amber-500 hover:bg-amber-600 text-black font-semibold"
                         >
                             {submitting ? (
                                 <span className="flex items-center gap-2">

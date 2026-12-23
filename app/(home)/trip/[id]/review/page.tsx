@@ -38,7 +38,7 @@ export default async function GuestReviewPage({ params }: { params: Promise<{ id
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                     <div className="absolute bottom-0 left-0 p-6 w-full text-center">
-                        <span className="text-gold text-sm font-semibold uppercase tracking-wider block mb-1">
+                        <span className="text-amber-400 text-sm font-semibold uppercase tracking-wider block mb-1">
                             Write a Review
                         </span>
                         <h1 className="text-2xl md:text-3xl font-display font-bold text-white">
