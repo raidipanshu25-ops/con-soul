@@ -133,34 +133,25 @@ a, button {
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-primary);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    --heading-bold: var(--font-inter), "Inter", sans-serif;
+    --font-heading: var(--font-inter), "Inter", sans-serif;
+    --font-display: var(--font-inter), "Inter", sans-serif;
+    --fpr1: var(--font-inter), "Inter", sans-serif;
+    --fpr1-bold: var(--font-inter), "Inter", sans-serif;
+    --heart: var(--font-inter), "Inter", sans-serif;
   }
-}
 
-/* Global Styles */
-body {
-  font-family: var(--font-primary);
-  background-color: var(--color-canvas);
-  color: var(--color-ink);
-}
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-primary);
+  }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-primary);
-  color: var(--color-ink);
-}
-
-p {
-  font-family: var(--font-primary);
-  line-height: 1.6;
-}
-
-/* Legacy font overrides — everything uses Inter now */
-body {
-  --heading-bold: var(--font-inter), "Inter", sans-serif;
-  --font-heading: var(--font-inter), "Inter", sans-serif;
-  --font-display: var(--font-inter), "Inter", sans-serif;
-  --fpr1: var(--font-inter), "Inter", sans-serif;
-  --fpr1-bold: var(--font-inter), "Inter", sans-serif;
-  --heart: var(--font-inter), "Inter", sans-serif;
+  p {
+    font-family: var(--font-primary);
+    line-height: 1.6;
+  }
 }
 
 /* Accent utility classes — monochrome */

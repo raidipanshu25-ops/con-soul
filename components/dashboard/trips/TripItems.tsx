@@ -147,8 +147,13 @@ const TripItems: React.FC<TripItemsProps> = ({
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-foreground" />
                 <span>
-                  {trip.startDate ? format(new Date(trip.startDate), 'MMM dd') : 'TBD'} -
-                  {trip.endDate ? format(new Date(trip.endDate), 'MMM dd, yyyy') : 'TBD'}
+                  {(() => {
+                    const start = trip.startDate ? new Date(trip.startDate) : null;
+                    const end = trip.endDate ? new Date(trip.endDate) : null;
+                    const startLabel = start && !isNaN(start.getTime()) ? format(start, 'MMM dd') : 'TBD';
+                    const endLabel = end && !isNaN(end.getTime()) ? format(end, 'MMM dd, yyyy') : 'TBD';
+                    return `${startLabel} - ${endLabel}`;
+                  })()}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -169,16 +174,16 @@ const TripItems: React.FC<TripItemsProps> = ({
             </p>
           </CardContent>
 
-          <CardFooter className="flex justify-between !gap-[0.2rem] !py-[1rem] px-[0.1rem] border-t border-white/10">
+          <CardFooter className="flex flex-wrap items-center justify-between gap-2 py-3 px-4 border-t border-white/10">
             {/* View Trip */}
-            <Link href={`/trip/${trip.id}`} target="_blank">
-              <Button variant="ghost" size="sm" className="flex items-center gap-2 text-gray-300 hover:text-foreground hover:bg-white/5">
+            <Link href={`/trip/${trip.id}`} target="_blank" rel="noopener noreferrer">
+              <Button variant="ghost" size="sm" className="flex items-center gap-1.5 text-gray-300 hover:text-foreground hover:bg-white/5">
                 <Eye className="w-4 h-4" />
                 View
               </Button>
             </Link>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {/* Edit Trip */}
               <Link href={`/dashboard/edit-trip/${trip.id}`}>
                 <Button variant="outline" size="sm" className="flex items-center gap-2 border-white/10 text-gray-300 hover:bg-white/5">

@@ -160,15 +160,13 @@ export default function CaptainsPage() {
 
       {/* ── Quick Contact ──────────────────────────────────────── */}
       <section className="container mx-auto max-w-4xl px-4 pb-20 text-center">
-        <a
-          href="https://wa.me/919999999999?text=Hi%2C%20I%27m%20interested%20in%20becoming%20a%20CONSOUL%20Trip%20Captain"
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href="/contact"
           className="inline-flex items-center gap-2 px-6 py-3 bg-foreground/[0.05] hover:bg-foreground/[0.1] border border-foreground/10 rounded-xl text-sm font-bold text-[var(--color-ink)] transition-all"
         >
-          <Phone className="w-4 h-4 text-emerald-400" />
-          Chat with the Captains Team on WhatsApp
-        </a>
+          <Phone className="w-4 h-4 text-emerald-500" />
+          Reach Out to the Captains Team
+        </Link>
       </section>
 
       <Footer />

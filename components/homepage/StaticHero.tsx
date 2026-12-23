@@ -6,26 +6,22 @@ import Image from "next/image";
 
 const CONSOUL_LETTERS = ["C", "O", "N", "S", "O", "U", "L", " ", "I", "N", "D", "I", "A"];
 const TAGLINE = "EVERY JOURNEY NEEDS DIRECTION";
-const DISCOVER_TEXT = "Discover Your Next Adventure";
 
 /**
- * Cinematic intro hero — Femur-style monochromatic.
- *
- * Sequence:
- *   Phase 0  (0ms)     – dark, background fades in
- *   Phase 1  (300ms)   – CONSOUL INDIA letters reveal staggered (centered)
- *   Phase 2  (2200ms)  – accent line + tagline starts typing
- *   Phase 3  (4500ms)  – tagline finished, brief pause
- *   Phase 4  (5500ms)  – CONSOUL + tagline slowly dim/vanish together
- *   Phase 5  (7000ms)  – "Discover Your Next Adventure" types in center
- *   Phase 6  (9500ms)  – scroll indicator + trust strip appear
+ * Cinematic intro hero — monochromatic.
+ * Honors prefers-reduced-motion by jumping straight to the final phase.
  */
 export function StaticHero() {
   const [phase, setPhase] = useState(0);
   const [taglineChars, setTaglineChars] = useState(0);
-  const [discoverChars, setDiscoverChars] = useState(0);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPhase(6);
+      setTaglineChars(TAGLINE.length);
+      return;
+    }
+
     const t1 = setTimeout(() => setPhase(1), 200);
     const t2 = setTimeout(() => setPhase(2), 1400);
     const t3 = setTimeout(() => setPhase(3), 2800);
@@ -38,8 +34,7 @@ export function StaticHero() {
 
   // Tagline typing (phase 2 → 3)
   useEffect(() => {
-    if (phase < 2) return;
-    if (taglineChars >= TAGLINE.length) return;
+    if (phase < 2 || taglineChars >= TAGLINE.length) return;
 
     const interval = setInterval(() => {
       setTaglineChars((prev) => {
@@ -50,21 +45,6 @@ export function StaticHero() {
 
     return () => clearInterval(interval);
   }, [phase, taglineChars]);
-
-  // "Discover Your Next Adventure" typing (phase 5)
-  useEffect(() => {
-    if (phase < 5) return;
-    if (discoverChars >= DISCOVER_TEXT.length) return;
-
-    const interval = setInterval(() => {
-      setDiscoverChars((prev) => {
-        if (prev >= DISCOVER_TEXT.length) { clearInterval(interval); return prev; }
-        return prev + 1;
-      });
-    }, 55);
-
-    return () => clearInterval(interval);
-  }, [phase, discoverChars]);
 
   const scrollToTrips = () => {
     document.getElementById("trip-cards")?.scrollIntoView({ behavior: "smooth" });

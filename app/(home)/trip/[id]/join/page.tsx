@@ -70,7 +70,7 @@ export default function JoinTripPage() {
                 <Header />
                 <main className="flex-grow flex items-center justify-center">
                     <div className="text-center">
-                        <div className="w-12 h-12 border-3 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                        <div className="w-12 h-12 border-[3px] border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                         <p className="text-sm uppercase tracking-wider text-[var(--color-ink-faint)]">Loading expedition...</p>
                     </div>
                 </main>

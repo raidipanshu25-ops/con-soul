@@ -43,14 +43,17 @@ export default function AmbassadorLayout({
     }
 
     if (status === "authenticated") {
-      // Check user role
+      // Fail closed: require explicit ok response with verified ambassador/admin role
       fetch("/api/user/profile")
-        .then((res) => res.json())
-        .then((data) => {
-          setUserRole(data.role || "customer");
-          setLoading(false);
+        .then(async (res) => {
+          if (!res.ok) throw new Error("Profile lookup failed");
+          const data = await res.json();
+          setUserRole(data?.role || "customer");
         })
         .catch(() => {
+          setUserRole("customer");
+        })
+        .finally(() => {
           setLoading(false);
         });
     }
@@ -64,8 +67,8 @@ export default function AmbassadorLayout({
     );
   }
 
-  // Non-ambassadors get shown an access-required prompt matching active light/dark mode
-  if (userRole && userRole !== "ambassador" && userRole !== "super_admin") {
+  // Non-ambassadors (or failed role checks) get shown an access-required prompt matching active light/dark mode
+  if (!userRole || (userRole !== "ambassador" && userRole !== "super_admin")) {
     return (
       <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] flex flex-col justify-between">
         <Header />
@@ -118,7 +121,7 @@ export default function AmbassadorLayout({
           </div>
 
           {/* Tabs - Horizontally scrollable on mobile */}
-          <div className="overflow-x-auto no-scrollbar -mb-px">
+          <div className="overflow-x-auto scrollbar-none -mb-px">
             <div className="flex gap-1 min-w-max">
               {ambassadorNavItems.map((item) => {
                 const isActive =

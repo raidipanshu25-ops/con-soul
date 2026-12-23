@@ -1,24 +1,57 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Mail } from 'lucide-react';
 
 export function NewsletterCapture() {
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [feedback, setFeedback] = useState('');
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
-    
+    const trimmed = email.trim();
+    if (!trimmed) return;
+
     setStatus('submitting');
-    setTimeout(() => {
-      setStatus('success');
-      setEmail('');
-      setTimeout(() => {
-        setStatus('idle');
-      }, 3000);
-    }, 1000);
+    setFeedback('');
+
+    try {
+      const res = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok || res.status === 409) {
+        setStatus('success');
+        setFeedback(
+          res.status === 409
+            ? "You're already on the list! We'll notify you when new trips drop."
+            : data?.message || "You're in! We'll notify you when new trips drop."
+        );
+        setEmail('');
+        if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => {
+          setStatus('idle');
+          setFeedback('');
+        }, 4000);
+      } else {
+        setStatus('error');
+        setFeedback(data?.error || 'Could not subscribe right now. Please try again.');
+      }
+    } catch {
+      setStatus('error');
+      setFeedback('Network error. Please try again.');
+    }
   };
 
   return (
@@ -42,14 +75,14 @@ export function NewsletterCapture() {
               Get notified about upcoming trips, exclusive early-bird discounts, and travel stories from the CONSOUL INDIA community.
             </p>
 
-            <form onSubmit={handleSubmit} className="w-full">
+            <form onSubmit={handleSubmit} className="w-full space-y-2">
               {status === 'success' ? (
                 <div className="flex items-center gap-3 p-4 rounded-2xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400">
                   <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white flex-shrink-0">
                     <Check size={18} strokeWidth={3} />
                   </div>
                   <p className="text-sm font-semibold">
-                    You&apos;re in! We&apos;ll notify you when new trips drop.
+                    {feedback}
                   </p>
                 </div>
               ) : (
@@ -59,7 +92,10 @@ export function NewsletterCapture() {
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (status === 'error') setStatus('idle');
+                      }}
                       placeholder="Enter your email address"
                       className="w-full py-2.5 bg-transparent text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:outline-none text-sm"
                       required
@@ -78,6 +114,9 @@ export function NewsletterCapture() {
                     )}
                   </button>
                 </div>
+              )}
+              {status === 'error' && feedback && (
+                <p className="text-xs font-medium text-red-500 pl-3">{feedback}</p>
               )}
             </form>
 

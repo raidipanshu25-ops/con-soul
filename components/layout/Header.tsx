@@ -59,16 +59,22 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    if (session.status === "authenticated") {
-      fetch("/api/user/profile")
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.role) setUserRole(data.role);
-        })
-        .catch(() => {});
-    } else if (session.status === "unauthenticated") {
-      setUserRole(null);
+    if (session.status !== "authenticated") {
+      if (session.status === "unauthenticated") {
+        setUserRole(null);
+      }
+      return;
     }
+
+    const controller = new AbortController();
+    fetch("/api/user/profile", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.role) setUserRole(data.role);
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
   }, [session.status]);
 
   const isAuthenticated = session.status === "authenticated";

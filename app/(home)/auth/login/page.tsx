@@ -19,7 +19,11 @@ function LoginForm() {
     const [error, setError] = useState("");
     const { data: session } = useSession();
 
-    const callbackUrl = searchParams.get("callbackUrl") || "/";
+    const rawCallback = searchParams.get("callbackUrl") || "/";
+    const callbackUrl =
+        rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+            ? rawCallback
+            : "/";
     const errorParam = searchParams.get("error");
 
     useEffect(() => {

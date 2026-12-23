@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/layout/Header";
@@ -439,7 +440,7 @@ export default function ProfilePage() {
                     <TabsContent value="support">
                         <div className="mt-4 space-y-4">
                             <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-xl overflow-hidden shadow-sm">
-                                <a href="/about" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
+                                <Link href="/about" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-blue-500/10 rounded-lg text-blue-600 dark:text-blue-400">
                                             <Info className="w-5 h-5" />
@@ -447,9 +448,9 @@ export default function ProfilePage() {
                                         <span className="text-[var(--color-ink)] font-medium">About CONSOUL INDIA</span>
                                     </div>
                                     <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
-                                </a>
+                                </Link>
 
-                                <a href="/privacy-policy" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
+                                <Link href="/privacy-policy" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
                                             <Shield className="w-5 h-5" />
@@ -457,9 +458,9 @@ export default function ProfilePage() {
                                         <span className="text-[var(--color-ink)] font-medium">Privacy Policy</span>
                                     </div>
                                     <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
-                                </a>
+                                </Link>
 
-                                <a href="/terms" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
+                                <Link href="/terms" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors border-b border-[var(--color-border-subtle)]">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-purple-500/10 rounded-lg text-purple-600 dark:text-purple-400">
                                             <FileText className="w-5 h-5" />
@@ -467,9 +468,9 @@ export default function ProfilePage() {
                                         <span className="text-[var(--color-ink)] font-medium">Terms &amp; Conditions</span>
                                     </div>
                                     <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
-                                </a>
+                                </Link>
 
-                                <a href="/refund-policy" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors">
+                                <Link href="/refund-policy" className="flex items-center justify-between p-4 hover:bg-[var(--color-border-subtle)]/30 transition-colors">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-amber-500/10 rounded-lg text-amber-600 dark:text-amber-400">
                                             <ShieldAlert className="w-5 h-5" />
@@ -477,7 +478,7 @@ export default function ProfilePage() {
                                         <span className="text-[var(--color-ink)] font-medium">Cancellation &amp; Refund Policy</span>
                                     </div>
                                     <ChevronRight className="w-5 h-5 text-[var(--color-ink-faint)]" />
-                                </a>
+                                </Link>
                             </div>
                         </div>
                     </TabsContent>

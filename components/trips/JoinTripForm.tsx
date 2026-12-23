@@ -214,11 +214,16 @@ export default function JoinTripForm({
             const totalAmount = getTotalAmount();
             const payableAmount = getPayableAmount();
 
-            // Step 1: Create Razorpay order on backend
+            // Step 1: Create Razorpay order on backend (amount is calculated server-side)
             const orderRes = await fetch("/api/razorpay/order", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ amount: payableAmount, tripId }),
+                body: JSON.stringify({
+                    tripId,
+                    ...(mode === "train" && formData.transportMode
+                        ? { transportMode: formData.transportMode }
+                        : {}),
+                }),
             });
 
             const orderData = await orderRes.json();

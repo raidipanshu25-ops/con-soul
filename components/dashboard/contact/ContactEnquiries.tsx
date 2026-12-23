@@ -39,18 +39,19 @@ export function ContactEnquiries() {
   };
 
   const handleEmail = (email: string, name: string) => {
-    const subject = `Regarding Your Project Inquiry - ${name}`;
-    const body = `Hello ${name},\n\nThank you for your interest in our tech solutions. We'd like to discuss your project requirements in detail.\n\nBest regards,\nTech Solutions Team`;
+    const subject = `Regarding Your CONSOUL INDIA Trip Enquiry - ${name}`;
+    const body = `Hello ${name},\n\nThank you for reaching out to CONSOUL INDIA Travel. We'd be happy to help you with your trip enquiry and share the latest batch details.\n\nBest regards,\nCONSOUL INDIA Travel Team`;
     window.location.href = `mailto:${email}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body)}`;
   };
 
   const handleWhatsApp = (mobile: string, name: string) => {
-    const message = `Hello ${name}, this is Tech Solutions Team regarding your enquiry about our digital services. We'd be happy to discuss your project requirements.`;
+    const message = `Hello ${name}, this is the CONSOUL INDIA Travel team regarding your trip enquiry. We'd be happy to help you with itinerary details and booking.`;
     window.open(
       `https://wa.me/${mobile}?text=${encodeURIComponent(message)}`,
-      "_blank"
+      "_blank",
+      "noopener,noreferrer"
     );
   };
 

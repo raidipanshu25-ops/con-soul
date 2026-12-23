@@ -187,7 +187,7 @@ export function ReviewCard({ review, index }: ReviewProps) {
 
                 {/* Photos */}
                 {review.images && review.images.length > 0 && (
-                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
                         {review.images.map((img, i) => (
                             <img 
                                 key={i} 

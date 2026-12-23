@@ -63,41 +63,41 @@ export function ReviewDetailsDialog({
           </div>
 
           {(review.certifiedHighlight || review.comment) && (
-            <div className="bg-gray-50 p-3 rounded-md">
-              <h3 className="font-semibold text-sm text-gray-500">Certified Highlight / Comment</h3>
-              <p className="mt-1 text-gray-800 italic">"{review.certifiedHighlight || review.comment}"</p>
+            <div className="bg-muted/60 p-3 rounded-md border border-border">
+              <h3 className="font-semibold text-sm text-muted-foreground">Certified Highlight / Comment</h3>
+              <p className="mt-1 text-foreground italic">"{review.certifiedHighlight || review.comment}"</p>
             </div>
           )}
 
           {review.honestTake && (
-            <div className="bg-red-50 p-3 rounded-md border border-red-100">
-              <h3 className="font-semibold text-sm text-red-600">Honest Take</h3>
-              <p className="mt-1 text-gray-800">{review.honestTake}</p>
+            <div className="bg-red-500/10 p-3 rounded-md border border-red-500/20">
+              <h3 className="font-semibold text-sm text-red-400">Honest Take</h3>
+              <p className="mt-1 text-foreground">{review.honestTake}</p>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            {review.vibeTags && review.vibeTags.length > 0 && (
-              <div>
-                <h3 className="font-semibold text-sm text-gray-500 mb-1">Vibe Tags</h3>
-                <div className="flex flex-wrap gap-1">
-                  {review.vibeTags.map(tag => (
-                    <span key={tag} className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">{tag}</span>
-                  ))}
+            <div className="grid grid-cols-2 gap-4">
+              {review.vibeTags && review.vibeTags.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-sm text-muted-foreground mb-1">Vibe Tags</h3>
+                  <div className="flex flex-wrap gap-1">
+                    {review.vibeTags.map(tag => (
+                      <span key={tag} className="text-xs bg-purple-500/15 text-purple-300 px-2 py-0.5 rounded-full">{tag}</span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-            
-            {(review.personalityBadge || review.fomoScore) && (
-              <div>
-                <h3 className="font-semibold text-sm text-gray-500 mb-1">Badges</h3>
-                <div className="flex flex-col gap-1">
-                  {review.personalityBadge && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded truncate">{review.personalityBadge.split('—')[0]}</span>}
-                  {review.fomoScore && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded truncate">{review.fomoScore.split('—')[0]}</span>}
+              )}
+              
+              {(review.personalityBadge || review.fomoScore) && (
+                <div>
+                  <h3 className="font-semibold text-sm text-muted-foreground mb-1">Badges</h3>
+                  <div className="flex flex-col gap-1">
+                    {review.personalityBadge && <span className="text-xs bg-blue-500/15 text-blue-300 px-2 py-0.5 rounded truncate">{review.personalityBadge.split('—')[0]}</span>}
+                    {review.fomoScore && <span className="text-xs bg-yellow-500/15 text-yellow-300 px-2 py-0.5 rounded truncate">{review.fomoScore.split('—')[0]}</span>}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
 
           {(review.squadChemistry !== undefined || review.consoulHost !== undefined || review.tripVibe !== undefined) && (
             <div>

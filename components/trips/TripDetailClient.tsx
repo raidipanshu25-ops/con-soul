@@ -8,6 +8,7 @@ import Footer from '@/components/layout/Footer';
 import Link from 'next/link';
 import BottomTabBar from '@/components/layout/BottomTabBar';
 import { normalizeTripForView, TripRecord as Trip } from '@/lib/trip-normalize';
+import { toast } from '@/hooks/use-toast';
 import {
   CheckCircle2,
   Clock,
@@ -264,7 +265,7 @@ export default function TripDetailClient({
       }
     };
     fetchData();
-  }, [hasInitialData, initialTrip?.id, params.id, session]);
+  }, [hasInitialData, initialTrip?.id, params.id, session?.user?.email]);
 
   const toggleDay = (day: number) => {
     setExpandedDays((prev) => { const next = new Set(prev); if (next.has(day)) next.delete(day); else next.add(day); return next; });
@@ -444,10 +445,17 @@ export default function TripDetailClient({
                 <button
                   onClick={() => {
                     if (navigator.share) {
-                      navigator.share({ title: currentTrip.title, url: window.location.href });
+                      navigator
+                        .share({ title: currentTrip.title, url: window.location.href })
+                        .catch((err) => {
+                          if (err?.name !== 'AbortError') {
+                            navigator.clipboard?.writeText(window.location.href).catch(() => {});
+                            toast({ title: 'Link copied', description: 'Trip link copied to clipboard.' });
+                          }
+                        });
                     } else {
-                      navigator.clipboard.writeText(window.location.href);
-                      alert('Trip link copied!');
+                      navigator.clipboard?.writeText(window.location.href).catch(() => {});
+                      toast({ title: 'Link copied', description: 'Trip link copied to clipboard.' });
                     }
                   }}
                   className="p-2.5 bg-black/40 backdrop-blur-md rounded-full border border-white/20 transition-all hover:bg-black/60 hover:scale-110"
@@ -579,7 +587,7 @@ export default function TripDetailClient({
                     const el = document.getElementById(`tab-section-${tab.id}`);
                     if (el) { const y = el.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: y, behavior: 'smooth' }); }
                   }}
-                  className={`py-4 text-sm md:text-base font-bold transition-all border-b-3 whitespace-nowrap cursor-pointer ${
+                  className={`py-4 text-sm md:text-base font-bold transition-all border-b-[3px] whitespace-nowrap cursor-pointer ${
                     activeTab === tab.id
                       ? 'text-orange-500 border-orange-500'
                       : 'text-[var(--color-ink-faint)] border-transparent hover:text-[var(--color-ink)]'
@@ -693,7 +701,7 @@ export default function TripDetailClient({
 
             {/* Itinerary heading — Contiki exact */}
             <h2 className="text-3xl md:text-4xl font-serif italic text-[var(--color-ink)]">
-              {currentTrip.itinerary?.length || 24}-Day Itinerary
+              {currentTrip.itinerary?.length || 0}-Day Itinerary
             </h2>
 
             {/* Day-by-day accordion — Contiki exact structure */}
@@ -719,7 +727,7 @@ export default function TripDetailClient({
                           </h3>
                           {/* Meal & experience tags */}
                           <div className="flex items-center gap-3 flex-wrap">
-                            {dayItem.meals.length > 0 && (
+                            {dayItem.meals?.length > 0 && (
                               <div className="flex items-center gap-1.5">
                                 <UtensilsCrossed className="w-4 h-4 text-orange-500" />
                                 <span className="text-xs text-[var(--color-ink-muted)] font-medium">{dayItem.meals.join(', ')}</span>
@@ -771,9 +779,11 @@ export default function TripDetailClient({
                               <div className="relative">
                                 <div className="absolute -left-[31px] top-3 w-4 h-4 rounded-full bg-orange-500" />
                                 <div className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-xl p-4 flex items-center gap-4">
-                                  <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0">
-                                    <img src={tripImages[dayItem.day % tripImages.length] || tripImages[0]} alt="" className="w-full h-full object-cover" />
-                                  </div>
+                                  {tripImages.length > 0 && (
+                                    <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0">
+                                      <img src={tripImages[dayItem.day % tripImages.length] || tripImages[0]} alt="" className="w-full h-full object-cover" />
+                                    </div>
+                                  )}
                                   <div>
                                     <p className="text-xs text-[var(--color-ink-faint)] uppercase tracking-wider mb-0.5">Included Experience</p>
                                     <p className="text-sm font-semibold text-orange-500">{dayItem.highlightExperience}</p>
@@ -1071,9 +1081,9 @@ export default function TripDetailClient({
 
             {/* Right: CTA buttons */}
             <div className="flex items-center gap-2 shrink-0">
-              <a href="https://wa.me/919999999999" target="_blank" rel="noopener noreferrer" className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--color-border-hover)] rounded-full text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)] transition-colors">
+              <Link href="/contact" className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--color-border-hover)] rounded-full text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-border-subtle)] transition-colors">
                 Ask Us <ChevronRight className="w-3 h-3" />
-              </a>
+              </Link>
               {getBookingCTA(true)}
             </div>
           </div>

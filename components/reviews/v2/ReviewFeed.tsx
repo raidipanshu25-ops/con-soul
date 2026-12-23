@@ -86,17 +86,9 @@ export function ReviewFeed({ reviews, tripId }: ReviewFeedProps) {
 
             {/* Scroll Feed */}
             <div 
-                className="flex flex-row overflow-x-auto gap-3 px-4 pb-4 snap-x snap-mandatory scroll-smooth"
-                style={{ 
-                    WebkitOverflowScrolling: 'touch',
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none',
-                }}
+                className="flex flex-row overflow-x-auto gap-3 px-4 pb-4 snap-x snap-mandatory scroll-smooth scrollbar-none"
+                style={{ WebkitOverflowScrolling: 'touch' }}
             >
-                <style dangerouslySetInnerHTML={{__html: `
-                    ::-webkit-scrollbar { display: none; }
-                `}} />
-                
                 {reviews.map((review, index) => (
                     <ReviewCard key={review.id} review={review} index={index} />
                 ))}

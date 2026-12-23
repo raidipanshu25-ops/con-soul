@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
   Copy,
@@ -229,32 +230,36 @@ export default function AmbassadorOverviewPage() {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Card className="border rounded-2xl shadow-sm hover:opacity-95 transition-opacity cursor-pointer" style={raisedCardStyle}>
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 bg-amber-500/10 rounded-xl">
-              <Users className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-            </div>
-            <div>
-              <h4 className="text-[var(--color-ink)] font-semibold">View Referrals</h4>
-              <p className="text-xs text-[var(--color-ink-muted)]">
-                Track bookings using your code
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border rounded-2xl shadow-sm hover:opacity-95 transition-opacity cursor-pointer" style={raisedCardStyle}>
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 bg-emerald-500/10 rounded-xl">
-              <Wallet className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div>
-              <h4 className="text-[var(--color-ink)] font-semibold">Request Payout</h4>
-              <p className="text-xs text-[var(--color-ink-muted)]">
-                Withdraw earnings via UPI
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <Link href="/ambassador/referrals" className="block">
+          <Card className="border rounded-2xl shadow-sm hover:opacity-95 transition-opacity cursor-pointer" style={raisedCardStyle}>
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="p-3 bg-amber-500/10 rounded-xl">
+                <Users className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <h4 className="text-[var(--color-ink)] font-semibold">View Referrals</h4>
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  Track bookings using your code
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link href="/ambassador/payouts" className="block">
+          <Card className="border rounded-2xl shadow-sm hover:opacity-95 transition-opacity cursor-pointer" style={raisedCardStyle}>
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="p-3 bg-emerald-500/10 rounded-xl">
+                <Wallet className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <h4 className="text-[var(--color-ink)] font-semibold">Request Payout</h4>
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  Withdraw earnings via UPI
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
     </div>
   );

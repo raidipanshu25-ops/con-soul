@@ -53,11 +53,17 @@ export function ProfileForm({
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="flex flex-col items-center gap-2">
             <div className="relative">
-              <img
-                src={profile.photo || "/placeholder-profile.png"}
-                alt="Profile"
-                className="w-32 h-32 rounded-full object-cover border-2 border-gray-200"
-              />
+              {profile.photo ? (
+                <img
+                  src={profile.photo}
+                  alt="Profile"
+                  className="w-32 h-32 rounded-full object-cover border-2 border-border"
+                />
+              ) : (
+                <div className="w-32 h-32 rounded-full bg-muted border-2 border-border flex items-center justify-center text-3xl font-bold text-muted-foreground">
+                  {(profile.name || "C").charAt(0).toUpperCase()}
+                </div>
+              )}
               {editMode && (
                 <Input
                   type="file"
@@ -138,7 +144,7 @@ export function ProfileForm({
             </div>
             <div className="md:col-span-2">
               <Label>Phone Numbers</Label>
-              {profile.phoneNumbers.map((phone: string, idx: number) => (
+              {(Array.isArray(profile.phoneNumbers) ? profile.phoneNumbers : [""]).map((phone: string, idx: number) => (
                 <div key={idx} className="flex items-center gap-2 mb-1">
                   <Input
                     value={phone}
@@ -152,11 +158,11 @@ export function ProfileForm({
                         size="sm"
                         variant="outline"
                         onClick={() => handleRemovePhone(idx)}
-                        disabled={profile.phoneNumbers.length === 1}
+                        disabled={(profile.phoneNumbers?.length || 1) === 1}
                       >
                         -
                       </Button>
-                      {idx === profile.phoneNumbers.length - 1 && (
+                      {idx === (profile.phoneNumbers?.length || 1) - 1 && (
                         <Button
                           type="button"
                           size="sm"

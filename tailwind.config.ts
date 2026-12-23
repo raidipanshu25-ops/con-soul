@@ -22,6 +22,9 @@ const config: Config = {
       },
       colors: {
         brand: '#1a1a1a',
+        gold: {
+          DEFAULT: '#D4AF37',
+        },
         canvas: 'var(--color-canvas)',
         'canvas-raised': 'var(--color-canvas-raised)',
         ink: 'var(--color-ink)',

@@ -59,14 +59,14 @@ export default function RefundPolicyPage() {
                 <div className="w-12 h-12 bg-foreground/10 rounded-full flex items-center justify-center">
                   <Calendar className="w-6 h-6 text-foreground" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-white">
+                <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                   Cancellation Timeline & Refund Structure
                 </h2>
               </div>
               
               <div className="grid md:grid-cols-3 gap-5 mt-6">
                 {/* Tier 1: > 15 days */}
-                <div className="bg-black/40 border border-green-500/20 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
+                <div className="bg-muted/40 border border-green-500/25 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
                   <div className="absolute top-0 right-0 px-2.5 py-0.5 bg-green-500/20 text-green-400 text-[11px] font-bold rounded-bl-lg">
                     Full Refund / Transfer
                   </div>
@@ -89,13 +89,13 @@ export default function RefundPolicyPage() {
                       </li>
                     </ul>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-white/5 text-xs font-semibold text-green-400">
+                  <div className="mt-4 pt-3 border-t border-border text-xs font-semibold text-green-600 dark:text-green-400">
                     Refund: 100% of balance
                   </div>
                 </div>
 
                 {/* Tier 2: 15 to 10 days */}
-                <div className="bg-black/40 border border-amber-500/30 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
+                <div className="bg-muted/40 border border-amber-500/30 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
                   <div className="absolute top-0 right-0 px-2.5 py-0.5 bg-amber-500/20 text-amber-400 text-[11px] font-bold rounded-bl-lg">
                     10% Refundable
                   </div>
@@ -118,13 +118,13 @@ export default function RefundPolicyPage() {
                       </li>
                     </ul>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-white/5 text-xs font-semibold text-amber-400">
+                  <div className="mt-4 pt-3 border-t border-border text-xs font-semibold text-amber-600 dark:text-amber-400">
                     Refund: 10% Registration Fee
                   </div>
                 </div>
 
                 {/* Tier 3: < 10 days */}
-                <div className="bg-black/40 border border-red-500/30 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
+                <div className="bg-muted/40 border border-red-500/30 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
                   <div className="absolute top-0 right-0 px-2.5 py-0.5 bg-red-500/20 text-red-400 text-[11px] font-bold rounded-bl-lg">
                     Non-Refundable
                   </div>
@@ -147,7 +147,7 @@ export default function RefundPolicyPage() {
                       </li>
                     </ul>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-white/5 text-xs font-semibold text-red-400">
+                  <div className="mt-4 pt-3 border-t border-border text-xs font-semibold text-red-600 dark:text-red-400">
                     Refund: 0% (Non-Refundable)
                   </div>
                 </div>

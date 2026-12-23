@@ -35,7 +35,7 @@ export function DashboardClientWrapper({
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black px-4">
+      <div className="dark min-h-screen flex items-center justify-center bg-black text-foreground px-4">
         {loadTimedOut ? (
           <ClerkLoadErrorNotice />
         ) : (
@@ -51,7 +51,7 @@ export function DashboardClientWrapper({
   return (
     <>
       <SignedIn>
-        <div className="min-h-screen bg-black">
+        <div className="dark min-h-screen bg-black text-foreground">
           <DashboardSidebar />
           <main className="lg:ml-[260px] min-h-screen">
             <div className="p-4 md:p-6 lg:p-8">
@@ -61,7 +61,7 @@ export function DashboardClientWrapper({
         </div>
       </SignedIn>
       <SignedOut>
-        <div className="min-h-screen flex items-center justify-center bg-black">
+        <div className="dark min-h-screen flex items-center justify-center bg-black text-foreground">
           <Suspense fallback={<div className="text-sm text-zinc-400">Loading sign in...</div>}>
             <CustomSignInForm />
           </Suspense>

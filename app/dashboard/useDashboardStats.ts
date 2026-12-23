@@ -27,9 +27,14 @@ export function useDashboardStats() {
     const now = Date.now();
 
     if (cached && cachedAt && now - Number(cachedAt) < CACHE_DURATION) {
-      setStats(JSON.parse(cached));
-      setLoading(false);
-      return;
+      try {
+        setStats(JSON.parse(cached));
+        setLoading(false);
+        return;
+      } catch {
+        sessionStorage.removeItem("dashboardStats");
+        sessionStorage.removeItem("dashboardStatsAt");
+      }
     }
 
     const fetchStats = async () => {
@@ -43,9 +48,9 @@ export function useDashboardStats() {
         ]);
 
         const [enquiries, tripsData, reviews] = await Promise.all([
-          enquiriesRes.json(),
-          tripsRes.json(),
-          reviewsRes.json(),
+          enquiriesRes.ok ? enquiriesRes.json() : [],
+          tripsRes.ok ? tripsRes.json() : { data: [] },
+          reviewsRes.ok ? reviewsRes.json() : [],
         ]);
 
         // Process enquiries

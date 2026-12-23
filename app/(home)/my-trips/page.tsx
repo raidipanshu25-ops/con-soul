@@ -213,7 +213,7 @@ export default function MyTripsPage() {
             </div>
 
             {/* Tabs */}
-            <div className="bg-background/95 border-b border-border sticky top-7 z-40 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="bg-background/95 border-b border-border sticky top-0 z-40 backdrop-blur supports-[backdrop-filter]:bg-background/60">
                 <div className="container mx-auto px-4">
                     <div className="flex gap-5 justify-end md:justify-center">
                         <button

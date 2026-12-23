@@ -14,45 +14,13 @@ import {
 } from "@/lib/seo";
 import NextTopLoader from 'nextjs-toploader';
 import localFont from 'next/font/local';
-import Script from 'next/script';
 import "./globals.css";
 
-
-
-const primaryFont = localFont({
-  src: '../public/fonts/seb-neue/SebneueRegular-eAGm.otf',
-  variable: '--fpr1',
-});
-const primaryFontBold = localFont({
-  src: '../public/fonts/seb-neue/SebneueExtrabold.otf',
-  variable: '--fpr1-bold',
-});
-const HeadingFontBold = localFont({
-  src: '../public/fonts/clear_metal.ttf',
-  variable: '--heading-bold',
-});
-const HeartAndLove = localFont({
-  src: '../public/fonts/heart.otf',
-  variable: '--heart',
-});
-
-// Self-hosted fonts via next/font/local (avoids Google Fonts network/loader crashes on build)
+// Self-hosted primary font via next/font/local (avoids Google Fonts network/loader crashes on build)
 const inter = localFont({
   src: '../public/fonts/google/inter-latin.woff2',
   weight: '300 900',
   variable: '--font-inter',
-  display: 'swap',
-});
-const montserrat = localFont({
-  src: '../public/fonts/google/montserrat-latin.woff2',
-  weight: '400 900',
-  variable: '--font-montserrat',
-  display: 'swap',
-});
-const anton = localFont({
-  src: '../public/fonts/google/anton-latin.woff2',
-  weight: '400',
-  variable: '--font-anton',
   display: 'swap',
 });
 
@@ -225,7 +193,7 @@ export default function RootLayout({
         {/* Google Analytics */}
         <GoogleAnalytics />
       </head>
-      <body className={`${primaryFont.variable} ${HeartAndLove.variable} ${HeadingFontBold.variable} ${primaryFontBold.variable} ${inter.variable} ${montserrat.variable} ${anton.variable} antialiased`}>
+      <body className={`${inter.variable} antialiased`}>
         <NextTopLoader showSpinner={false} />
 
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-black text-white dark:bg-white dark:text-black px-4 py-2 rounded-md z-50">

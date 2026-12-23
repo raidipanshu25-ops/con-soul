@@ -302,10 +302,10 @@ export default function PastTripPage() {
                                                 Write a Review
                                             </Button>
                                         </DialogTrigger>
-                                            <DialogContent className="bg-[#09090F] border-white/10 text-white sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+                                            <DialogContent className="bg-card border-border text-foreground sm:max-w-3xl max-h-[90vh] overflow-y-auto">
                                                 <DialogHeader>
-                                                    <DialogTitle className="text-2xl font-bold text-white">Write a Review</DialogTitle>
-                                                    <DialogDescription className="text-zinc-400">
+                                                    <DialogTitle className="text-2xl font-bold text-foreground">Write a Review</DialogTitle>
+                                                    <DialogDescription className="text-muted-foreground">
                                                         Tell us about your adventure on {trip.title}.
                                                     </DialogDescription>
                                                 </DialogHeader>

@@ -161,7 +161,7 @@ export default function ReferralsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
         <Filter className="w-4 h-4 text-[var(--color-ink-faint)] flex-shrink-0" />
         {filterTabs.map((tab) => (
           <Button

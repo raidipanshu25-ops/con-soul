@@ -189,19 +189,24 @@ export function PreviousTrips({ pastTrips, reviews }: PreviousTripsProps) {
                                             )}
                                         </div>
 
-                                        <div className="absolute bottom-0 left-0 right-0 p-6 translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
+                                        <div className="absolute bottom-0 left-0 right-0 p-6 md:translate-y-2 md:group-hover:translate-y-0 transition-transform duration-300">
                                             <h3 className="text-xl font-bold text-white mb-2 line-clamp-1 group-hover:text-amber-300 transition-colors">
                                                 {trip.title}
                                             </h3>
-                                            <div className="flex items-center gap-4 text-sm text-zinc-200 opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-75">
+                                            <div className="flex items-center gap-4 text-sm text-zinc-200 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 delay-75">
                                                 <div className="flex items-center gap-1.5">
                                                     <MapPin className="w-3.5 h-3.5 text-amber-400" />
                                                     <span className="line-clamp-1">{trip.destination}</span>
                                                 </div>
-                                                <div className="flex items-center gap-1.5">
-                                                    <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                                                    <span>{new Date(trip.endDate).getFullYear()}</span>
-                                                </div>
+                                                {(() => {
+                                                    const yr = trip.endDate ? new Date(trip.endDate).getFullYear() : NaN;
+                                                    return Number.isFinite(yr) ? (
+                                                        <div className="flex items-center gap-1.5">
+                                                            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                                                            <span>{yr}</span>
+                                                        </div>
+                                                    ) : null;
+                                                })()}
                                             </div>
                                         </div>
                                     </div>

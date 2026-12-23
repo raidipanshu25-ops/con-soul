@@ -279,8 +279,8 @@ export default function CustomSignInForm() {
           <p className="text-xs text-gray-300 leading-relaxed">
             {serverBounceDetected ? (
               <>
-                Your browser has an active Clerk session
-                {user?.primaryEmailAddress?.emailAddress ? ` (${user.primaryEmailAddress.emailAddress})` : ""}, but the server redirected <code className="text-amber-300">/dashboard</code> back here. Ensure <code className="text-amber-300">CLERK_SECRET_KEY</code> in Vercel matches your Production Clerk instance, or reset the session below.
+                Your browser has an active session
+                {user?.primaryEmailAddress?.emailAddress ? ` (${user.primaryEmailAddress.emailAddress})` : ""}, but access to the dashboard could not be verified. Please sign out and reset your session below, then sign in again.
               </>
             ) : (
               <>

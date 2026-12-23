@@ -57,7 +57,7 @@ export default function TermsPage() {
                 <div className="w-12 h-12 bg-foreground/10 rounded-full flex items-center justify-center">
                   <ShieldCheck className="w-6 h-6 text-foreground" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-white">
+                <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                   2. Booking & Payment Terms
                 </h2>
               </div>
@@ -80,12 +80,12 @@ export default function TermsPage() {
                 <div className="w-12 h-12 bg-foreground/10 rounded-full flex items-center justify-center">
                   <Clock className="w-6 h-6 text-foreground" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-white">
+                <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                   3. Cancellation & Non-Refundable Policy
                 </h2>
               </div>
               <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-2 mb-4">
-                <p className="text-sm md:text-base text-gray-200">
+                <p className="text-sm md:text-base text-foreground">
                   ⚠️ <strong className="text-foreground">Cancellation &amp; Registration Refund Tiers:</strong>
                 </p>
                 <ul className="text-xs md:text-sm text-muted-foreground space-y-1 pl-4 list-disc">
@@ -108,7 +108,7 @@ export default function TermsPage() {
                 <div className="w-12 h-12 bg-foreground/10 rounded-full flex items-center justify-center">
                   <AlertCircle className="w-6 h-6 text-foreground" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-white">
+                <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                   4. Traveler Identification & Conduct
                 </h2>
               </div>
@@ -131,7 +131,7 @@ export default function TermsPage() {
                 <div className="w-12 h-12 bg-foreground/10 rounded-full flex items-center justify-center">
                   <FileText className="w-6 h-6 text-foreground" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-white">
+                <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                   5. Itinerary & Train Delays
                 </h2>
               </div>
