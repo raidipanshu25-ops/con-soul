@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { sendBookingConfirmationEmail, sendRemainingPaymentEmail } from "@/lib/email";
-import { formatDateIN } from "@/lib/utils";
+import { formatTripDateRange } from "@/lib/booking-email-dispatch";
 import { normalizeEmail } from "@/lib/user-lookup";
 
 const ALLOWED_ADMIN_ROLES = new Set([
@@ -56,10 +56,7 @@ export async function POST(
         const tripData = tripDoc.data() || {};
         const tripName = String(tripData.title || tripData.name || "Your Trip");
         const tripDestination = tripData.destination ? String(tripData.destination) : undefined;
-        const tripDates =
-            tripData.startDate && tripData.endDate
-                ? `${formatDateIN(tripData.startDate)} – ${formatDateIN(tripData.endDate)}`
-                : undefined;
+        const tripDates = formatTripDateRange(tripData);
 
         const bookingsSnap = await db.collection("bookings").where("tripId", "==", id).get();
         const now = new Date().toISOString();
@@ -114,7 +111,13 @@ export async function POST(
                         seatNumber: b.seatNumber ? String(b.seatNumber) : undefined,
                         bookingId: docSnap.id,
                     });
-                    await docSnap.ref.update({ confirmationEmailSentAt: now });
+                    await docSnap.ref.update({
+                        confirmationEmailSentAt: now,
+                        lastEmailType: "confirmed",
+                        lastEmailProvider: res?.provider || "smtp",
+                        lastEmailAttemptAt: now,
+                        lastEmailError: null,
+                    });
                     results.push({
                         id: docSnap.id,
                         fullName,
@@ -124,13 +127,21 @@ export async function POST(
                         provider: res?.provider,
                     });
                 } catch (err) {
+                    const errMsg = err instanceof Error ? err.message : "Failed to send";
+                    await docSnap.ref
+                        .update({
+                            lastEmailType: "confirmed",
+                            lastEmailAttemptAt: now,
+                            lastEmailError: errMsg,
+                        })
+                        .catch(() => undefined);
                     results.push({
                         id: docSnap.id,
                         fullName,
                         email,
                         emailType: "confirmed",
                         ok: false,
-                        error: err instanceof Error ? err.message : "Failed to send",
+                        error: errMsg,
                     });
                 }
             } else if (isRemainingDue && (mode === "remaining" || mode === "both")) {
@@ -145,7 +156,13 @@ export async function POST(
                         amountPaid,
                         bookingId: docSnap.id,
                     });
-                    await docSnap.ref.update({ reminderEmailSentAt: now });
+                    await docSnap.ref.update({
+                        reminderEmailSentAt: now,
+                        lastEmailType: "remaining",
+                        lastEmailProvider: res?.provider || "smtp",
+                        lastEmailAttemptAt: now,
+                        lastEmailError: null,
+                    });
                     results.push({
                         id: docSnap.id,
                         fullName,
@@ -155,13 +172,21 @@ export async function POST(
                         provider: res?.provider,
                     });
                 } catch (err) {
+                    const errMsg = err instanceof Error ? err.message : "Failed to send";
+                    await docSnap.ref
+                        .update({
+                            lastEmailType: "remaining",
+                            lastEmailAttemptAt: now,
+                            lastEmailError: errMsg,
+                        })
+                        .catch(() => undefined);
                     results.push({
                         id: docSnap.id,
                         fullName,
                         email,
                         emailType: "remaining",
                         ok: false,
-                        error: err instanceof Error ? err.message : "Failed to send",
+                        error: errMsg,
                     });
                 }
             }

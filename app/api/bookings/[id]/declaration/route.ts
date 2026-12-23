@@ -6,6 +6,7 @@ import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { normalizeEmail } from "@/lib/user-lookup";
 import { getAadhaarSides } from "@/lib/aadhaar";
+import { sendDeclarationStatusEmail } from "@/lib/email";
 
 const declarationDetailsSchema = z
     .object({
@@ -166,9 +167,59 @@ async function handleDeclarationUpdate(
         await bookingRef.update(updates);
 
         const merged = { ...booking, ...updates };
+        const prevDeclStatus = String(booking.declarationStatus || "");
+        const prevDeclNote = String(booking.declarationAdminNote || "").trim();
+        const nextDeclStatus = String(updates.declarationStatus || "");
+        const nextDeclNote = String(updates.declarationAdminNote || "").trim();
+        const shouldNotifyDeclaration =
+            Boolean(userId) &&
+            (nextDeclStatus === "verified" || nextDeclStatus === "rejected") &&
+            (nextDeclStatus !== prevDeclStatus ||
+                (nextDeclStatus === "rejected" && nextDeclNote !== prevDeclNote));
+
+        let emailSent: boolean | undefined;
+        if (shouldNotifyDeclaration && booking.email) {
+            const tripDoc = booking.tripId
+                ? await db.collection("trips").doc(String(booking.tripId)).get()
+                : null;
+            const tripName = String(tripDoc?.data()?.title || tripDoc?.data()?.name || "Your Trip");
+            const mailNow = new Date().toISOString();
+            try {
+                const mailRes = await sendDeclarationStatusEmail({
+                    email: normalizeEmail(String(booking.email)),
+                    fullName: String(booking.fullName || "Traveler"),
+                    tripName,
+                    bookingId: id,
+                    status: nextDeclStatus as "verified" | "rejected",
+                    adminNote: nextDeclNote || undefined,
+                });
+                await bookingRef
+                    .update({
+                        declarationEmailSentAt: mailNow,
+                        lastEmailType: `declaration_${nextDeclStatus}`,
+                        lastEmailProvider: mailRes.provider,
+                        lastEmailAttemptAt: mailNow,
+                        lastEmailError: null,
+                    })
+                    .catch(() => undefined);
+                emailSent = true;
+            } catch (mailErr) {
+                const errMsg = mailErr instanceof Error ? mailErr.message : "Failed to send declaration email";
+                console.error(`[Declaration Email] Failed for ${id}:`, mailErr);
+                await bookingRef
+                    .update({
+                        lastEmailType: `declaration_${nextDeclStatus}`,
+                        lastEmailAttemptAt: mailNow,
+                        lastEmailError: errMsg,
+                    })
+                    .catch(() => undefined);
+                emailSent = false;
+            }
+        }
 
         return NextResponse.json({
             message: "Declaration updated successfully",
+            ...(emailSent !== undefined && { emailSent }),
             data: {
                 id,
                 passportPhotoUrl: merged.passportPhotoUrl || "",

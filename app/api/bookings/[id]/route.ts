@@ -4,6 +4,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { FieldValue } from "firebase-admin/firestore";
 import { auth } from "@clerk/nextjs/server";
+import {
+    dispatchBookingEmailAndLog,
+    type DispatchableBookingEmailStatus,
+} from "@/lib/booking-email-dispatch";
 
 // GET /api/bookings/[id] - Get single booking details
 export async function GET(
@@ -82,19 +86,58 @@ export async function PUT(
             });
         }
 
-        const updates: any = {
+        const trimmedSeat = typeof seatNumber === "string" ? seatNumber.trim() : "";
+        const updates: Record<string, unknown> = {
             status,
             updatedAt: new Date().toISOString()
         };
 
-        if (seatNumber) {
-            updates.seatNumber = seatNumber;
+        if (trimmedSeat) {
+            updates.seatNumber = trimmedSeat;
         }
 
         await bookingRef.update(updates);
 
+        const validEmailStatuses = new Set<DispatchableBookingEmailStatus>([
+            "confirmed",
+            "registrationConfirmed",
+            "admin_registered",
+            "rejected",
+            "pending",
+        ]);
+        const statusChanged = status !== oldStatus;
+        const seatChangedOnConfirmed =
+            status === "confirmed" &&
+            Boolean(trimmedSeat) &&
+            trimmedSeat !== String(bookingData?.seatNumber || "").trim();
+
+        let emailSent: boolean | undefined;
+        if (
+            (statusChanged || seatChangedOnConfirmed) &&
+            validEmailStatuses.has(status as DispatchableBookingEmailStatus)
+        ) {
+            const tripDoc = tripId ? await db.collection("trips").doc(tripId).get() : null;
+            const tripData = tripDoc?.exists ? tripDoc.data() : undefined;
+            const effectiveSeat = trimmedSeat || (bookingData?.seatNumber ? String(bookingData.seatNumber) : undefined);
+
+            const emailResult = await dispatchBookingEmailAndLog({
+                bookingRef,
+                bookingId: id,
+                email: bookingData?.email,
+                fullName: bookingData?.fullName,
+                tripData,
+                amount: Number(bookingData?.amount) || Number(tripData?.price) || 0,
+                amountPaid: Number(bookingData?.amountPaid) || 0,
+                status: status as DispatchableBookingEmailStatus,
+                seatNumber: effectiveSeat,
+                logPrefix: "[Status Update Email]",
+            });
+            emailSent = emailResult.ok;
+        }
+
         return NextResponse.json({
             message: "Booking updated successfully",
+            ...(emailSent !== undefined && { emailSent }),
             data: { id, ...updates }
         });
 

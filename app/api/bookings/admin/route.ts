@@ -4,8 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { auth } from "@clerk/nextjs/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { sendBookingConfirmationEmail } from "@/lib/email";
-import { formatDateIN } from "@/lib/utils";
+import { dispatchBookingEmailAndLog } from "@/lib/booking-email-dispatch";
 import { normalizeEmail } from "@/lib/user-lookup";
 
 // POST /api/bookings/admin — Admin creates a booking without Razorpay
@@ -156,24 +155,25 @@ export async function POST(request: NextRequest) {
             return newBookingRef.id;
         });
 
-        // Send confirmation email — awaited so Vercel lambda doesn't kill it before it sends
-        await sendBookingConfirmationEmail({
+        // Send booking email matching actual status (confirmed / registrationConfirmed / admin_registered)
+        const bookingRef = db.collection("bookings").doc(bookingId);
+        const emailResult = await dispatchBookingEmailAndLog({
+            bookingRef,
+            bookingId,
             email: normalizedEmail,
             fullName: trimmedName,
-            tripName: trip.title || trip.name || "Your Trip",
-            tripDestination: trip.destination,
-            tripDates: trip.startDate && trip.endDate
-                ? `${formatDateIN(trip.startDate)} – ${formatDateIN(trip.endDate)}`
-                : undefined,
+            tripData: trip,
             amount: totalAmount,
             amountPaid: paidAmount,
-            status: (bookingStatus === "confirmed" ? "confirmed" : "registrationConfirmed"),
+            status: bookingStatus as "confirmed" | "registrationConfirmed" | "admin_registered",
             seatNumber: bookingData.seatNumber as string | undefined,
-            bookingId: bookingId,
-        }).catch((err) => console.error("[Admin Booking Email] Failed to send:", err));
+            note: typeof note === "string" && note.trim() ? note.trim() : undefined,
+            logPrefix: "[Admin Booking Email]",
+        });
 
         return NextResponse.json({
             message: "Booking created successfully",
+            emailSent: emailResult.ok,
             data: {
                 id: bookingId,
                 ...bookingData,

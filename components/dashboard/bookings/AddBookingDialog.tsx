@@ -249,8 +249,12 @@ export function AddBookingDialog({
             const tripLabel =
                 activeTrip?.title || activeTrip?.name || "selected trip";
             toast({
-                title: "Booking Added",
-                description: `${trimmedName} is now booked on ${tripLabel} and visible in My Trips for ${normalizedEmail}.`,
+                title: data.emailSent === false ? "Booking Added (Email Failed)" : "Booking Added",
+                description:
+                    data.emailSent === false
+                        ? `${trimmedName} is booked on ${tripLabel}, but the email notification failed to send. Check email logs.`
+                        : `${trimmedName} is now booked on ${tripLabel} and visible in My Trips for ${normalizedEmail}.`,
+                variant: data.emailSent === false ? "destructive" : "default",
             });
 
             const createdId = data?.data?.id || "";

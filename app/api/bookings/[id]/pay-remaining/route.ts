@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { sendBookingConfirmationEmail } from "@/lib/email";
+import { dispatchBookingEmailAndLog } from "@/lib/booking-email-dispatch";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
-import { formatDateIN } from "@/lib/utils";
 import { normalizeEmail } from "@/lib/user-lookup";
 
 // POST /api/bookings/[id]/pay-remaining - Process remaining payment for a partial booking
@@ -81,13 +80,18 @@ export async function POST(
         let seatNumber: string = "";
 
         await db.runTransaction(async (t) => {
-            // Get next seat number inside transaction to prevent race conditions
-            const confirmedBookings = await t.get(
-                db.collection("bookings")
-                    .where("tripId", "==", tripId)
-                    .where("status", "==", "confirmed")
-            );
-            seatNumber = String(confirmedBookings.size + 1);
+            const existingSeat = typeof booking?.seatNumber === "string" ? booking.seatNumber.trim() : "";
+            if (existingSeat) {
+                seatNumber = existingSeat;
+            } else {
+                // Get next seat number inside transaction to prevent race conditions
+                const confirmedBookings = await t.get(
+                    db.collection("bookings")
+                        .where("tripId", "==", tripId)
+                        .where("status", "==", "confirmed")
+                );
+                seatNumber = String(confirmedBookings.size + 1);
+            }
 
             t.update(bookingRef, {
                 amountPaid: totalAmount,
@@ -105,24 +109,23 @@ export async function POST(
         const tripDoc = await tripRef2.get();
         const tripData = tripDoc.data();
 
-        await sendBookingConfirmationEmail({
+        const emailResult = await dispatchBookingEmailAndLog({
+            bookingRef,
+            bookingId: id,
             email: booking?.email,
             fullName: booking?.fullName,
-            tripName: tripData?.title || tripData?.name || "Your Trip",
-            tripDestination: tripData?.destination,
-            tripDates: tripData?.startDate && tripData?.endDate
-                ? `${formatDateIN(tripData.startDate)} – ${formatDateIN(tripData.endDate)}`
-                : undefined,
+            tripData,
             amount: totalAmount,
             amountPaid: totalAmount,
             status: "confirmed",
             seatNumber,
-            bookingId: id,
-        }).catch((err) => console.error("[Pay-Remaining Email] Failed to send:", err));
+            logPrefix: "[Pay-Remaining Email]",
+        });
 
         return NextResponse.json({
             success: true,
             message: "Remaining payment processed successfully",
+            emailSent: emailResult.ok,
             data: {
                 id,
                 amountPaid: totalAmount,

@@ -38,7 +38,14 @@ interface Booking {
     signedDeclarationUrl?: string;
     declarationStatus?: string;
     confirmationEmailSentAt?: string;
+    registrationEmailSentAt?: string;
     reminderEmailSentAt?: string;
+    statusEmailSentAt?: string;
+    ticketEmailSentAt?: string;
+    lastEmailType?: string;
+    lastEmailProvider?: string;
+    lastEmailAttemptAt?: string;
+    lastEmailError?: string | null;
 }
 
 function getEmailTargetKind(booking: Booking): "confirmed" | "remaining" | null {
@@ -122,9 +129,14 @@ export default function TripBookingsPage() {
             });
 
             if (res.ok) {
+                const data = await res.json().catch(() => ({}));
                 toast({
-                    title: "Success",
-                    description: "Booking confirmed successfully"
+                    title: data.emailSent === false ? "Confirmed (Email Failed)" : "Success",
+                    description:
+                        data.emailSent === false
+                            ? "Booking confirmed, but the confirmation email failed to send. Check email logs."
+                            : "Booking confirmed successfully",
+                    variant: data.emailSent === false ? "destructive" : "default",
                 });
                 setBookings(prev => prev.map(b =>
                     b.id === confirmingBooking.id
@@ -133,6 +145,7 @@ export default function TripBookingsPage() {
                 ));
                 setConfirmingBooking(null);
                 setSeatNumber("");
+                fetchBookings();
             } else {
                 throw new Error("Failed to confirm");
             }
@@ -158,13 +171,19 @@ export default function TripBookingsPage() {
             });
 
             if (res.ok) {
+                const data = await res.json().catch(() => ({}));
                 toast({
-                    title: "Success",
-                    description: "Booking rejected"
+                    title: data.emailSent === false ? "Rejected (Email Failed)" : "Success",
+                    description:
+                        data.emailSent === false
+                            ? "Booking rejected, but the status email failed to send."
+                            : "Booking rejected",
+                    variant: data.emailSent === false ? "destructive" : "default",
                 });
                 setBookings(prev => prev.map(b =>
                     b.id === bookingId ? { ...b, status: "rejected" } : b
                 ));
+                fetchBookings();
             }
         } catch (error) {
             toast({
@@ -931,13 +950,29 @@ function BookingCard({
                                                     : 'Declaration: Optional'}
                                 </span>
                             </div>
-                            {(booking.confirmationEmailSentAt || booking.reminderEmailSentAt) && (
+                            {(booking.lastEmailError ||
+                                booking.confirmationEmailSentAt ||
+                                booking.registrationEmailSentAt ||
+                                booking.reminderEmailSentAt ||
+                                booking.ticketEmailSentAt ||
+                                booking.statusEmailSentAt) && (
                                 <div className="flex items-center gap-2">
-                                    <Mail className="w-4 h-4 text-emerald-400" />
-                                    <span className="text-xs font-medium text-emerald-400">
-                                        {booking.confirmationEmailSentAt
-                                            ? `Confirmation sent ${new Date(booking.confirmationEmailSentAt).toLocaleDateString()}`
-                                            : `Reminder sent ${new Date(booking.reminderEmailSentAt!).toLocaleDateString()}`}
+                                    <Mail className={`w-4 h-4 ${booking.lastEmailError ? 'text-red-400' : 'text-emerald-400'}`} />
+                                    <span
+                                        className={`text-xs font-medium ${booking.lastEmailError ? 'text-red-400' : 'text-emerald-400'}`}
+                                        title={booking.lastEmailError || undefined}
+                                    >
+                                        {booking.lastEmailError
+                                            ? `Email failed: ${booking.lastEmailError.slice(0, 42)}`
+                                            : booking.confirmationEmailSentAt
+                                                ? `Confirmation sent ${new Date(booking.confirmationEmailSentAt).toLocaleDateString()}`
+                                                : booking.registrationEmailSentAt
+                                                    ? `Registration sent ${new Date(booking.registrationEmailSentAt).toLocaleDateString()}`
+                                                    : booking.ticketEmailSentAt
+                                                        ? `Ticket sent ${new Date(booking.ticketEmailSentAt).toLocaleDateString()}`
+                                                        : booking.reminderEmailSentAt
+                                                            ? `Reminder sent ${new Date(booking.reminderEmailSentAt).toLocaleDateString()}`
+                                                            : `Status email sent ${new Date(booking.statusEmailSentAt!).toLocaleDateString()}`}
                                     </span>
                                 </div>
                             )}

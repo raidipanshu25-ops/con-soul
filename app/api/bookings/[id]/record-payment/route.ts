@@ -4,8 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { auth } from "@clerk/nextjs/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { sendBookingConfirmationEmail } from "@/lib/email";
-import { formatDateIN } from "@/lib/utils";
+import { dispatchBookingEmailAndLog } from "@/lib/booking-email-dispatch";
 
 // POST /api/bookings/[id]/record-payment — Admin records cash/bank payment
 export async function POST(
@@ -36,20 +35,11 @@ export async function POST(
         }
 
         const bookingRef = db.collection("bookings").doc(id);
-        const bookingDoc = await bookingRef.get();
-
-        if (!bookingDoc.exists) {
-            return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-        }
-
-        const booking = bookingDoc.data()!;
-        const currentAmountPaid = booking.amountPaid || 0;
-        const totalAmount = booking.amount || 0;
-        const newAmountPaid = currentAmountPaid + amount;
+        const paymentAmount = Number(amount);
 
         // Build payment history entry
         const paymentEntry = {
-            amount,
+            amount: paymentAmount,
             method,
             date: new Date().toISOString(),
             recordedBy: "admin",
@@ -57,59 +47,100 @@ export async function POST(
             ...(note && { note }),
         };
 
-        // Determine new status
-        const isFullyPaid = newAmountPaid >= totalAmount;
+        let booking: Record<string, any> | null = null;
+        let newAmountPaid = 0;
+        let totalAmount = 0;
+        let isFullyPaid = false;
+        let nextStatus = "";
+        let assignedSeat: string | undefined;
 
-        const updates: Record<string, unknown> = {
-            amountPaid: newAmountPaid,
-            paymentStatus: isFullyPaid ? "paid" : "partial",
-            paymentHistory: FieldValue.arrayUnion(paymentEntry),
-            updatedAt: new Date().toISOString(),
-        };
+        await db.runTransaction(async (t) => {
+            const freshSnap = await t.get(bookingRef);
+            if (!freshSnap.exists) {
+                throw new Error("BOOKING_NOT_FOUND");
+            }
 
-        // Auto-confirm if fully paid
-        if (isFullyPaid && booking.status !== "confirmed") {
-            updates.status = "confirmed";
+            const fresh = freshSnap.data()!;
+            booking = fresh;
+            const currentAmountPaid = Number(fresh.amountPaid) || 0;
+            totalAmount = Number(fresh.amount) || 0;
+            newAmountPaid = currentAmountPaid + paymentAmount;
+            isFullyPaid = totalAmount > 0 ? newAmountPaid >= totalAmount : newAmountPaid > 0;
+
+            const updates: Record<string, any> = {
+                amountPaid: newAmountPaid,
+                paymentStatus: isFullyPaid ? "paid" : "partial",
+                paymentHistory: FieldValue.arrayUnion(paymentEntry),
+                updatedAt: new Date().toISOString(),
+            };
+
+            nextStatus = String(fresh.status || "");
+            const existingSeat = typeof fresh.seatNumber === "string" ? fresh.seatNumber.trim() : "";
+            assignedSeat = existingSeat || undefined;
+
+            // Auto-confirm and auto-assign seat if fully paid
+            if (isFullyPaid) {
+                if (fresh.status !== "confirmed") {
+                    updates.status = "confirmed";
+                    nextStatus = "confirmed";
+                }
+                if (!existingSeat && fresh.tripId) {
+                    const confirmedBookings = await t.get(
+                        db.collection("bookings")
+                            .where("tripId", "==", fresh.tripId)
+                            .where("status", "==", "confirmed")
+                    );
+                    assignedSeat = String(confirmedBookings.size + 1);
+                    updates.seatNumber = assignedSeat;
+                }
+            } else if (fresh.status === "admin_registered" || fresh.paymentStatus === "unpaid") {
+                // If was unpaid/admin_registered, move to registrationConfirmed at minimum
+                updates.status = "registrationConfirmed";
+                nextStatus = "registrationConfirmed";
+            }
+
+            t.update(bookingRef, updates);
+        });
+
+        if (!booking) {
+            return NextResponse.json({ error: "Booking not found" }, { status: 404 });
         }
 
-        // If was unpaid/admin_registered, move to registrationConfirmed at minimum
-        if (!isFullyPaid && (booking.status === "admin_registered" || booking.paymentStatus === "unpaid")) {
-            updates.status = "registrationConfirmed";
-        }
+        const bookingData = booking as Record<string, any>;
 
-        await bookingRef.update(updates);
-
-        // Send confirmation email — awaited so Vercel lambda doesn't kill it before it sends
-        const tripRef = db.collection("trips").doc(booking.tripId);
-        const tripDoc = await tripRef.get();
+        // Send confirmation/registration email — awaited and logged to Firestore
+        const tripDoc = await db.collection("trips").doc(bookingData.tripId).get();
         const tripData = tripDoc.data();
 
-        await sendBookingConfirmationEmail({
-            email: booking.email,
-            fullName: booking.fullName,
-            tripName: tripData?.title || tripData?.name || "Your Trip",
-            tripDestination: tripData?.destination,
-            tripDates: tripData?.startDate && tripData?.endDate
-                ? `${formatDateIN(tripData.startDate)} – ${formatDateIN(tripData.endDate)}`
-                : undefined,
+        const emailResult = await dispatchBookingEmailAndLog({
+            bookingRef,
+            bookingId: id,
+            email: bookingData.email,
+            fullName: bookingData.fullName,
+            tripData,
             amount: totalAmount,
             amountPaid: newAmountPaid,
             status: isFullyPaid ? "confirmed" : "registrationConfirmed",
-            seatNumber: booking.seatNumber as string | undefined,
-            bookingId: id,
-        }).catch((err) => console.error("[Record-Payment Email] Failed to send:", err));
+            seatNumber: assignedSeat,
+            logPrefix: "[Record-Payment Email]",
+        });
 
         return NextResponse.json({
             message: "Payment recorded successfully",
+            emailSent: emailResult.ok,
             data: {
                 id,
                 amountPaid: newAmountPaid,
                 remaining: Math.max(0, totalAmount - newAmountPaid),
                 paymentStatus: isFullyPaid ? "paid" : "partial",
-                status: updates.status || booking.status,
+                status: nextStatus || bookingData.status,
+                ...(assignedSeat && { seatNumber: assignedSeat }),
             },
         });
     } catch (error: unknown) {
+        if (error instanceof Error && error.message === "BOOKING_NOT_FOUND") {
+            return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+        }
         console.error("Error recording payment:", error);
         return NextResponse.json(
             { error: error instanceof Error ? error.message : "Failed to record payment" },

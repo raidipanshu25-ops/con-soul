@@ -4,9 +4,9 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { z } from "zod";
-import { sendBookingConfirmationEmail } from "@/lib/email";
+import { dispatchBookingEmailAndLog } from "@/lib/booking-email-dispatch";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
-import { formatDateIN } from "@/lib/utils";
+import { normalizeEmail } from "@/lib/user-lookup";
 
 const bookingSchema = z.object({
     tripId: z.string().min(1, "Trip ID is required"),
@@ -30,7 +30,10 @@ export async function POST(request: NextRequest) {
         const session = await getServerSession(authOptions);
         const body = await request.json();
 
-        if (!session || !session.user?.email || session.user.email !== body.email) {
+        const sessionEmail = session?.user?.email ? normalizeEmail(session.user.email) : "";
+        const requestEmail = typeof body?.email === "string" ? normalizeEmail(body.email) : "";
+
+        if (!session || !sessionEmail || sessionEmail !== requestEmail) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
@@ -47,7 +50,11 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const bookingData = validationResult.data;
+        const bookingData = {
+            ...validationResult.data,
+            email: normalizeEmail(validationResult.data.email),
+            fullName: validationResult.data.fullName.trim(),
+        };
 
         // Verify Razorpay payment signature
         const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -123,25 +130,24 @@ export async function POST(request: NextRequest) {
         const tripDoc = await tripRef.get();
         const tripData = tripDoc.data();
 
-        await sendBookingConfirmationEmail({
+        const emailResult = await dispatchBookingEmailAndLog({
+            bookingRef,
+            bookingId: bookingRef.id,
             email: bookingData.email,
             fullName: bookingData.fullName,
-            tripName: tripData?.title || tripData?.name || "Your Trip",
-            tripDestination: tripData?.destination,
-            tripDates: tripData?.startDate && tripData?.endDate
-                ? `${formatDateIN(tripData.startDate)} – ${formatDateIN(tripData.endDate)}`
-                : undefined,
+            tripData,
             amount: bookingData.amount,
             amountPaid: bookingData.amountPaid,
             status: bookingStatus as "registrationConfirmed" | "confirmed",
             seatNumber: newBooking.seatNumber as string | undefined,
-            bookingId: bookingRef.id,
-        }).catch((err) => console.error("[Booking Email] Failed to send:", err));
+            logPrefix: "[Booking Email]",
+        });
 
         return NextResponse.json(
             {
                 message: "Booking created successfully",
                 id: bookingRef.id,
+                emailSent: emailResult.ok,
                 data: { id: bookingRef.id, ...newBooking },
             },
             { status: 201 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import bcrypt from "bcryptjs";
 import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
+import { sendWelcomeEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
     try {
@@ -39,8 +40,35 @@ export async function POST(req: Request) {
 
         const docRef = await db.collection("users").add(newUser);
 
+        // Send welcome email — awaited so Vercel lambda finishes before response returns
+        const mailNow = new Date().toISOString();
+        let emailSent = false;
+        try {
+            const mailRes = await sendWelcomeEmail({
+                email: normalizedEmail,
+                name: newUser.name,
+            });
+            emailSent = true;
+            await docRef
+                .update({
+                    welcomeEmailSentAt: mailNow,
+                    welcomeEmailProvider: mailRes.provider,
+                    welcomeEmailError: null,
+                })
+                .catch(() => undefined);
+        } catch (mailErr) {
+            const errMsg = mailErr instanceof Error ? mailErr.message : "Failed to send welcome email";
+            console.error(`[Welcome Email] Failed for ${normalizedEmail}:`, mailErr);
+            await docRef
+                .update({
+                    welcomeEmailAttemptAt: mailNow,
+                    welcomeEmailError: errMsg,
+                })
+                .catch(() => undefined);
+        }
+
         return NextResponse.json(
-            { message: "User created successfully", userId: docRef.id },
+            { message: "User created successfully", userId: docRef.id, emailSent },
             { status: 201 }
         );
     } catch (error) {

@@ -69,15 +69,38 @@ export async function POST(request: NextRequest) {
                     updatedAt: new Date().toISOString(),
                 });
 
+                const emailNow = new Date().toISOString();
                 // Send train ticket email
-                await sendTrainTicketEmail({
-                    email: booking.email,
-                    tripName,
-                    tripDestination,
-                    passengerName: allotment.name,
-                    passengerAge: allotment.age,
-                    seatNumber: allotment.seatNumber,
-                });
+                try {
+                    const mailRes = await sendTrainTicketEmail({
+                        email: booking.email,
+                        tripName,
+                        tripDestination,
+                        passengerName: allotment.name,
+                        passengerAge: allotment.age,
+                        seatNumber: allotment.seatNumber,
+                        bookingId: allotment.bookingId,
+                    });
+                    await bookingRef
+                        .update({
+                            ticketEmailSentAt: emailNow,
+                            lastEmailType: "train_ticket",
+                            lastEmailProvider: mailRes.provider,
+                            lastEmailAttemptAt: emailNow,
+                            lastEmailError: null,
+                        })
+                        .catch(() => undefined);
+                } catch (mailErr) {
+                    const errMsg = mailErr instanceof Error ? mailErr.message : "Failed to send ticket email";
+                    await bookingRef
+                        .update({
+                            lastEmailType: "train_ticket",
+                            lastEmailAttemptAt: emailNow,
+                            lastEmailError: errMsg,
+                        })
+                        .catch(() => undefined);
+                    throw mailErr;
+                }
 
                 results.push({ bookingId: allotment.bookingId, status: "success" });
             } catch (err: unknown) {

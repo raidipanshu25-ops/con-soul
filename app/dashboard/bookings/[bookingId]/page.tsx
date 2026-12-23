@@ -48,6 +48,16 @@ interface BookingDetail {
     declarationStatus?: string;
     declarationAdminNote?: string;
     declarationVerifiedAt?: string;
+    confirmationEmailSentAt?: string;
+    registrationEmailSentAt?: string;
+    reminderEmailSentAt?: string;
+    statusEmailSentAt?: string;
+    ticketEmailSentAt?: string;
+    declarationEmailSentAt?: string;
+    lastEmailType?: string;
+    lastEmailProvider?: string;
+    lastEmailAttemptAt?: string;
+    lastEmailError?: string | null;
 }
 
 export default function BookingDetailPage() {
@@ -120,12 +130,18 @@ export default function BookingDetailPage() {
             });
 
             if (res.ok) {
+                const data = await res.json().catch(() => ({}));
                 toast({
-                    title: "Success",
-                    description: `Booking ${status} successfully`
+                    title: data.emailSent === false ? "Updated (Email Failed)" : "Success",
+                    description:
+                        data.emailSent === false
+                            ? `Booking ${status}, but the notification email failed to send.`
+                            : `Booking ${status} successfully`,
+                    variant: data.emailSent === false ? "destructive" : "default",
                 });
                 setBooking(prev => prev ? { ...prev, status, seatNumber: status === 'confirmed' ? seatNumber : undefined } : null);
                 setConfirming(false);
+                fetchBooking();
             } else {
                 throw new Error("Failed to update");
             }
@@ -153,12 +169,18 @@ export default function BookingDetailPage() {
             });
 
             if (res.ok) {
+                const data = await res.json().catch(() => ({}));
                 toast({
-                    title: "Success",
-                    description: "Booking updated successfully"
+                    title: data.emailSent === false ? "Updated (Email Failed)" : "Success",
+                    description:
+                        data.emailSent === false
+                            ? "Booking updated, but the status email failed to send."
+                            : "Booking updated successfully",
+                    variant: data.emailSent === false ? "destructive" : "default",
                 });
                 setBooking(prev => prev ? { ...prev, status: newStatus, seatNumber: newStatus === 'confirmed' ? seatNumber : undefined } : null);
                 setEditing(false);
+                fetchBooking();
             } else {
                 throw new Error("Failed to update");
             }
@@ -192,7 +214,14 @@ export default function BookingDetailPage() {
             });
             const data = await res.json();
             if (res.ok) {
-                toast({ title: 'Payment Recorded', description: `₹${recordPaymentData.amount} recorded. Remaining: ₹${data.data.remaining}` });
+                toast({
+                    title: data.emailSent === false ? 'Payment Recorded (Email Failed)' : 'Payment Recorded',
+                    description:
+                        data.emailSent === false
+                            ? `₹${recordPaymentData.amount} recorded (remaining: ₹${data.data.remaining}), but email failed to send.`
+                            : `₹${recordPaymentData.amount} recorded. Remaining: ₹${data.data.remaining}`,
+                    variant: data.emailSent === false ? 'destructive' : 'default',
+                });
                 setShowRecordPayment(false);
                 setRecordPaymentData({ amount: '', method: 'cash', reference: '', note: '' });
                 fetchBooking(); // refresh data
@@ -259,12 +288,23 @@ export default function BookingDetailPage() {
                     : null
             );
             toast({
-                title: nextStatus === 'verified' ? "Declaration Verified" : "Re-upload Requested",
+                title:
+                    data.emailSent === false
+                        ? nextStatus === 'verified'
+                            ? "Declaration Verified (Email Failed)"
+                            : "Re-upload Requested (Email Failed)"
+                        : nextStatus === 'verified'
+                            ? "Declaration Verified"
+                            : "Re-upload Requested",
                 description:
-                    nextStatus === 'verified'
-                        ? "Traveler's manually signed declaration is marked as Verified."
-                        : "Traveler will be asked to re-upload their signed declaration.",
+                    data.emailSent === false
+                        ? "Status saved, but the email notification failed to send."
+                        : nextStatus === 'verified'
+                            ? "Traveler's manually signed declaration is marked as Verified."
+                            : "Traveler will be asked to re-upload their signed declaration.",
+                variant: data.emailSent === false ? "destructive" : "default",
             });
+            fetchBooking();
         } catch (error: unknown) {
             toast({
                 title: "Error",
@@ -504,6 +544,46 @@ export default function BookingDetailPage() {
                                 <p className="text-white font-medium mt-1">
                                     {new Date(booking.createdAt).toLocaleString()}
                                 </p>
+                            </div>
+                            <div className="pt-3 border-t border-white/10 space-y-1.5">
+                                <Label className="text-gray-400">Automated Email Status</Label>
+                                {booking.lastEmailError ? (
+                                    <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded px-2.5 py-1.5 break-words">
+                                        Last email failed ({booking.lastEmailType || "email"}): {booking.lastEmailError}
+                                    </p>
+                                ) : booking.lastEmailAttemptAt ||
+                                  booking.confirmationEmailSentAt ||
+                                  booking.registrationEmailSentAt ||
+                                  booking.reminderEmailSentAt ||
+                                  booking.ticketEmailSentAt ||
+                                  booking.statusEmailSentAt ||
+                                  booking.declarationEmailSentAt ? (
+                                    <div className="text-xs text-emerald-400 space-y-0.5">
+                                        {booking.confirmationEmailSentAt && (
+                                            <p>✓ Confirmation sent {new Date(booking.confirmationEmailSentAt).toLocaleString()}</p>
+                                        )}
+                                        {booking.registrationEmailSentAt && (
+                                            <p>✓ Registration email sent {new Date(booking.registrationEmailSentAt).toLocaleString()}</p>
+                                        )}
+                                        {booking.reminderEmailSentAt && (
+                                            <p>✓ Balance reminder sent {new Date(booking.reminderEmailSentAt).toLocaleString()}</p>
+                                        )}
+                                        {booking.ticketEmailSentAt && (
+                                            <p>✓ Train ticket sent {new Date(booking.ticketEmailSentAt).toLocaleString()}</p>
+                                        )}
+                                        {booking.declarationEmailSentAt && (
+                                            <p>✓ Declaration update sent {new Date(booking.declarationEmailSentAt).toLocaleString()}</p>
+                                        )}
+                                        {booking.statusEmailSentAt && (
+                                            <p>✓ Status update sent {new Date(booking.statusEmailSentAt).toLocaleString()}</p>
+                                        )}
+                                        {booking.lastEmailProvider && (
+                                            <p className="text-gray-500">via {booking.lastEmailProvider}</p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-gray-500">No email delivery log recorded yet.</p>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
