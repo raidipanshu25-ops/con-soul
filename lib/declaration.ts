@@ -20,6 +20,7 @@ export interface DeclarationDetails {
 
 export interface DeclarationBookingFields extends AadhaarBookingFields {
     passportPhotoUrl?: string;
+    travelerSignatureUrl?: string;
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
@@ -48,7 +49,7 @@ export const DECLARATION_CLAUSES: { title: string; text: string }[] = [
 ];
 
 /**
- * Derive normalized workflow state for the optional traveler self-declaration & signed copy verification.
+ * Derive normalized workflow state for the mandatory traveler self-declaration & verification.
  */
 export function getDeclarationState(
     booking?: DeclarationBookingFields | null

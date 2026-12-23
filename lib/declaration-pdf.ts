@@ -15,6 +15,7 @@ export interface DeclarationPdfInput {
     hasAadhaarFront: boolean;
     hasAadhaarBack: boolean;
     hasPassportPhoto: boolean;
+    hasSignature?: boolean;
     details?: DeclarationDetails;
 }
 
@@ -28,8 +29,10 @@ interface LoadedImage {
 async function fetchImageDataUrl(
     url: string,
     maxDimension = 1200,
-    circularLogoCrop = false
+    options?: { circularLogoCrop?: boolean; losslessPng?: boolean }
 ): Promise<LoadedImage | null> {
+    const circularLogoCrop = Boolean(options?.circularLogoCrop);
+    const losslessPng = Boolean(options?.losslessPng);
     try {
         const res = await fetch(url, { credentials: "include" });
         if (!res.ok) return null;
@@ -57,6 +60,9 @@ async function fetchImageDataUrl(
 
             const ctx = canvas.getContext("2d");
             if (!ctx) return null;
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
 
             if (circularLogoCrop) {
                 const size = canvas.width;
@@ -88,8 +94,17 @@ async function fetchImageDataUrl(
             ctx.fillRect(0, 0, targetWidth, targetHeight);
             ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
+            if (losslessPng) {
+                return {
+                    dataUrl: canvas.toDataURL("image/png"),
+                    format: "PNG",
+                    width: targetWidth,
+                    height: targetHeight,
+                };
+            }
+
             return {
-                dataUrl: canvas.toDataURL("image/jpeg", 0.92),
+                dataUrl: canvas.toDataURL("image/jpeg", 0.95),
                 format: "JPEG",
                 width: targetWidth,
                 height: targetHeight,
@@ -175,16 +190,19 @@ export async function downloadDeclarationPdf(
 ): Promise<void> {
     const assetBase = `/api/bookings/${encodeURIComponent(input.bookingId)}/declaration-assets`;
 
-    const [logoImg, frontImg, backImg, photoImg] = await Promise.all([
-        fetchImageDataUrl("/images/logo.png", 320, true),
+    const [logoImg, frontImg, backImg, photoImg, signatureImg] = await Promise.all([
+        fetchImageDataUrl("/images/logo.png", 320, { circularLogoCrop: true }),
         input.hasAadhaarFront
-            ? fetchImageDataUrl(`${assetBase}?asset=front`)
+            ? fetchImageDataUrl(`${assetBase}?asset=front`, 1600)
             : Promise.resolve(null),
         input.hasAadhaarBack
-            ? fetchImageDataUrl(`${assetBase}?asset=back`)
+            ? fetchImageDataUrl(`${assetBase}?asset=back`, 1600)
             : Promise.resolve(null),
         input.hasPassportPhoto
-            ? fetchImageDataUrl(`${assetBase}?asset=photo`, 700)
+            ? fetchImageDataUrl(`${assetBase}?asset=photo`, 1200)
+            : Promise.resolve(null),
+        input.hasSignature
+            ? fetchImageDataUrl(`${assetBase}?asset=signature`, 2000, { losslessPng: true })
             : Promise.resolve(null),
     ]);
 
@@ -200,23 +218,16 @@ export async function downloadDeclarationPdf(
 
     // Website Header Brand Lockup: Circular Logo + CONSOUL (black only, no extra subtitles)
     if (logoImg) {
-        doc.addImage(logoImg.dataUrl, logoImg.format, margin, 14, 12, 12);
+        doc.addImage(logoImg.dataUrl, logoImg.format, margin, 13, 12, 12);
     }
 
     const brandX = logoImg ? margin + 15.5 : margin;
     doc.setTextColor(0, 0, 0);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
-    doc.text("CONSOUL", brandX, 21.8);
+    doc.text("CONSOUL", brandX, 20.8);
 
-    // Minimal Right Header: Document Title + Reference Metadata
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(0, 0, 0);
-    doc.text("TRAVELER SELF-DECLARATION FORM", margin + contentWidth, 17.5, {
-        align: "right",
-    });
-
+    // Minimal Right Header: Reference Metadata Only (Title shifted centered below the black border line)
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(50, 50, 50);
@@ -225,11 +236,11 @@ export async function downloadDeclarationPdf(
         month: "short",
         year: "numeric",
     });
-    doc.text(`Booking ID: ${input.bookingId}   |   Date: ${issuedDate}`, margin + contentWidth, 22.5, {
+    doc.text(`Booking ID: ${input.bookingId}   |   Date: ${issuedDate}`, margin + contentWidth, 18.2, {
         align: "right",
     });
     if (input.tripDates) {
-        doc.text(`Trip Dates: ${input.tripDates}`, margin + contentWidth, 26.8, {
+        doc.text(`Trip Dates: ${input.tripDates}`, margin + contentWidth, 22.8, {
             align: "right",
         });
     }
@@ -237,10 +248,18 @@ export async function downloadDeclarationPdf(
     // Crisp monochrome header separator
     doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.5);
-    doc.line(margin, 31, margin + contentWidth, 31);
+    doc.line(margin, 29, margin + contentWidth, 29);
 
-    // 1. TOP SECTION — AADHAAR CARD FIRST (8mm below header line)
-    let y = 39;
+    // Centered Title right below the black border line
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11.5);
+    doc.setTextColor(0, 0, 0);
+    doc.text("TRAVELLER SELF-DECLARATION FORM", pageWidth / 2, 36.5, {
+        align: "center",
+    });
+
+    // 1. TOP SECTION — AADHAAR CARD FIRST
+    let y = 45;
     drawMonochromeSectionHeading(
         doc,
         "1. IDENTITY VERIFICATION (AADHAAR CARD)",
@@ -378,14 +397,6 @@ export async function downloadDeclarationPdf(
         doc.line(fx, fy + rowH, fx + fw, fy + rowH);
     };
 
-    const seatLabel =
-        [
-            input.seatNumber ? `Seat ${input.seatNumber}` : "",
-            input.transportMode ? input.transportMode.toUpperCase() : "",
-        ]
-            .filter(Boolean)
-            .join("  •  ") || "Standard Allocation";
-
     const expeditionText = [input.tripTitle, input.tripDestination]
         .filter(Boolean)
         .join("  —  ");
@@ -408,8 +419,7 @@ export async function downloadDeclarationPdf(
     drawField(margin, y, halfColW, "FULL NAME", input.fullName);
     drawField(rightColX, y, halfColW, "MOBILE NUMBER", input.mobileNo);
 
-    drawField(margin, y + rowH, halfColW, "EMAIL ADDRESS", input.email);
-    drawField(rightColX, y + rowH, halfColW, "SEAT & TRANSPORT", seatLabel);
+    drawField(margin, y + rowH, detailsW, "EMAIL ADDRESS", input.email);
 
     drawField(margin, y + rowH * 2, detailsW, "TRIP & DESTINATION", expeditionText);
 
@@ -472,65 +482,65 @@ export async function downloadDeclarationPdf(
         y += lines.length * 3.5 + 4.4;
     }
 
-    // 4. DECLARANT & GUARDIAN SIGNATURES
-    if (y > 240) {
+    // 4. TRAVELER SIGNATURE (Parent signature removed; high-quality PNG signature embedded when uploaded)
+    if (y > 236) {
         doc.addPage();
         doc.setDrawColor(0, 0, 0);
         doc.setLineWidth(0.5);
         doc.line(margin, 14, margin + contentWidth, 14);
         y = 22;
     } else {
-        y = Math.max(y + 5, 240);
+        y = Math.max(y + 5, 238);
     }
 
     drawMonochromeSectionHeading(
         doc,
-        "4. DECLARANT & GUARDIAN SIGNATURES",
+        "4. TRAVELER SIGNATURE",
         margin,
         y,
         contentWidth
     );
 
-    const sigGap = 16;
-    const sigW = (contentWidth - sigGap) / 2; // 81mm each
-    const sigLineY = y + 23;
+    const sigBoxW = 86;
+    const sigBoxH = 22;
+    const sigBoxY = y + 5.5;
+    const sigLineY = sigBoxY + sigBoxH + 1;
 
-    // Left Signature (Traveler)
+    if (signatureImg) {
+        const fittedSig = fitIntoBox(
+            signatureImg.width,
+            signatureImg.height,
+            margin,
+            sigBoxY,
+            sigBoxW,
+            sigBoxH
+        );
+        doc.addImage(
+            signatureImg.dataUrl,
+            signatureImg.format,
+            fittedSig.x,
+            fittedSig.y,
+            fittedSig.w,
+            fittedSig.h
+        );
+    }
+
     doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.35);
-    doc.line(margin, sigLineY, margin + sigW, sigLineY);
+    doc.line(margin, sigLineY, margin + sigBoxW, sigLineY);
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.8);
+    doc.setFontSize(8);
     doc.setTextColor(0, 0, 0);
-    doc.text("Traveler Signature (Sign Manually in Ink)", margin, sigLineY + 4.5);
+    doc.text("Traveler Signature", margin, sigLineY + 4.5);
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.2);
+    doc.setFontSize(7.4);
     doc.setTextColor(38, 38, 38);
     doc.text(
-        `Name: ${input.fullName}     •     Date: ____ / ____ / 202__`,
+        `Name: ${input.fullName}     •     Place: ${input.details?.place?.trim() || "______________"}     •     Date: ${issuedDate}`,
         margin,
-        sigLineY + 9
-    );
-
-    // Right Signature (Guardian / Emergency)
-    const sigRightX = margin + sigW + sigGap;
-    doc.setDrawColor(0, 0, 0);
-    doc.line(sigRightX, sigLineY, sigRightX + sigW, sigLineY);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.8);
-    doc.setTextColor(0, 0, 0);
-    doc.text("Parent / Guardian / Emergency Signature", sigRightX, sigLineY + 4.5);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.2);
-    doc.setTextColor(38, 38, 38);
-    doc.text(
-        `Place: ${input.details?.place?.trim() || "______________"}     •     Phone: ${input.details?.emergencyContactPhone?.trim() || "____________"}`,
-        sigRightX,
-        sigLineY + 9
+        sigLineY + 9.2
     );
 
     // Plain Monochrome Instruction Line
@@ -538,7 +548,9 @@ export async function downloadDeclarationPdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.8);
     doc.text(
-        "Print this form, sign manually in ink, and upload a clear photo in My Trips on consoulindia.social.",
+        signatureImg
+            ? "Mandatory self-declaration — review details and upload the final signed copy in My Trips on consoulindia.social."
+            : "Mandatory self-declaration — upload your clear signature or print & sign in ink, then upload in My Trips on consoulindia.social.",
         pageWidth / 2,
         287,
         { align: "center" }

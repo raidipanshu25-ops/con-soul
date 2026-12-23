@@ -38,6 +38,7 @@ import {
 export interface DeclarationResult {
     id: string;
     passportPhotoUrl: string;
+    travelerSignatureUrl: string;
     declarationDetails: DeclarationDetails;
     signedDeclarationUrl: string;
     signedDeclarationUploadedAt: string;
@@ -62,6 +63,7 @@ interface TravelerDeclarationDialogProps {
         seatNumber?: string;
         transportMode?: string;
         passportPhotoUrl?: string;
+        travelerSignatureUrl?: string;
         declarationDetails?: DeclarationDetails;
         signedDeclarationUrl?: string;
         signedDeclarationUploadedAt?: string;
@@ -110,6 +112,9 @@ export function TravelerDeclarationDialog({
     const [passportPhotoUrl, setPassportPhotoUrl] = useState(
         booking.passportPhotoUrl || ""
     );
+    const [signatureUrl, setSignatureUrl] = useState(
+        booking.travelerSignatureUrl || ""
+    );
     const [signedUrl, setSignedUrl] = useState(
         booking.signedDeclarationUrl || ""
     );
@@ -126,6 +131,7 @@ export function TravelerDeclarationDialog({
     });
 
     const [uploadingPhoto, setUploadingPhoto] = useState(false);
+    const [uploadingSignature, setUploadingSignature] = useState(false);
     const [uploadingSigned, setUploadingSigned] = useState(false);
     const [downloadingPdf, setDownloadingPdf] = useState(false);
     const [savingDetails, setSavingDetails] = useState(false);
@@ -133,6 +139,7 @@ export function TravelerDeclarationDialog({
     useEffect(() => {
         if (!open) return;
         setPassportPhotoUrl(booking.passportPhotoUrl || "");
+        setSignatureUrl(booking.travelerSignatureUrl || "");
         setSignedUrl(booking.signedDeclarationUrl || "");
         setDeclarationStatus(booking.declarationStatus || "pending");
         setAdminNote(booking.declarationAdminNote || "");
@@ -259,6 +266,57 @@ export function TravelerDeclarationDialog({
         }
     };
 
+    const handleSignatureFile = async (file: File) => {
+        if (!hasUploadedAadhaar) {
+            toast({
+                title: "Upload Aadhaar First",
+                description: "Please upload your Aadhaar card before uploading your signature.",
+                variant: "destructive",
+            });
+            return;
+        }
+        if (!file.type.startsWith("image/")) {
+            toast({
+                title: "Invalid Image",
+                description: "Please select a clear image file (PNG, JPG, or WebP) of your signature.",
+                variant: "destructive",
+            });
+            return;
+        }
+        if (file.size > MAX_IMAGE_SIZE_BYTES) {
+            toast({
+                title: "File Too Large",
+                description: "Please use a signature image smaller than 15 MB.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setUploadingSignature(true);
+        try {
+            // Sends original unmodified File bytes to ImgBB so ink strokes stay sharp at high resolution
+            const uploaded = await uploadImageToImgBB(file);
+            const updated = await persistDeclaration({
+                travelerSignatureUrl: uploaded.url,
+                declarationDetails: details,
+            });
+            setSignatureUrl(updated.travelerSignatureUrl);
+            toast({
+                title: "Signature Uploaded",
+                description: "High-quality signature added to your declaration and PDF.",
+            });
+        } catch (err: unknown) {
+            toast({
+                title: "Upload Failed",
+                description:
+                    err instanceof Error ? err.message : "Could not upload signature image.",
+                variant: "destructive",
+            });
+        } finally {
+            setUploadingSignature(false);
+        }
+    };
+
     const handleDownloadPdf = async () => {
         if (!canDownload) return;
         setDownloadingPdf(true);
@@ -270,14 +328,13 @@ export function TravelerDeclarationDialog({
                 email: booking.email,
                 mobileNo: booking.mobileNo,
                 aadhaarNo: booking.aadhaarNo,
-                seatNumber: booking.seatNumber,
-                transportMode: booking.transportMode,
                 tripTitle: trip?.title || "CONSOUL Expedition",
                 tripDestination: trip?.destination,
                 tripDates: formatTripDates(trip?.startDate, trip?.endDate),
                 hasAadhaarFront: Boolean(frontUrl),
                 hasAadhaarBack: Boolean(backUrl),
                 hasPassportPhoto: Boolean(passportPhotoUrl),
+                hasSignature: Boolean(signatureUrl),
                 details,
             });
             toast({
@@ -345,6 +402,7 @@ export function TravelerDeclarationDialog({
     };
 
     const photoInputId = `declaration-photo-${booking.id}`;
+    const signatureInputId = `declaration-signature-${booking.id}`;
     const signedInputId = `declaration-signed-${booking.id}`;
     const tripDatesText = formatTripDates(trip?.startDate, trip?.endDate);
 
@@ -352,7 +410,7 @@ export function TravelerDeclarationDialog({
         <Dialog
             open={open}
             onOpenChange={(next) =>
-                !uploadingPhoto && !uploadingSigned && !downloadingPdf && onOpenChange(next)
+                !uploadingPhoto && !uploadingSignature && !uploadingSigned && !downloadingPdf && onOpenChange(next)
             }
         >
             <DialogContent className="bg-background border-border text-foreground max-w-4xl max-h-[94vh] overflow-y-auto p-4 sm:p-6">
@@ -379,11 +437,11 @@ export function TravelerDeclarationDialog({
                                     ? "Submitted — Awaiting Admin Check"
                                     : progressState === "rejected"
                                         ? "Re-upload Requested"
-                                        : "Optional / Recommended"}
+                                        : "Mandatory"}
                         </span>
                     </div>
                     <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
-                        Authentic trip declaration: your Aadhaar appears on top, details & passport photo right below, followed by safety/calamity indemnity clauses. Paste your photo to download, print & sign manually, then upload for admin verification.
+                        Mandatory trip declaration: your Aadhaar appears on top, details &amp; passport photo right below, followed by safety/calamity indemnity clauses and your high-quality uploaded signature. Complete, download, and upload the signed declaration for admin verification.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -535,9 +593,6 @@ export function TravelerDeclarationDialog({
                                     </span>
                                 </div>
                                 <div className="text-left sm:text-right text-[11px] text-neutral-700 space-y-0.5">
-                                    <p className="font-bold text-black uppercase tracking-wide text-xs">
-                                        Traveler Self-Declaration Form
-                                    </p>
                                     <p>
                                         Booking ID: <span className="font-mono font-semibold text-black">{booking.id}</span>{" "}
                                         | Date:{" "}
@@ -551,7 +606,14 @@ export function TravelerDeclarationDialog({
                                 </div>
                             </div>
 
-                            <div className="p-5 sm:p-7 space-y-6 text-xs sm:text-[13px]">
+                            {/* Centered Form Title right below the black border line */}
+                            <div className="px-5 sm:px-7 pt-5 pb-1 text-center">
+                                <h3 className="font-black uppercase tracking-[0.12em] text-sm sm:text-base text-black">
+                                    TRAVELLER SELF-DECLARATION FORM
+                                </h3>
+                            </div>
+
+                            <div className="p-5 sm:p-7 pt-4 space-y-6 text-xs sm:text-[13px]">
                                 {/* 1. TOP: AADHAAR CARD IMAGES FIRST */}
                                 <section className="space-y-3">
                                     <div className="pb-1.5 border-b border-black flex flex-wrap items-center justify-between gap-2">
@@ -610,17 +672,9 @@ export function TravelerDeclarationDialog({
                                                 <p className="text-[10px] font-bold uppercase text-neutral-600">Mobile Number</p>
                                                 <p className="font-semibold text-black mt-1">{booking.mobileNo}</p>
                                             </div>
-                                            <div className="py-2 border-b border-neutral-300">
+                                            <div className="py-2 border-b border-neutral-300 sm:col-span-2">
                                                 <p className="text-[10px] font-bold uppercase text-neutral-600">Email Address</p>
                                                 <p className="font-medium text-black break-all mt-1">{booking.email}</p>
-                                            </div>
-                                            <div className="py-2 border-b border-neutral-300">
-                                                <p className="text-[10px] font-bold uppercase text-neutral-600">Seat & Transport</p>
-                                                <p className="font-medium text-black mt-1">
-                                                    {[booking.seatNumber ? `Seat ${booking.seatNumber}` : "", booking.transportMode?.toUpperCase()]
-                                                        .filter(Boolean)
-                                                        .join(" • ") || "Standard Allocation"}
-                                                </p>
                                             </div>
                                             <div className="py-2 border-b border-neutral-300 sm:col-span-2">
                                                 <p className="text-[10px] font-bold uppercase text-neutral-600">Trip & Destination</p>
@@ -732,32 +786,92 @@ export function TravelerDeclarationDialog({
                                     </div>
                                 </section>
 
-                                {/* 4. DECLARANT & GUARDIAN SIGNATURES */}
+                                {/* 4. TRAVELER SIGNATURE (Parent signature removed; high-quality image upload supported) */}
                                 <section className="space-y-4">
-                                    <div className="pb-1.5 border-b border-black">
+                                    <div className="pb-1.5 border-b border-black flex flex-wrap items-center justify-between gap-2">
                                         <span className="font-bold text-[11px] uppercase tracking-wider text-black">
-                                            4. Declarant & Guardian Signatures
+                                            4. Traveler Signature
+                                        </span>
+                                        <span className="text-[10px] font-medium text-neutral-600">
+                                            High-resolution PNG/JPG preserved cleanly in PDF
                                         </span>
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-10">
-                                        <div className="space-y-1">
-                                            <div className="border-b border-black" />
-                                            <p className="text-[11px] font-bold text-black pt-1">
-                                                Traveler Signature (Sign Manually in Ink)
-                                            </p>
-                                            <p className="text-[11px] text-neutral-700">
-                                                Name: {booking.fullName} • Date: ___/___/202__
-                                            </p>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="border-b border-black" />
-                                            <p className="text-[11px] font-bold text-black pt-1">
-                                                Parent / Guardian / Emergency Signature
-                                            </p>
-                                            <p className="text-[11px] text-neutral-700">
-                                                Place: {details.place?.trim() || "__________"} • Contact: {details.emergencyContactPhone?.trim() || "__________"}
-                                            </p>
-                                        </div>
+
+                                    <div className="max-w-sm space-y-2 pt-1">
+                                        <input
+                                            id={signatureInputId}
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            disabled={uploadingSignature}
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                e.target.value = "";
+                                                if (f) void handleSignatureFile(f);
+                                            }}
+                                            className="hidden"
+                                        />
+
+                                        {signatureUrl ? (
+                                            <div className="space-y-2">
+                                                <div className="h-24 w-full bg-white border border-neutral-300 rounded flex items-center justify-center p-2 overflow-hidden">
+                                                    <img
+                                                        src={signatureUrl}
+                                                        alt="Traveler Signature"
+                                                        className="max-h-full max-w-full object-contain"
+                                                    />
+                                                </div>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[10px] font-semibold text-emerald-700">
+                                                        High-quality signature attached ✓
+                                                    </span>
+                                                    <label
+                                                        htmlFor={signatureInputId}
+                                                        className="text-[11px] font-semibold px-2.5 py-1 bg-black hover:bg-neutral-800 text-white cursor-pointer transition-colors"
+                                                    >
+                                                        {uploadingSignature ? "Uploading..." : "Change Signature"}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <label
+                                                htmlFor={signatureInputId}
+                                                className={`h-24 w-full border border-dashed border-black bg-neutral-50 hover:bg-neutral-100 rounded flex flex-col items-center justify-center text-center cursor-pointer transition-colors px-3 ${
+                                                    uploadingSignature ? "opacity-60 pointer-events-none" : ""
+                                                }`}
+                                            >
+                                                {uploadingSignature ? (
+                                                    <>
+                                                        <Loader2 className="w-5 h-5 text-black animate-spin mb-1" />
+                                                        <span className="text-[11px] font-semibold text-black">
+                                                            Uploading signature...
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Upload className="w-4 h-4 text-black mb-1" />
+                                                        <span className="text-xs font-bold text-black">
+                                                            Upload Signature (Good Quality)
+                                                        </span>
+                                                        <span className="text-[10px] text-neutral-600">
+                                                            Clear PNG / JPG on white paper (up to 15 MB)
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </label>
+                                        )}
+
+                                        <div className="border-b border-black pt-1" />
+                                        <p className="text-[11px] font-bold text-black">
+                                            Traveler Signature
+                                        </p>
+                                        <p className="text-[11px] text-neutral-700">
+                                            Name: {booking.fullName} • Place: {details.place?.trim() || "__________"} • Date:{" "}
+                                            {new Date().toLocaleDateString("en-IN", {
+                                                day: "2-digit",
+                                                month: "short",
+                                                year: "numeric",
+                                            })}
+                                        </p>
                                     </div>
                                 </section>
                             </div>

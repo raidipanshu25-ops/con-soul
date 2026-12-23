@@ -42,6 +42,7 @@ interface BookingDetail {
     amountPaid?: number;
     transportMode?: string;
     passportPhotoUrl?: string;
+    travelerSignatureUrl?: string;
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
@@ -720,7 +721,7 @@ export default function BookingDetailPage() {
                                                 : state === 'photo_added'
                                                     ? 'Passport Photo Pasted — Signed Copy Pending'
                                                     : state === 'ready'
-                                                        ? 'Aadhaar Uploaded — Declaration Pending (Optional)'
+                                                        ? 'Aadhaar Uploaded — Declaration Pending (Mandatory)'
                                                         : 'Not Uploaded Yet';
                                 return (
                                     <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${badgeClass}`}>
@@ -803,31 +804,52 @@ export default function BookingDetailPage() {
                                 </div>
 
                                 {/* Uploaded Signed Declaration Printout */}
-                                <div className="space-y-2">
-                                    <Label className="text-gray-400 text-xs uppercase tracking-wider">
-                                        Uploaded Signed Declaration Printout
-                                    </Label>
-                                    {booking.signedDeclarationUrl ? (
-                                        <div className="relative h-48 rounded-lg border border-white/10 bg-black/50 overflow-hidden group">
-                                            <img
-                                                src={booking.signedDeclarationUrl}
-                                                alt="Signed Traveler Declaration"
-                                                className="w-full h-full object-contain"
-                                            />
-                                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                <a
-                                                    href={booking.signedDeclarationUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center gap-1.5 text-white hover:text-gold text-xs font-medium"
-                                                >
-                                                    <ExternalLink className="w-4 h-4" /> Inspect Full Signed Page
-                                                </a>
+                                <div className="space-y-3">
+                                    <div className="space-y-2">
+                                        <Label className="text-gray-400 text-xs uppercase tracking-wider">
+                                            Uploaded Signed Declaration Printout
+                                        </Label>
+                                        {booking.signedDeclarationUrl ? (
+                                            <div className="relative h-48 rounded-lg border border-white/10 bg-black/50 overflow-hidden group">
+                                                <img
+                                                    src={booking.signedDeclarationUrl}
+                                                    alt="Signed Traveler Declaration"
+                                                    className="w-full h-full object-contain"
+                                                />
+                                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                    <a
+                                                        href={booking.signedDeclarationUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="flex items-center gap-1.5 text-white hover:text-gold text-xs font-medium"
+                                                    >
+                                                        <ExternalLink className="w-4 h-4" /> Inspect Full Signed Page
+                                                    </a>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ) : (
-                                        <div className="h-48 rounded-lg border border-dashed border-white/15 bg-black/30 flex items-center justify-center text-xs text-gray-500 italic px-4 text-center">
-                                            Traveler has not uploaded signed printout yet
+                                        ) : (
+                                            <div className="h-48 rounded-lg border border-dashed border-white/15 bg-black/30 flex items-center justify-center text-xs text-gray-500 italic px-4 text-center">
+                                                Traveler has not uploaded signed printout yet
+                                            </div>
+                                        )}
+                                    </div>
+                                    {booking.travelerSignatureUrl && (
+                                        <div className="space-y-1.5">
+                                            <Label className="text-gray-400 text-xs uppercase tracking-wider">
+                                                Uploaded Traveler Signature (High Quality)
+                                            </Label>
+                                            <a
+                                                href={booking.travelerSignatureUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="block h-20 rounded-lg border border-white/10 bg-white overflow-hidden p-1.5"
+                                            >
+                                                <img
+                                                    src={booking.travelerSignatureUrl}
+                                                    alt="Traveler Signature"
+                                                    className="w-full h-full object-contain"
+                                                />
+                                            </a>
                                         </div>
                                     )}
                                 </div>

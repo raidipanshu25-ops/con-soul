@@ -20,6 +20,7 @@ const declarationDetailsSchema = z
 
 const declarationUpdateSchema = z.object({
     passportPhotoUrl: z.string().trim().url("Valid passport photo URL is required").optional(),
+    travelerSignatureUrl: z.string().trim().url("Valid signature image URL is required").optional(),
     signedDeclarationUrl: z.string().trim().url("Valid signed declaration URL is required").optional(),
     declarationDetails: declarationDetailsSchema,
     declarationStatus: z.enum(["pending", "submitted", "verified", "rejected"]).optional(),
@@ -70,6 +71,7 @@ async function handleDeclarationUpdate(
             const fieldErrors = parsed.error.flatten().fieldErrors;
             const firstMessage =
                 fieldErrors.passportPhotoUrl?.[0] ||
+                fieldErrors.travelerSignatureUrl?.[0] ||
                 fieldErrors.signedDeclarationUrl?.[0] ||
                 fieldErrors.declarationStatus?.[0] ||
                 fieldErrors.declarationAdminNote?.[0] ||
@@ -94,7 +96,7 @@ async function handleDeclarationUpdate(
         }
 
         const { frontUrl } = getAadhaarSides(booking);
-        if ((data.passportPhotoUrl || data.signedDeclarationUrl) && !frontUrl) {
+        if ((data.passportPhotoUrl || data.travelerSignatureUrl || data.signedDeclarationUrl) && !frontUrl) {
             return NextResponse.json(
                 { error: "Please upload your Aadhaar card first to generate and submit the declaration" },
                 { status: 400 }
@@ -108,6 +110,14 @@ async function handleDeclarationUpdate(
 
         if (data.passportPhotoUrl) {
             updates.passportPhotoUrl = data.passportPhotoUrl;
+            if (!booking.declarationStatus) {
+                updates.declarationStatus = "pending";
+            }
+        }
+
+        if (data.travelerSignatureUrl) {
+            updates.travelerSignatureUrl = data.travelerSignatureUrl;
+            updates.travelerSignatureUploadedAt = now;
             if (!booking.declarationStatus) {
                 updates.declarationStatus = "pending";
             }
@@ -223,6 +233,7 @@ async function handleDeclarationUpdate(
             data: {
                 id,
                 passportPhotoUrl: merged.passportPhotoUrl || "",
+                travelerSignatureUrl: merged.travelerSignatureUrl || "",
                 declarationDetails: merged.declarationDetails || {},
                 signedDeclarationUrl: merged.signedDeclarationUrl || "",
                 signedDeclarationUploadedAt: merged.signedDeclarationUploadedAt || "",

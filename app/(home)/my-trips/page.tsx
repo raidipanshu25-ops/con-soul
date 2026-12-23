@@ -53,6 +53,7 @@ interface Booking {
     aadhaarBackImage?: string;
     aadhaarUploadedAt?: string;
     passportPhotoUrl?: string;
+    travelerSignatureUrl?: string;
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
@@ -380,7 +381,7 @@ export default function MyTripsPage() {
                                                                                 ? 'Declaration Re-upload Requested'
                                                                                 : declarationState === 'photo_added'
                                                                                     ? 'Declaration Ready to Download'
-                                                                                    : 'Declaration Generated (Optional)'}
+                                                                                    : 'Declaration Pending (Mandatory)'}
                                                                 </span>
                                                             </div>
                                                         )}
@@ -442,7 +443,7 @@ export default function MyTripsPage() {
                                                                 </span>
                                                             </span>
                                                             <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold">
-                                                                {declarationState === 'verified' || declarationState === 'submitted' ? 'View' : 'Optional'}
+                                                                {declarationState === 'verified' || declarationState === 'submitted' ? 'View' : 'Mandatory'}
                                                             </span>
                                                         </button>
                                                     )}
@@ -542,6 +543,7 @@ export default function MyTripsPage() {
                         seatNumber: declarationBooking.seatNumber,
                         transportMode: declarationBooking.transportMode,
                         passportPhotoUrl: declarationBooking.passportPhotoUrl,
+                        travelerSignatureUrl: declarationBooking.travelerSignatureUrl,
                         declarationDetails: declarationBooking.declarationDetails,
                         signedDeclarationUrl: declarationBooking.signedDeclarationUrl,
                         signedDeclarationUploadedAt: declarationBooking.signedDeclarationUploadedAt,
@@ -558,6 +560,7 @@ export default function MyTripsPage() {
                                     ? {
                                         ...b,
                                         passportPhotoUrl: updated.passportPhotoUrl,
+                                        travelerSignatureUrl: updated.travelerSignatureUrl,
                                         declarationDetails: updated.declarationDetails,
                                         signedDeclarationUrl: updated.signedDeclarationUrl,
                                         signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,
@@ -573,6 +576,7 @@ export default function MyTripsPage() {
                                 ? {
                                     ...prev,
                                     passportPhotoUrl: updated.passportPhotoUrl,
+                                    travelerSignatureUrl: updated.travelerSignatureUrl,
                                     declarationDetails: updated.declarationDetails,
                                     signedDeclarationUrl: updated.signedDeclarationUrl,
                                     signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,

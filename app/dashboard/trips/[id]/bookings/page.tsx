@@ -947,7 +947,7 @@ function BookingCard({
                                                 ? 'Declaration: Re-upload Sent'
                                                 : declState === 'photo_added'
                                                     ? 'Declaration: Photo Added'
-                                                    : 'Declaration: Optional'}
+                                                    : 'Declaration: Mandatory'}
                                 </span>
                             </div>
                             {(booking.lastEmailError ||

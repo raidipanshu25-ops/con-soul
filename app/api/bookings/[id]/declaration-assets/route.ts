@@ -6,7 +6,7 @@ import { auth } from "@clerk/nextjs/server";
 import { normalizeEmail } from "@/lib/user-lookup";
 import { getAadhaarSides } from "@/lib/aadhaar";
 
-type AssetKind = "front" | "back" | "photo" | "signed";
+type AssetKind = "front" | "back" | "photo" | "signed" | "signature";
 
 const ALLOWED_IMAGE_PROTOCOLS = new Set(["https:", "http:"]);
 
@@ -28,7 +28,7 @@ export async function GET(
 
         const { id } = await params;
         const asset = request.nextUrl.searchParams.get("asset") as AssetKind | null;
-        if (!asset || !["front", "back", "photo", "signed"].includes(asset)) {
+        if (!asset || !["front", "back", "photo", "signed", "signature"].includes(asset)) {
             return NextResponse.json({ error: "Invalid asset query" }, { status: 400 });
         }
 
@@ -53,6 +53,7 @@ export async function GET(
             back: backUrl,
             photo: String(booking.passportPhotoUrl || "").trim(),
             signed: String(booking.signedDeclarationUrl || "").trim(),
+            signature: String(booking.travelerSignatureUrl || "").trim(),
         };
 
         const targetUrl = urlMap[asset];

@@ -71,6 +71,7 @@ interface Booking {
     razorpayOrderId?: string;
     createdAt?: string;
     passportPhotoUrl?: string;
+    travelerSignatureUrl?: string;
     declarationDetails?: DeclarationDetails;
     signedDeclarationUrl?: string;
     signedDeclarationUploadedAt?: string;
@@ -848,7 +849,7 @@ export default function MyTripDetailPage() {
                             )}
                         </Card>
 
-                        {/* Traveler Declaration (Optional Safety & Indemnity Undertaking) */}
+                        {/* Traveler Declaration (Mandatory Safety & Indemnity Undertaking) */}
                         {booking.status !== "rejected" && (
                             <Card
                                 className="bg-[var(--color-canvas-raised)] border border-[var(--color-border-subtle)] rounded-2xl p-6 shadow-sm space-y-4"
@@ -876,12 +877,12 @@ export default function MyTripDetailPage() {
                                                 ? "Checking"
                                                 : declarationState === "rejected"
                                                     ? "Re-upload"
-                                                    : "Optional"}
+                                                    : "Mandatory"}
                                     </span>
                                 </div>
 
                                 <p className="text-xs text-muted-foreground leading-relaxed">
-                                    Self-declaration for unforeseen circumstances, mishappenings & natural calamities — with your Aadhaar on top, pasted passport photo, printable PDF, and manual signature upload.
+                                    Mandatory self-declaration for unforeseen circumstances, mishappenings &amp; natural calamities — with your Aadhaar on top, pasted passport photo, high-quality uploaded signature, and printable PDF.
                                 </p>
 
                                 <div className="space-y-2 text-xs">
@@ -914,7 +915,7 @@ export default function MyTripDetailPage() {
                                                     ? "Submitted"
                                                     : declarationState === "rejected"
                                                         ? "Needs Re-upload"
-                                                        : "Optional Upload"}
+                                                        : "Mandatory Upload"}
                                         </span>
                                     </div>
                                 </div>
@@ -1069,6 +1070,7 @@ export default function MyTripDetailPage() {
                             ? {
                                 ...prev,
                                 passportPhotoUrl: updated.passportPhotoUrl,
+                                travelerSignatureUrl: updated.travelerSignatureUrl,
                                 declarationDetails: updated.declarationDetails,
                                 signedDeclarationUrl: updated.signedDeclarationUrl,
                                 signedDeclarationUploadedAt: updated.signedDeclarationUploadedAt,
