@@ -3,22 +3,33 @@ import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { FieldValue } from "firebase-admin/firestore";
-import { auth } from "@clerk/nextjs/server";
 import {
     dispatchBookingEmailAndLog,
     type DispatchableBookingEmailStatus,
 } from "@/lib/booking-email-dispatch";
+import { isCallerAdmin, requireAdmin, requireOwnerOrAdmin } from "@/lib/auth-guards";
 
-// GET /api/bookings/[id] - Get single booking details
+const ALLOWED_BOOKING_STATUSES = new Set([
+    "pending",
+    "registrationConfirmed",
+    "admin_registered",
+    "confirmed",
+    "rejected",
+    "cancelled",
+]);
+
+// GET /api/bookings/[id] - Get single booking details (Admin or booking owner)
 export async function GET(
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        const isAdmin = await isCallerAdmin();
+        if (!isAdmin) {
+            const session = await getServerSession(authOptions);
+            if (!session?.user?.email) {
+                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            }
         }
 
         const { id } = await params;
@@ -28,7 +39,13 @@ export async function GET(
             return NextResponse.json({ error: "Booking not found" }, { status: 404 });
         }
 
-        return NextResponse.json({ id: bookingDoc.id, ...bookingDoc.data() });
+        const data = bookingDoc.data();
+        if (!isAdmin) {
+            const ownerCheck = await requireOwnerOrAdmin(data?.email);
+            if (!ownerCheck.ok) return ownerCheck.response;
+        }
+
+        return NextResponse.json({ id: bookingDoc.id, ...data });
     } catch (error) {
         console.error("Error fetching booking:", error);
         return NextResponse.json(
@@ -38,65 +55,69 @@ export async function GET(
     }
 }
 
-// PUT /api/bookings/[id] - Update booking status
+// PUT /api/bookings/[id] - Update booking status (Admin only)
 export async function PUT(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const { id } = await params;
         const body = await request.json();
         const { status, seatNumber } = body;
 
-        if (!status) {
-            return NextResponse.json({ error: "Status is required" }, { status: 400 });
-        }
-
-        const bookingRef = db.collection("bookings").doc(id);
-        const bookingDoc = await bookingRef.get();
-
-        if (!bookingDoc.exists) {
-            return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-        }
-
-        const bookingData = bookingDoc.data();
-        const oldStatus = bookingData?.status;
-        const tripId = bookingData?.tripId;
-
-        // If status is changing to rejected, decrement participant count
-        if (status === 'rejected' && oldStatus !== 'rejected') {
-            const tripRef = db.collection("trips").doc(tripId);
-            await tripRef.update({
-                currentParticipants: FieldValue.increment(-1)
-            });
-        }
-
-        // If status was rejected and changing to pending/confirmed, increment (check capacity first?)
-        // For now assuming admin overrides or handles capacity manually if re-opening a rejected booking.
-        if (oldStatus === 'rejected' && status !== 'rejected') {
-            const tripRef = db.collection("trips").doc(tripId);
-            await tripRef.update({
-                currentParticipants: FieldValue.increment(1)
-            });
+        if (!status || typeof status !== "string" || !ALLOWED_BOOKING_STATUSES.has(status)) {
+            return NextResponse.json({ error: "Valid booking status is required" }, { status: 400 });
         }
 
         const trimmedSeat = typeof seatNumber === "string" ? seatNumber.trim() : "";
-        const updates: Record<string, unknown> = {
-            status,
-            updatedAt: new Date().toISOString()
-        };
+        const bookingRef = db.collection("bookings").doc(id);
 
-        if (trimmedSeat) {
-            updates.seatNumber = trimmedSeat;
+        const txResult = await db.runTransaction(async (t) => {
+            const bookingDoc = await t.get(bookingRef);
+            if (!bookingDoc.exists) {
+                return null;
+            }
+
+            const bookingData = bookingDoc.data() || {};
+            const oldStatus = String(bookingData.status || "");
+            const tripId = typeof bookingData.tripId === "string" ? bookingData.tripId : "";
+
+            if (tripId) {
+                const tripRef = db.collection("trips").doc(tripId);
+                const oldInactive = oldStatus === "rejected" || oldStatus === "cancelled";
+                const newInactive = status === "rejected" || status === "cancelled";
+
+                if (newInactive && !oldInactive) {
+                    t.update(tripRef, {
+                        currentParticipants: FieldValue.increment(-1),
+                    });
+                } else if (oldInactive && !newInactive) {
+                    t.update(tripRef, {
+                        currentParticipants: FieldValue.increment(1),
+                    });
+                }
+            }
+
+            const updates: Record<string, string> = {
+                status,
+                updatedAt: new Date().toISOString(),
+            };
+            if (trimmedSeat) {
+                updates.seatNumber = trimmedSeat;
+            }
+
+            t.update(bookingRef, updates);
+            return { bookingData, oldStatus, tripId, updates };
+        });
+
+        if (!txResult) {
+            return NextResponse.json({ error: "Booking not found" }, { status: 404 });
         }
 
-        await bookingRef.update(updates);
+        const { bookingData, oldStatus, tripId, updates } = txResult;
 
         const validEmailStatuses = new Set<DispatchableBookingEmailStatus>([
             "confirmed",
@@ -109,7 +130,7 @@ export async function PUT(
         const seatChangedOnConfirmed =
             status === "confirmed" &&
             Boolean(trimmedSeat) &&
-            trimmedSeat !== String(bookingData?.seatNumber || "").trim();
+            trimmedSeat !== String(bookingData.seatNumber || "").trim();
 
         let emailSent: boolean | undefined;
         if (
@@ -118,16 +139,16 @@ export async function PUT(
         ) {
             const tripDoc = tripId ? await db.collection("trips").doc(tripId).get() : null;
             const tripData = tripDoc?.exists ? tripDoc.data() : undefined;
-            const effectiveSeat = trimmedSeat || (bookingData?.seatNumber ? String(bookingData.seatNumber) : undefined);
+            const effectiveSeat = trimmedSeat || (bookingData.seatNumber ? String(bookingData.seatNumber) : undefined);
 
             const emailResult = await dispatchBookingEmailAndLog({
                 bookingRef,
                 bookingId: id,
-                email: bookingData?.email,
-                fullName: bookingData?.fullName,
+                email: bookingData.email,
+                fullName: bookingData.fullName,
                 tripData,
-                amount: Number(bookingData?.amount) || Number(tripData?.price) || 0,
-                amountPaid: Number(bookingData?.amountPaid) || 0,
+                amount: Number(bookingData.amount) || Number(tripData?.price) || 0,
+                amountPaid: Number(bookingData.amountPaid) || 0,
                 status: status as DispatchableBookingEmailStatus,
                 seatNumber: effectiveSeat,
                 logPrefix: "[Status Update Email]",
@@ -138,9 +159,8 @@ export async function PUT(
         return NextResponse.json({
             message: "Booking updated successfully",
             ...(emailSent !== undefined && { emailSent }),
-            data: { id, ...updates }
+            data: { id, ...updates },
         });
-
     } catch (error) {
         console.error("Error updating booking:", error);
         return NextResponse.json(
@@ -150,39 +170,42 @@ export async function PUT(
     }
 }
 
-// DELETE /api/bookings/[id] - Delete a booking
+// DELETE /api/bookings/[id] - Delete a booking (Admin only)
 export async function DELETE(
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const { id } = await params;
         const bookingRef = db.collection("bookings").doc(id);
-        const bookingDoc = await bookingRef.get();
 
-        if (!bookingDoc.exists) {
+        const deleted = await db.runTransaction(async (t) => {
+            const bookingDoc = await t.get(bookingRef);
+            if (!bookingDoc.exists) {
+                return false;
+            }
+
+            const bookingData = bookingDoc.data() || {};
+            const tripId = typeof bookingData.tripId === "string" ? bookingData.tripId : "";
+            const status = String(bookingData.status || "");
+            const alreadyInactive = status === "rejected" || status === "cancelled";
+
+            if (tripId && !alreadyInactive) {
+                t.update(db.collection("trips").doc(tripId), {
+                    currentParticipants: FieldValue.increment(-1),
+                });
+            }
+
+            t.delete(bookingRef);
+            return true;
+        });
+
+        if (!deleted) {
             return NextResponse.json({ error: "Booking not found" }, { status: 404 });
         }
-
-        const bookingData = bookingDoc.data();
-        const tripId = bookingData?.tripId;
-        const status = bookingData?.status;
-
-        // If booking was not already rejected, decrement participant count
-        if (tripId && status !== 'rejected') {
-            const tripRef = db.collection("trips").doc(tripId);
-            await tripRef.update({
-                currentParticipants: FieldValue.increment(-1)
-            });
-        }
-
-        await bookingRef.delete();
 
         return NextResponse.json({ message: "Booking deleted successfully" });
     } catch (error) {

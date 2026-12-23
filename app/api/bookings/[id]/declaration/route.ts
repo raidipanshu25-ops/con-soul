@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { normalizeEmail } from "@/lib/user-lookup";
 import { getAadhaarSides } from "@/lib/aadhaar";
 import { sendDeclarationStatusEmail } from "@/lib/email";
+import { isAllowedImageUrl, requireAdmin } from "@/lib/auth-guards";
 
 const declarationDetailsSchema = z
     .object({
@@ -18,10 +18,18 @@ const declarationDetailsSchema = z
     })
     .optional();
 
+const allowedImageUrlSchema = z
+    .string()
+    .trim()
+    .url("Valid image URL is required")
+    .refine((val) => isAllowedImageUrl(val), {
+        message: "Image URL must be hosted on an allowed HTTPS image host",
+    });
+
 const declarationUpdateSchema = z.object({
-    passportPhotoUrl: z.string().trim().url("Valid passport photo URL is required").optional(),
-    travelerSignatureUrl: z.string().trim().url("Valid signature image URL is required").optional(),
-    signedDeclarationUrl: z.string().trim().url("Valid signed declaration URL is required").optional(),
+    passportPhotoUrl: allowedImageUrlSchema.optional(),
+    travelerSignatureUrl: allowedImageUrlSchema.optional(),
+    signedDeclarationUrl: allowedImageUrlSchema.optional(),
     declarationDetails: declarationDetailsSchema,
     declarationStatus: z.enum(["pending", "submitted", "verified", "rejected"]).optional(),
     declarationAdminNote: z.string().trim().max(500).optional(),
@@ -32,10 +40,16 @@ async function handleDeclarationUpdate(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
+        const adminCheck = await requireAdmin();
+        const isAdmin = adminCheck.ok;
+        const adminActor = adminCheck.ok
+            ? adminCheck.source === "clerk"
+                ? adminCheck.userId
+                : adminCheck.email
+            : "";
 
-        if (!userId && !session?.user?.email) {
+        const session = isAdmin ? null : await getServerSession(authOptions);
+        if (!isAdmin && !session?.user?.email) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
@@ -49,11 +63,17 @@ async function handleDeclarationUpdate(
 
         const booking = bookingDoc.data() || {};
 
-        if (!userId) {
+        if (!isAdmin) {
             const bookingEmail = normalizeEmail(String(booking.email || ""));
             const sessionEmail = normalizeEmail(session?.user?.email || "");
             if (!bookingEmail || bookingEmail !== sessionEmail) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+                return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            }
+            if (booking.declarationStatus === "verified") {
+                return NextResponse.json(
+                    { error: "Verified declarations cannot be modified" },
+                    { status: 400 }
+                );
             }
         }
 
@@ -88,7 +108,7 @@ async function handleDeclarationUpdate(
             data.declarationStatus === "rejected" ||
             typeof data.declarationAdminNote === "string";
 
-        if (isAdminAction && !userId) {
+        if (isAdminAction && !isAdmin) {
             return NextResponse.json(
                 { error: "Admin authorization is required to verify or reject declarations" },
                 { status: 403 }
@@ -134,7 +154,7 @@ async function handleDeclarationUpdate(
             };
         }
 
-        if (data.signedDeclarationUrl && !userId) {
+        if (data.signedDeclarationUrl && !isAdmin) {
             const effectiveDetails = (updates.declarationDetails ||
                 booking.declarationDetails ||
                 {}) as Record<string, unknown>;
@@ -162,7 +182,7 @@ async function handleDeclarationUpdate(
             updates.declarationAdminNote = "";
         }
 
-        if (userId && data.declarationStatus) {
+        if (isAdmin && data.declarationStatus) {
             if (
                 data.declarationStatus === "verified" &&
                 !booking.signedDeclarationUrl &&
@@ -177,7 +197,7 @@ async function handleDeclarationUpdate(
             updates.declarationStatus = data.declarationStatus;
             if (data.declarationStatus === "verified") {
                 updates.declarationVerifiedAt = now;
-                updates.declarationVerifiedBy = userId;
+                updates.declarationVerifiedBy = adminActor;
                 updates.declarationAdminNote = data.declarationAdminNote || "";
             } else if (data.declarationStatus === "rejected") {
                 updates.declarationAdminNote =
@@ -203,7 +223,7 @@ async function handleDeclarationUpdate(
         const nextDeclStatus = String(updates.declarationStatus || "");
         const nextDeclNote = String(updates.declarationAdminNote || "").trim();
         const shouldNotifyDeclaration =
-            Boolean(userId) &&
+            isAdmin &&
             (nextDeclStatus === "verified" || nextDeclStatus === "rejected") &&
             (nextDeclStatus !== prevDeclStatus ||
                 (nextDeclStatus === "rejected" && nextDeclNote !== prevDeclNote));
@@ -266,12 +286,7 @@ async function handleDeclarationUpdate(
     } catch (error: unknown) {
         console.error("Error updating declaration:", error);
         return NextResponse.json(
-            {
-                error:
-                    error instanceof Error
-                        ? error.message
-                        : "Failed to update declaration",
-            },
+            { error: "Failed to update declaration" },
             { status: 500 }
         );
     }

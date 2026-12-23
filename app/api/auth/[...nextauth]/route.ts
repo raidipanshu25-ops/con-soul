@@ -4,28 +4,42 @@ import { NextRequest } from "next/server";
 
 const nextAuthHandler = NextAuth(authOptions);
 
-function ensureCorrectNextAuthUrl(req: NextRequest) {
-    const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
-    const host = rawHost.split(",")[0].trim();
-    if (!host) return;
+const ALLOWED_HOSTS = new Set([
+    "consoulindia.social",
+    "www.consoulindia.social",
+    "con-soul.in",
+    "www.con-soul.in",
+]);
 
-    const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
-    const rawProto = req.headers.get("x-forwarded-proto") || (isLocal ? "http" : "https");
-    const proto = rawProto.split(",")[0].trim();
-    const requestOrigin = `${proto}://${host}`;
+function isAllowedHost(host: string): boolean {
+    const cleanHost = host.split(":")[0].trim().toLowerCase();
+    if (ALLOWED_HOSTS.has(cleanHost)) return true;
+    if (process.env.NODE_ENV !== "production") {
+        return cleanHost === "localhost" || cleanHost === "127.0.0.1";
+    }
+    return false;
+}
 
-    // Always synchronize NEXTAUTH_URL with active host (prevents con-soul.in -> consoulindia.social callback mismatch)
-    if (process.env.NEXTAUTH_URL !== requestOrigin) {
-        process.env.NEXTAUTH_URL = requestOrigin;
+function syncAllowedNextAuthUrl(req: NextRequest) {
+    // Only synchronize NEXTAUTH_URL for explicitly allowlisted production/dev hosts (never arbitrary headers)
+    if (process.env.NEXTAUTH_URL && process.env.NODE_ENV === "production") {
+        const rawHost = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "")
+            .split(",")[0]
+            .trim();
+        if (!rawHost || !isAllowedHost(rawHost)) return;
+        const origin = `https://${rawHost}`;
+        if (process.env.NEXTAUTH_URL !== origin) {
+            process.env.NEXTAUTH_URL = origin;
+        }
     }
 }
 
 export async function GET(req: NextRequest, ctx: any) {
-    ensureCorrectNextAuthUrl(req);
+    syncAllowedNextAuthUrl(req);
     return nextAuthHandler(req, ctx);
 }
 
 export async function POST(req: NextRequest, ctx: any) {
-    ensureCorrectNextAuthUrl(req);
+    syncAllowedNextAuthUrl(req);
     return nextAuthHandler(req, ctx);
 }

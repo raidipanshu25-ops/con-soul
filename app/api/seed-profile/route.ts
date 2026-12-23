@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { auth } from "@clerk/nextjs/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth-guards";
 export async function GET() {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authCheck = await requireAdmin();
+        if (!authCheck.ok) return authCheck.response;
         const profileData = {
             name: "CONSOUL INDIA",
             bio: "Expeditions for the Soul",

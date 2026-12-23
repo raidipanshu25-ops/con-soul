@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { generateSlug, parseDateSafe } from "@/lib/utils";
 import { db } from "@/config/firebase";
-import { auth } from "@clerk/nextjs/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { isCallerAdmin, requireAdmin } from "@/lib/auth-guards";
 
 
 
 // GET /api/trips/[id]
 export async function GET(
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
@@ -23,8 +22,7 @@ export async function GET(
         }
 
         // Try direct Firestore document lookup first
-        let tripRef = db.collection("trips").doc(id);
-        let tripDoc = await tripRef.get();
+        let tripDoc = await db.collection("trips").doc(id).get();
 
         // If not found by ID, try finding by slug field
         if (!tripDoc.exists) {
@@ -34,7 +32,6 @@ export async function GET(
                 .get();
             if (!slugQuery.empty) {
                 tripDoc = slugQuery.docs[0];
-                tripRef = tripDoc.ref;
                 id = tripDoc.id;
             }
         }
@@ -47,7 +44,6 @@ export async function GET(
                 .get();
             if (!aliasQuery.empty) {
                 tripDoc = aliasQuery.docs[0];
-                tripRef = tripDoc.ref;
                 id = tripDoc.id;
             }
         }
@@ -59,9 +55,17 @@ export async function GET(
             );
         }
 
+        const data = tripDoc.data() || {};
+        if (data.status === "archived" && !(await isCallerAdmin())) {
+            return NextResponse.json(
+                { error: "Trip not found" },
+                { status: 404 }
+            );
+        }
+
         return NextResponse.json({
             id: tripDoc.id,
-            ...tripDoc.data(),
+            ...data,
         });
     } catch (error) {
         console.error("Error fetching trip:", error);
@@ -79,15 +83,8 @@ export async function PUT(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-
-        if (!userId && !session) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const { id } = await params;
         const body = await request.json();
@@ -136,9 +133,12 @@ export async function PUT(
         } = body;
 
         const finalTitle = title || existingData.title;
+        const nextSlug = generateSlug(finalTitle);
+        const prevSlug = typeof existingData.slug === "string" ? existingData.slug : "";
+
         const updateData: Record<string, unknown> = {
             title: finalTitle,
-            slug: generateSlug(finalTitle),
+            slug: nextSlug,
             destination: destination || existingData.destination,
             category: category || existingData.category,
             description: description !== undefined ? description : existingData.description,
@@ -157,6 +157,10 @@ export async function PUT(
             mode: mode || existingData.mode,
             updatedAt: new Date().toISOString(),
         };
+
+        if (prevSlug && prevSlug !== nextSlug) {
+            updateData.aliases = FieldValue.arrayUnion(prevSlug);
+        }
 
         // Only include train pricing if mode is train
         if (mode === "train") {
@@ -191,9 +195,7 @@ export async function PUT(
     } catch (error) {
         console.error("Error updating trip:", error);
         return NextResponse.json(
-            {
-                error: error instanceof Error ? error.message : "Failed to update trip"
-            },
+            { error: "Failed to update trip" },
             { status: 500 }
         );
     }

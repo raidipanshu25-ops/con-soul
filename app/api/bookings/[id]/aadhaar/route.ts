@@ -2,13 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { normalizeEmail } from "@/lib/user-lookup";
+import { isAllowedImageUrl, isCallerAdmin } from "@/lib/auth-guards";
 
 const uploadAadhaarSchema = z.object({
-    aadhaarFrontImage: z.string().trim().url("Valid Front Aadhaar image URL is required"),
-    aadhaarBackImage: z.string().trim().url("Valid Back Aadhaar image URL is required"),
+    aadhaarFrontImage: z
+        .string()
+        .trim()
+        .url("Valid Front Aadhaar image URL is required")
+        .refine((val) => isAllowedImageUrl(val), "Front Aadhaar image must be on an allowed HTTPS host"),
+    aadhaarBackImage: z
+        .string()
+        .trim()
+        .url("Valid Back Aadhaar image URL is required")
+        .refine((val) => isAllowedImageUrl(val), "Back Aadhaar image must be on an allowed HTTPS host"),
     aadhaarNo: z
         .string()
         .trim()
@@ -23,10 +31,10 @@ async function handleAadhaarUpdate(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
+        const isAdmin = await isCallerAdmin();
+        const session = isAdmin ? null : await getServerSession(authOptions);
 
-        if (!userId && !session?.user?.email) {
+        if (!isAdmin && !session?.user?.email) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
@@ -41,11 +49,11 @@ async function handleAadhaarUpdate(
         const booking = bookingDoc.data();
 
         // Non-admin callers may only update their own booking
-        if (!userId) {
+        if (!isAdmin) {
             const bookingEmail = normalizeEmail(String(booking?.email || ""));
             const sessionEmail = normalizeEmail(session?.user?.email || "");
             if (!bookingEmail || bookingEmail !== sessionEmail) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+                return NextResponse.json({ error: "Forbidden" }, { status: 403 });
             }
         }
 

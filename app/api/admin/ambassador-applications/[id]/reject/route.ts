@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
+import { requireAdmin } from "@/lib/auth-guards";
 
 // POST: Reject an ambassador application
 export async function POST(
@@ -7,42 +8,50 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
+
     const { id } = await params;
-    const { adminNotes, reviewedBy } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const adminNotes = typeof body?.adminNotes === "string" ? body.adminNotes.slice(0, 2000) : "";
+    const reviewer = authResult.source === "clerk" ? authResult.userId : authResult.email;
 
-    // 1. Get the application document
     const applicationRef = db.collection("ambassadorApplications").doc(id);
-    const applicationDoc = await applicationRef.get();
 
-    if (!applicationDoc.exists) {
-      return NextResponse.json(
-        { error: "Application not found" },
-        { status: 404 }
-      );
-    }
+    const txResult = await db.runTransaction(async (tx) => {
+      const applicationDoc = await tx.get(applicationRef);
+      if (!applicationDoc.exists) {
+        return { error: "Application not found", status: 404 as const };
+      }
 
-    const applicationData = applicationDoc.data();
-    const now = new Date().toISOString();
+      const applicationData = applicationDoc.data() || {};
+      if (applicationData.status && applicationData.status !== "pending") {
+        return { error: "Application has already been reviewed", status: 409 as const };
+      }
 
-    // 2. Update the application document
-    await applicationRef.update({
-      status: "rejected",
-      reviewedAt: now,
-      reviewedBy: reviewedBy || "admin",
-      adminNotes: adminNotes || "",
-    });
+      const userId = typeof applicationData.userId === "string" ? applicationData.userId : "";
+      const userRef = userId ? db.collection("users").doc(userId) : null;
+      const userDoc = userRef ? await tx.get(userRef) : null;
+      const now = new Date().toISOString();
 
-    // 3. Update the user document
-    const userId = applicationData?.userId;
-    if (userId) {
-      const userRef = db.collection("users").doc(userId);
-      const userDoc = await userRef.get();
+      tx.update(applicationRef, {
+        status: "rejected",
+        reviewedAt: now,
+        reviewedBy: reviewer,
+        adminNotes,
+      });
 
-      if (userDoc.exists) {
-        await userRef.update({
+      if (userRef && userDoc?.exists) {
+        tx.update(userRef, {
           ambassadorStatus: "rejected",
         });
       }
+
+      return { status: 200 as const };
+    });
+
+    if ("error" in txResult) {
+      return NextResponse.json({ error: txResult.error }, { status: txResult.status });
     }
 
     return NextResponse.json(

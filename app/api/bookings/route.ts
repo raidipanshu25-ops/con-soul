@@ -3,20 +3,25 @@ import { db } from "@/config/firebase";
 import { FieldValue } from "firebase-admin/firestore";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import Razorpay from "razorpay";
 import { z } from "zod";
 import { dispatchBookingEmailAndLog } from "@/lib/booking-email-dispatch";
-import { verifyRazorpaySignature } from "@/lib/razorpay";
+import { computeServerTripPricing, verifyRazorpaySignature } from "@/lib/razorpay";
 import { normalizeEmail } from "@/lib/user-lookup";
+import { isSafeHttpsUrl } from "@/lib/auth-guards";
 
 const bookingSchema = z.object({
     tripId: z.string().min(1, "Trip ID is required"),
-    fullName: z.string().min(3, "Full name must be at least 3 characters"),
+    fullName: z.string().trim().min(3, "Full name must be at least 3 characters").max(120),
     email: z.string().email("Invalid email address"),
     mobileNo: z.string().regex(/^\d{10}$/, "Mobile number must be exactly 10 digits"),
     aadhaarNo: z.string().regex(/^\d{12}$/, "Aadhaar number must be exactly 12 digits"),
-    aadhaarImage: z.string().url("Valid Aadhaar image URL is required"),
-    amount: z.number().positive("Amount must be positive"),
-    amountPaid: z.number().nonnegative("Amount paid cannot be negative"),
+    aadhaarImage: z
+        .string()
+        .url("Valid Aadhaar image URL is required")
+        .refine((val) => isSafeHttpsUrl(val), "Aadhaar image URL must use https://"),
+    amount: z.number().positive("Amount must be positive").optional(),
+    amountPaid: z.number().nonnegative("Amount paid cannot be negative").optional(),
     transportMode: z.enum(["3ac", "sleeper"]).optional(),
     // Razorpay payment fields
     razorpayPaymentId: z.string().min(1, "Razorpay Payment ID is required"),
@@ -24,7 +29,7 @@ const bookingSchema = z.object({
     razorpaySignature: z.string().min(1, "Razorpay Signature is required"),
 });
 
-// POST /api/bookings - Create a new booking after successful Razorpay payment
+// POST /api/bookings - Create a new booking after verified Razorpay payment
 export async function POST(request: NextRequest) {
     try {
         const session = await getServerSession(authOptions);
@@ -37,9 +42,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        // Validate request body
         const validationResult = bookingSchema.safeParse(body);
-
         if (!validationResult.success) {
             return NextResponse.json(
                 {
@@ -50,16 +53,14 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const bookingData = {
-            ...validationResult.data,
-            email: normalizeEmail(validationResult.data.email),
-            fullName: validationResult.data.fullName.trim(),
-        };
+        const parsed = validationResult.data;
+        const normalizedEmail = normalizeEmail(parsed.email);
 
-        // Verify Razorpay payment signature
+        // Verify Razorpay payment signature AND fetch authoritative payment details from Razorpay
+        const keyId = process.env.RAZORPAY_KEY_ID;
         const keySecret = process.env.RAZORPAY_KEY_SECRET;
-        if (!keySecret) {
-            console.error("RAZORPAY_KEY_SECRET is not set");
+        if (!keyId || !keySecret) {
+            console.error("RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not set");
             return NextResponse.json(
                 { error: "Server configuration error" },
                 { status: 500 }
@@ -67,9 +68,9 @@ export async function POST(request: NextRequest) {
         }
 
         if (!verifyRazorpaySignature(
-            bookingData.razorpayOrderId,
-            bookingData.razorpayPaymentId,
-            bookingData.razorpaySignature,
+            parsed.razorpayOrderId,
+            parsed.razorpayPaymentId,
+            parsed.razorpaySignature,
             keySecret
         )) {
             return NextResponse.json(
@@ -78,48 +79,115 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Determine payment status based on amountPaid vs total amount
-        const paymentStatus = bookingData.amountPaid >= bookingData.amount ? "paid" : "partial";
+        const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+        const payment = await razorpay.payments.fetch(parsed.razorpayPaymentId);
 
-        // Verify trip exists and has capacity (inside transaction)
-        const tripRef = db.collection("trips").doc(bookingData.tripId);
+        if (
+            payment.order_id !== parsed.razorpayOrderId ||
+            payment.currency !== "INR" ||
+            (payment.status !== "captured" && payment.status !== "authorized")
+        ) {
+            return NextResponse.json(
+                { error: "Payment could not be verified with payment provider." },
+                { status: 400 }
+            );
+        }
+
+        const paidPaise = Number(payment.amount);
+        if (!Number.isFinite(paidPaise) || paidPaise <= 0) {
+            return NextResponse.json(
+                { error: "Invalid payment amount reported by provider." },
+                { status: 400 }
+            );
+        }
+
+        const tripRef = db.collection("trips").doc(parsed.tripId);
         const bookingRef = db.collection("bookings").doc();
+        const processedPaymentRef = db.collection("processedPayments").doc(parsed.razorpayPaymentId);
 
-        // Determine booking status based on payment
-        const bookingStatus = paymentStatus === "paid" ? "confirmed" : "registrationConfirmed";
-
-        const newBooking: Record<string, unknown> = {
-            ...bookingData,
-            paymentStatus,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            status: bookingStatus,
-        };
+        let tripData: Record<string, any> | undefined;
+        let finalTotalAmount = 0;
+        let finalAmountPaid = 0;
+        let bookingStatus: "confirmed" | "registrationConfirmed" = "registrationConfirmed";
+        let newBooking: Record<string, unknown> = {};
 
         await db.runTransaction(async (t) => {
-            const currentTripDoc = await t.get(tripRef);
-            if (!currentTripDoc.exists) {
-                throw new Error("Trip not found");
+            const [existingPaymentDoc, currentTripDoc] = await Promise.all([
+                t.get(processedPaymentRef),
+                t.get(tripRef),
+            ]);
+
+            if (existingPaymentDoc.exists) {
+                throw new Error("PAYMENT_ALREADY_PROCESSED");
             }
 
-            const currentTripData = currentTripDoc.data();
-            const currentParticipants = currentTripData?.currentParticipants || 0;
-            const maxParticipants = currentTripData?.maxParticipants || 0;
+            if (!currentTripDoc.exists) {
+                throw new Error("TRIP_NOT_FOUND");
+            }
+
+            const currentTripData = currentTripDoc.data() || {};
+            tripData = currentTripData;
+            const currentParticipants = Number(currentTripData.currentParticipants) || 0;
+            const maxParticipants = Number(currentTripData.maxParticipants) || 0;
 
             if (maxParticipants > 0 && currentParticipants >= maxParticipants) {
-                throw new Error("Trip is fully booked");
+                throw new Error("TRIP_FULL");
             }
 
-            // Auto-assign seat number inside transaction to prevent race conditions
+            const pricing = computeServerTripPricing(currentTripData, parsed.transportMode);
+            finalTotalAmount = pricing.totalAmount;
+
+            const validPaiseSet = new Set<number>([Math.round(pricing.totalAmount * 100)]);
+            if (pricing.registrationPayable !== null) {
+                validPaiseSet.add(Math.round(pricing.registrationPayable * 100));
+            }
+
+            if (!validPaiseSet.has(paidPaise)) {
+                throw new Error("AMOUNT_MISMATCH");
+            }
+
+            finalAmountPaid = paidPaise / 100;
+            const paymentStatus = finalAmountPaid >= finalTotalAmount ? "paid" : "partial";
+            bookingStatus = paymentStatus === "paid" ? "confirmed" : "registrationConfirmed";
+            const now = new Date().toISOString();
+
+            newBooking = {
+                tripId: parsed.tripId,
+                fullName: parsed.fullName,
+                email: normalizedEmail,
+                mobileNo: parsed.mobileNo,
+                aadhaarNo: parsed.aadhaarNo,
+                aadhaarImage: parsed.aadhaarImage,
+                ...(parsed.transportMode && { transportMode: parsed.transportMode }),
+                amount: finalTotalAmount,
+                amountPaid: finalAmountPaid,
+                paymentStatus,
+                razorpayPaymentId: parsed.razorpayPaymentId,
+                razorpayOrderId: parsed.razorpayOrderId,
+                razorpaySignature: parsed.razorpaySignature,
+                createdAt: now,
+                updatedAt: now,
+                status: bookingStatus,
+            };
+
             if (paymentStatus === "paid") {
                 const confirmedBookings = await t.get(
                     db.collection("bookings")
-                        .where("tripId", "==", bookingData.tripId)
+                        .where("tripId", "==", parsed.tripId)
                         .where("status", "==", "confirmed")
                 );
                 newBooking.seatNumber = String(confirmedBookings.size + 1);
             }
 
+            t.set(processedPaymentRef, {
+                bookingId: bookingRef.id,
+                tripId: parsed.tripId,
+                orderId: parsed.razorpayOrderId,
+                amountPaise: paidPaise,
+                email: normalizedEmail,
+                type: "new_booking",
+                createdAt: now,
+            });
             t.set(bookingRef, newBooking);
             t.update(tripRef, {
                 currentParticipants: FieldValue.increment(1),
@@ -127,18 +195,15 @@ export async function POST(request: NextRequest) {
         });
 
         // Send confirmation email — awaited so Vercel lambda doesn't kill it before it sends
-        const tripDoc = await tripRef.get();
-        const tripData = tripDoc.data();
-
         const emailResult = await dispatchBookingEmailAndLog({
             bookingRef,
             bookingId: bookingRef.id,
-            email: bookingData.email,
-            fullName: bookingData.fullName,
+            email: normalizedEmail,
+            fullName: parsed.fullName,
             tripData,
-            amount: bookingData.amount,
-            amountPaid: bookingData.amountPaid,
-            status: bookingStatus as "registrationConfirmed" | "confirmed",
+            amount: finalTotalAmount,
+            amountPaid: finalAmountPaid,
+            status: bookingStatus,
             seatNumber: newBooking.seatNumber as string | undefined,
             logPrefix: "[Booking Email]",
         });
@@ -153,9 +218,29 @@ export async function POST(request: NextRequest) {
             { status: 201 }
         );
     } catch (error) {
+        if (error instanceof Error) {
+            if (error.message === "PAYMENT_ALREADY_PROCESSED") {
+                return NextResponse.json(
+                    { error: "This payment has already been used for a booking." },
+                    { status: 409 }
+                );
+            }
+            if (error.message === "TRIP_NOT_FOUND") {
+                return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+            }
+            if (error.message === "TRIP_FULL") {
+                return NextResponse.json({ error: "Trip is fully booked" }, { status: 400 });
+            }
+            if (error.message === "AMOUNT_MISMATCH") {
+                return NextResponse.json(
+                    { error: "Paid amount does not match the trip price." },
+                    { status: 400 }
+                );
+            }
+        }
         console.error("Error creating booking:", error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to create booking" },
+            { error: "Failed to create booking" },
             { status: 500 }
         );
     }

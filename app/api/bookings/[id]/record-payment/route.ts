@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { dispatchBookingEmailAndLog } from "@/lib/booking-email-dispatch";
+import { requireAdmin } from "@/lib/auth-guards";
 
 // POST /api/bookings/[id]/record-payment — Admin records cash/bank payment
 export async function POST(
@@ -12,18 +10,15 @@ export async function POST(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        // Admin auth check
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const { id } = await params;
         const body = await request.json();
         const { amount, method, reference, note } = body;
 
-        if (!amount || amount <= 0) {
+        const paymentAmount = Number(amount);
+        if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
             return NextResponse.json({ error: "Valid payment amount is required" }, { status: 400 });
         }
 
@@ -35,7 +30,6 @@ export async function POST(
         }
 
         const bookingRef = db.collection("bookings").doc(id);
-        const paymentAmount = Number(amount);
 
         // Build payment history entry
         const paymentEntry = {
@@ -43,8 +37,8 @@ export async function POST(
             method,
             date: new Date().toISOString(),
             recordedBy: "admin",
-            ...(reference && { reference }),
-            ...(note && { note }),
+            ...(reference && { reference: String(reference).slice(0, 200) }),
+            ...(note && { note: String(note).slice(0, 1000) }),
         };
 
         let booking: Record<string, any> | null = null;

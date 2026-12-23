@@ -2,27 +2,33 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
 import { normalizeEmail } from "@/lib/user-lookup";
 import { getAadhaarSides } from "@/lib/aadhaar";
+import { isAllowedImageUrl, isCallerAdmin } from "@/lib/auth-guards";
 
 type AssetKind = "front" | "back" | "photo" | "signed" | "signature";
 
-const ALLOWED_IMAGE_PROTOCOLS = new Set(["https:", "http:"]);
+const ALLOWED_RASTER_TYPES = new Set([
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/webp",
+]);
+const MAX_ASSET_BYTES = 10 * 1024 * 1024; // 10 MB
 
 /**
- * GET /api/bookings/[id]/declaration-assets?asset=front|back|photo|signed
- * Streams only stored booking verification images same-origin for PDF rendering.
+ * GET /api/bookings/[id]/declaration-assets?asset=front|back|photo|signed|signature
+ * Streams only stored allowlisted HTTPS booking verification images same-origin for PDF rendering.
  */
 export async function GET(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
+        const isAdmin = await isCallerAdmin();
+        const session = isAdmin ? null : await getServerSession(authOptions);
 
-        if (!userId && !session?.user?.email) {
+        if (!isAdmin && !session?.user?.email) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
@@ -39,11 +45,11 @@ export async function GET(
 
         const booking = bookingDoc.data() || {};
 
-        if (!userId) {
+        if (!isAdmin) {
             const bookingEmail = normalizeEmail(String(booking.email || ""));
             const sessionEmail = normalizeEmail(session?.user?.email || "");
             if (!bookingEmail || bookingEmail !== sessionEmail) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+                return NextResponse.json({ error: "Forbidden" }, { status: 403 });
             }
         }
 
@@ -61,12 +67,12 @@ export async function GET(
             return NextResponse.json({ error: "Asset not uploaded" }, { status: 404 });
         }
 
-        const parsedUrl = new URL(targetUrl);
-        if (!ALLOWED_IMAGE_PROTOCOLS.has(parsedUrl.protocol)) {
-            return NextResponse.json({ error: "Unsupported asset URL" }, { status: 400 });
+        if (!isAllowedImageUrl(targetUrl)) {
+            return NextResponse.json({ error: "Unsupported asset host" }, { status: 400 });
         }
 
-        const upstream = await fetch(parsedUrl.toString(), {
+        const upstream = await fetch(targetUrl, {
+            redirect: "manual",
             signal: AbortSignal.timeout(15000),
         });
 
@@ -77,17 +83,30 @@ export async function GET(
             );
         }
 
-        const contentType = upstream.headers.get("content-type") || "image/jpeg";
-        if (!contentType.startsWith("image/")) {
-            return NextResponse.json({ error: "Asset is not an image" }, { status: 415 });
+        const rawContentType = (upstream.headers.get("content-type") || "")
+            .split(";")[0]
+            .trim()
+            .toLowerCase();
+        if (!ALLOWED_RASTER_TYPES.has(rawContentType)) {
+            return NextResponse.json({ error: "Unsupported image format" }, { status: 415 });
+        }
+
+        const contentLength = Number(upstream.headers.get("content-length") || "0");
+        if (contentLength > MAX_ASSET_BYTES) {
+            return NextResponse.json({ error: "Asset exceeds size limit" }, { status: 413 });
         }
 
         const buffer = await upstream.arrayBuffer();
+        if (buffer.byteLength > MAX_ASSET_BYTES) {
+            return NextResponse.json({ error: "Asset exceeds size limit" }, { status: 413 });
+        }
+
         return new NextResponse(buffer, {
             status: 200,
             headers: {
-                "Content-Type": contentType,
+                "Content-Type": rawContentType === "image/jpg" ? "image/jpeg" : rawContentType,
                 "Cache-Control": "private, max-age=300",
+                "X-Content-Type-Options": "nosniff",
             },
         });
     } catch (error) {

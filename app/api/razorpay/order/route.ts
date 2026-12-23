@@ -4,11 +4,12 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/config/firebase";
 import Razorpay from "razorpay";
 import { normalizeEmail } from "@/lib/user-lookup";
+import { computeServerTripPricing } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/razorpay/order - Create a Razorpay Order
-// Supports both new bookings and remaining payments (via bookingId)
+// Always calculates order amount server-side from Firestore trip/booking records.
 export async function POST(request: NextRequest) {
     try {
         const keyId = process.env.RAZORPAY_KEY_ID;
@@ -34,45 +35,11 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
-        const { amount, tripId, bookingId } = body;
+        const { tripId, bookingId, transportMode, paymentType } = body;
 
-        if (!tripId) {
+        if (!tripId || typeof tripId !== "string") {
             return NextResponse.json(
                 { error: "tripId is required" },
-                { status: 400 }
-            );
-        }
-
-        let orderAmount = amount;
-
-        // If bookingId is provided, this is a remaining payment — calculate amount server-side
-        if (bookingId) {
-            const bookingDoc = await db.collection("bookings").doc(bookingId).get();
-            if (!bookingDoc.exists) {
-                return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-            }
-
-            const booking = bookingDoc.data();
-
-            // Verify ownership (case-insensitive email match for admin-added & legacy bookings)
-            if (!booking?.email || normalizeEmail(String(booking.email)) !== normalizeEmail(session.user.email)) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-            }
-
-            if (booking?.paymentStatus !== "partial" && booking?.paymentStatus !== "unpaid") {
-                return NextResponse.json(
-                    { error: "This booking is already fully paid" },
-                    { status: 400 }
-                );
-            }
-
-            // Calculate remaining amount server-side to prevent tampering
-            orderAmount = (booking?.amount || 0) - (booking?.amountPaid || 0);
-        }
-
-        if (!orderAmount || orderAmount < 1) {
-            return NextResponse.json(
-                { error: "Amount must be at least ₹1" },
                 { status: 400 }
             );
         }
@@ -85,15 +52,71 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Trip not found" }, { status: 404 });
         }
 
-        // Only check capacity for new bookings (not remaining payments)
-        if (!bookingId) {
-            const trip = tripDoc.data();
-            const currentParticipants = trip?.currentParticipants || 0;
-            const maxParticipants = trip?.maxParticipants || 0;
+        const trip = tripDoc.data() || {};
+        let orderAmount = 0;
+
+        // If bookingId is provided, this is a remaining payment — calculate amount server-side
+        if (bookingId) {
+            if (typeof bookingId !== "string") {
+                return NextResponse.json({ error: "Invalid bookingId" }, { status: 400 });
+            }
+
+            const bookingDoc = await db.collection("bookings").doc(bookingId).get();
+            if (!bookingDoc.exists) {
+                return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+            }
+
+            const booking = bookingDoc.data() || {};
+
+            // Verify ownership (case-insensitive email match for admin-added & legacy bookings)
+            if (!booking.email || normalizeEmail(String(booking.email)) !== normalizeEmail(session.user.email)) {
+                return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            }
+
+            if (booking.tripId !== tripId) {
+                return NextResponse.json(
+                    { error: "Booking does not match the specified trip" },
+                    { status: 400 }
+                );
+            }
+
+            if (booking.status === "rejected" || booking.status === "cancelled") {
+                return NextResponse.json(
+                    { error: "Payment is unavailable for cancelled or rejected bookings" },
+                    { status: 400 }
+                );
+            }
+
+            if (booking.paymentStatus !== "partial" && booking.paymentStatus !== "unpaid") {
+                return NextResponse.json(
+                    { error: "This booking is already fully paid" },
+                    { status: 400 }
+                );
+            }
+
+            orderAmount = (Number(booking.amount) || 0) - (Number(booking.amountPaid) || 0);
+        } else {
+            // New booking: check capacity and derive authoritative payable amount from Firestore
+            const currentParticipants = Number(trip.currentParticipants) || 0;
+            const maxParticipants = Number(trip.maxParticipants) || 0;
 
             if (maxParticipants > 0 && currentParticipants >= maxParticipants) {
                 return NextResponse.json({ error: "Trip is fully booked" }, { status: 400 });
             }
+
+            const pricing = computeServerTripPricing(
+                trip,
+                typeof transportMode === "string" ? transportMode : undefined
+            );
+            orderAmount =
+                paymentType === "full" ? pricing.totalAmount : pricing.defaultPayable;
+        }
+
+        if (!Number.isFinite(orderAmount) || orderAmount < 1) {
+            return NextResponse.json(
+                { error: "Amount must be at least ₹1" },
+                { status: 400 }
+            );
         }
 
         // Create Razorpay order (amount must be in paise)
@@ -104,8 +127,9 @@ export async function POST(request: NextRequest) {
             receipt: `${receiptPrefix}_${Date.now()}`,
             notes: {
                 tripId,
-                userEmail: session.user.email,
+                userEmail: normalizeEmail(session.user.email),
                 ...(bookingId && { bookingId, type: "remaining_payment" }),
+                ...(transportMode && typeof transportMode === "string" && { transportMode }),
             },
         });
 
@@ -113,12 +137,12 @@ export async function POST(request: NextRequest) {
             orderId: order.id,
             amount: order.amount,
             currency: order.currency,
-            keyId: process.env.RAZORPAY_KEY_ID,
+            keyId,
         });
     } catch (error) {
         console.error("Error creating Razorpay order:", error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to create order" },
+            { error: "Failed to create payment order" },
             { status: 500 }
         );
     }

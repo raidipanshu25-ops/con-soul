@@ -2,38 +2,44 @@ import { z } from "zod";
 import { db } from "@/config/firebase"; // Admin SDK
 import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
+import { requireAdmin } from "@/lib/auth-guards";
+
 // Allowed status values
 const statusEnum = z.enum(["new", "contacted", "completed", "rejected"]);
 
-// Zod schema for validation
+// Zod schema for creation
 const enquirySchema = z.object({
   id: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  mobile: z.string().min(10, "Mobile must be at least 10 digits"),
-  serviceType: z.string(),
-  message: z.string().min(5, "Message must be at least 5 characters"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(120),
+  mobile: z.string().trim().min(10, "Mobile must be at least 10 digits").max(20),
+  serviceType: z.string().trim().min(1).max(120),
+  message: z.string().trim().min(5, "Message must be at least 5 characters").max(2000),
   time: z.string(),
   status: statusEnum,
 });
 
-// GET: Fetch all enquiries
+// Strict allowlist for admin updates (prevents mass assignment)
+const enquiryUpdateSchema = z.object({
+  id: z.string().min(1, "Missing enquiry id"),
+  status: statusEnum.optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+// GET: Fetch all enquiries (Admin only)
 export async function GET() {
   try {
-    const { userId } = await auth();
-    const session = await getServerSession(authOptions);
-    if (!userId && !session) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
+
     const snapshot = await db
       .collection("enquiries")
       .orderBy("time", "desc")
+      .limit(300)
       .get();
     const data = snapshot.docs.map((doc) => doc.data());
     return NextResponse.json(data, { status: 200 });
   } catch (error) {
+    console.error("Error fetching enquiries:", error);
     return NextResponse.json(
       { error: "Failed to fetch enquiries" },
       { status: 500 }
@@ -41,14 +47,17 @@ export async function GET() {
   }
 }
 
-// POST: Add a new enquiry
+// POST: Add a new enquiry (Public)
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
     const id = nanoid(7);
     const data = enquirySchema.parse({
-      ...body,
+      name: body?.name,
+      mobile: body?.mobile,
+      serviceType: body?.serviceType,
+      message: body?.message,
       id,
       time: new Date().toISOString(),
       status: "new",
@@ -61,43 +70,43 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: "Invalid enquiry details", details: error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
+    console.error("Error submitting enquiry:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof z.ZodError
-            ? JSON.stringify(error.errors)
-            : "Internal Server Error",
-      },
-      { status: 400 }
+      { error: "Internal Server Error" },
+      { status: 500 }
     );
   }
 }
 
-// PUT: Update an enquiry (expects id in body)
+// PUT: Update an enquiry (Admin only)
 export async function PUT(request: NextRequest) {
   try {
-    const { userId } = await auth();
-    const session = await getServerSession(authOptions);
-    if (!userId && !session) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
+
     const body = await request.json();
-    const { id, ...rest } = body;
-
-    if (!id)
+    const parsed = enquiryUpdateSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Missing enquiry id" },
-        { status: 400 }
-      );
-
-    if (rest.status && !statusEnum.options.includes(rest.status)) {
-      return NextResponse.json(
-        { error: "Invalid status value" },
+        { error: "Invalid enquiry update", details: parsed.error.flatten().fieldErrors },
         { status: 400 }
       );
     }
 
-    // Find the document where the 'id' field matches
+    const { id, ...allowedUpdates } = parsed.data;
+    if (Object.keys(allowedUpdates).length === 0) {
+      return NextResponse.json(
+        { error: "No updatable fields provided" },
+        { status: 400 }
+      );
+    }
+
     const snapshot = await db
       .collection("enquiries")
       .where("id", "==", id)
@@ -109,10 +118,10 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Update all matching documents (should be only one)
+    const updates = { ...allowedUpdates, updatedAt: new Date().toISOString() };
     const batch = db.batch();
     snapshot.forEach((doc) => {
-      batch.update(doc.ref, rest);
+      batch.update(doc.ref, updates);
     });
     await batch.commit();
 
@@ -121,14 +130,10 @@ export async function PUT(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
+    console.error("Error updating enquiry:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof z.ZodError
-            ? JSON.stringify(error.errors)
-            : "Internal Server Error",
-      },
-      { status: 400 }
+      { error: "Internal Server Error" },
+      { status: 500 }
     );
   }
 }

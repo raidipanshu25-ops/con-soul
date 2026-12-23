@@ -86,15 +86,15 @@ export const authOptions: NextAuthOptions = {
                             createdAt: new Date().toISOString(),
                         });
                         user.id = newUserRef.id;
+                        (user as any).role = "customer";
                     } else {
                         user.id = existingDoc.id;
+                        (user as any).role = existingDoc.data()?.role || "customer";
                     }
                 } catch (error) {
                     console.error("Error saving Google user to Firestore:", error);
-                    // Gracefully allow login even if Firestore sync encounters an issue
-                    if (!user.id) {
-                        user.id = "g_" + Buffer.from(email).toString("hex").slice(0, 20);
-                    }
+                    // Fail closed so sessions without a backing Firestore record are not issued
+                    return false;
                 }
             }
             // Record login activity
@@ -120,15 +120,18 @@ export const authOptions: NextAuthOptions = {
             }
             try {
                 const parsedUrl = new URL(url);
-                // Allow redirects to our production domain, Vercel deployments, or localhost
+                const host = parsedUrl.hostname.toLowerCase();
+                const isProdDomain =
+                    host === "consoulindia.social" ||
+                    host === "www.consoulindia.social" ||
+                    host === "con-soul.in" ||
+                    host === "www.con-soul.in";
+                const isLocalDev =
+                    process.env.NODE_ENV !== "production" &&
+                    (host === "localhost" || host === "127.0.0.1");
                 if (
-                    parsedUrl.hostname === "consoulindia.social" ||
-                    parsedUrl.hostname.endsWith(".consoulindia.social") ||
-                    parsedUrl.hostname === "con-soul.in" ||
-                    parsedUrl.hostname.endsWith(".con-soul.in") ||
-                    parsedUrl.hostname.endsWith(".vercel.app") ||
-                    parsedUrl.hostname === "localhost" ||
-                    parsedUrl.hostname === "127.0.0.1"
+                    (parsedUrl.protocol === "https:" && isProdDomain) ||
+                    isLocalDev
                 ) {
                     return url;
                 }
@@ -151,7 +154,7 @@ export const authOptions: NextAuthOptions = {
                     (token as any).role = (user as any).role;
                 }
             }
-            if (account?.provider === "google" && user?.email) {
+            if (account?.provider === "google" && user?.email && !(token as any).role) {
                 try {
                     const userDoc = await findUserByEmail(user.email);
                     if (userDoc) {

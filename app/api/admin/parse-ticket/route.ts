@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth-guards";
+
+const MAX_TICKET_PDF_BYTES = 10 * 1024 * 1024; // 10 MB
 
 // POST /api/admin/parse-ticket — Parse IRCTC train ticket PDF
 export async function POST(request: NextRequest) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const formData = await request.formData();
         const file = formData.get("file") as File | null;
@@ -19,13 +16,27 @@ export async function POST(request: NextRequest) {
         let text = "";
 
         if (file) {
-            // Parse PDF file
+            const isPdf =
+                file.type === "application/pdf" ||
+                file.name.toLowerCase().endsWith(".pdf");
+            if (!isPdf) {
+                return NextResponse.json(
+                    { error: "Only PDF files are supported" },
+                    { status: 400 }
+                );
+            }
+            if (file.size <= 0 || file.size > MAX_TICKET_PDF_BYTES) {
+                return NextResponse.json(
+                    { error: "PDF file must be between 1 byte and 10 MB" },
+                    { status: 400 }
+                );
+            }
             const pdfParse = (await import("pdf-parse")).default;
             const buffer = Buffer.from(await file.arrayBuffer());
             const pdfData = await pdfParse(buffer);
             text = pdfData.text;
-        } else if (pastedText) {
-            text = pastedText;
+        } else if (typeof pastedText === "string" && pastedText.trim()) {
+            text = pastedText.slice(0, 100_000);
         } else {
             return NextResponse.json(
                 { error: "Provide a PDF file or pasted ticket text" },
@@ -43,7 +54,7 @@ export async function POST(request: NextRequest) {
     } catch (error: unknown) {
         console.error("Error parsing ticket:", error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to parse ticket" },
+            { error: "Failed to parse ticket" },
             { status: 500 }
         );
     }

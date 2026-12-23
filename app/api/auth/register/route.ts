@@ -1,20 +1,31 @@
 import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
 import { sendWelcomeEmail } from "@/lib/email";
 
+const registerSchema = z.object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(120),
+    email: z.string().trim().email("Invalid email address").max(254),
+    password: z.string().min(6, "Password must be at least 6 characters").max(128),
+    number: z.string().trim().max(25).optional(),
+});
+
 export async function POST(req: Request) {
     try {
-        const { name, email, password, number } = await req.json();
+        const body = await req.json();
+        const parsed = registerSchema.safeParse(body);
 
-        if (!name || !email || !password) {
+        if (!parsed.success) {
+            const firstErr = Object.values(parsed.error.flatten().fieldErrors).flat()[0];
             return NextResponse.json(
-                { error: "Missing required fields" },
+                { error: firstErr || "Invalid registration fields" },
                 { status: 400 }
             );
         }
 
+        const { name, email, password, number } = parsed.data;
         const normalizedEmail = normalizeEmail(email);
         const existingDoc = await findUserByEmail(normalizedEmail);
 
@@ -30,12 +41,12 @@ export async function POST(req: Request) {
 
         // Create user
         const newUser = {
-            name: String(name).trim(),
+            name,
             email: normalizedEmail,
             password: hashedPassword,
-            number,
+            ...(number !== undefined && { number }),
             createdAt: new Date().toISOString(),
-            role: "user", // Default role
+            role: "customer",
         };
 
         const docRef = await db.collection("users").add(newUser);

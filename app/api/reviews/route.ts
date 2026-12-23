@@ -3,24 +3,28 @@ import { db } from "@/config/firebase"; // Use your admin SDK config
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
+import { isCallerAdmin, isSafeHttpsUrl, requireAdmin } from "@/lib/auth-guards";
+import { normalizeEmail } from "@/lib/user-lookup";
 
 const reviewSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters").optional(),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(120).optional(),
   email: z.string().email("Invalid email address").optional(),
-  phone: z.string().optional(),
+  phone: z.string().trim().max(25).optional(),
   rating: z.number().min(1).max(5, "Rating must be between 1 and 5"),
-  comment: z.string().min(5, "Comment must be at least 5 characters"),
+  comment: z.string().trim().min(5, "Comment must be at least 5 characters").max(2000),
   enquiryId: z.string().optional(),
   tripId: z.string().optional(),
-  images: z.array(z.string()).optional(),
-  vibeTags: z.array(z.string()).optional(),
+  images: z
+    .array(z.string().trim().refine((u) => isSafeHttpsUrl(u), "Image URLs must use https://"))
+    .max(10)
+    .optional(),
+  vibeTags: z.array(z.string().max(60)).max(15).optional(),
   squadChemistry: z.number().min(0).max(5).optional(),
   consoulHost: z.number().min(0).max(5).optional(),
   tripVibe: z.number().min(0).max(5).optional(),
   certifiedHighlight: z.string().max(100).optional(),
-  personalityBadge: z.string().optional(),
-  fomoScore: z.string().optional(),
+  personalityBadge: z.string().max(80).optional(),
+  fomoScore: z.string().max(40).optional(),
   honestTake: z.string().max(120).optional(),
 });
 
@@ -29,16 +33,14 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const tripId = searchParams.get("tripId");
 
-    // Check if requester is an admin (has Clerk or NextAuth session)
-    const { userId } = await auth();
-    const session = await getServerSession(authOptions);
-    const isAdmin = !!(userId || session);
+    // Verify true admin role (never treat a normal NextAuth customer as admin)
+    const isAdmin = await isCallerAdmin();
 
     let query: FirebaseFirestore.Query = db.collection("reviews");
 
     if (tripId) {
       // Resolve slug/alias -> canonical trip document ID so reviews always match
-      let resolvedIds = new Set<string>([tripId]);
+      const resolvedIds = new Set<string>([tripId]);
       const docSnap = await db.collection("trips").doc(tripId).get();
       if (!docSnap.exists) {
         const slugSnap = await db.collection("trips").where("slug", "==", tripId).limit(1).get();
@@ -61,12 +63,15 @@ export async function GET(request: NextRequest) {
         : query.where("tripId", "==", tripId);
     }
 
+    if (!isAdmin) {
+      query = query.where("status", "==", "approved");
+    }
+
     const snapshot = await query.get();
-    const data = snapshot.docs.map((doc: any) => {
+    const data = snapshot.docs.map((doc) => {
       const docData = doc.data();
       const resolvedName = docData.userName || docData.name || "Anonymous";
 
-      // Admin gets full data; public only gets name + review content
       if (isAdmin) {
         return {
           id: doc.id,
@@ -75,7 +80,6 @@ export async function GET(request: NextRequest) {
         };
       }
 
-      // Public response — strip sensitive fields
       return {
         id: doc.id,
         tripId: docData.tripId,
@@ -100,6 +104,7 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json(data, { status: 200 });
   } catch (error) {
+    console.error("Error fetching reviews:", error);
     return NextResponse.json(
       { message: "Failed to fetch reviews" },
       { status: 500 }
@@ -114,12 +119,13 @@ export async function POST(request: NextRequest) {
     const data = reviewSchema.parse(body);
 
     // 1. Authenticated Trip Review
-    if (session && session.user && data.tripId) {
-      // Check if user has a confirmed booking for this trip
+    if (session && session.user?.email && data.tripId) {
+      const normalizedEmail = normalizeEmail(session.user.email);
       const bookingsSnapshot = await db.collection("bookings")
-        .where("email", "==", session.user.email)
+        .where("email", "==", normalizedEmail)
         .where("tripId", "==", data.tripId)
         .where("status", "in", ["confirmed", "registrationConfirmed"])
+        .limit(1)
         .get();
 
       if (bookingsSnapshot.empty) {
@@ -131,7 +137,7 @@ export async function POST(request: NextRequest) {
 
       await db.collection("reviews").add({
         tripId: data.tripId,
-        email: session.user.email,
+        email: normalizedEmail,
         userName: session.user.name || data.name || "Anonymous",
         userImage: session.user.image || null,
         rating: data.rating,
@@ -148,16 +154,15 @@ export async function POST(request: NextRequest) {
         likes: 0,
         status: "pending",
         createdAt: new Date().toISOString(),
-        type: "trip_review"
+        type: "trip_review",
       });
 
       return NextResponse.json(
         { message: "Review submitted successfully and is pending approval." },
         { status: 200 }
       );
-
     } else if (data.tripId) {
-      // 2. Trip Review (Guest/Past Trip) - Replaces Enquiry Flow
+      // 2. Trip Review (Guest/Past Trip)
       if (!data.name || !data.email) {
         return NextResponse.json(
           { message: "Name and email are required for guest reviews." },
@@ -192,7 +197,7 @@ export async function POST(request: NextRequest) {
         tripId: tripSnapshot.id,
         name: data.name,
         userName: data.name,
-        email: data.email,
+        email: normalizeEmail(data.email),
         phone: data.phone || null,
         rating: data.rating,
         comment: data.comment,
@@ -208,7 +213,7 @@ export async function POST(request: NextRequest) {
         likes: 0,
         status: "pending",
         createdAt: new Date().toISOString(),
-        type: "trip_review"
+        type: "trip_review",
       });
 
       return NextResponse.json(
@@ -221,34 +226,33 @@ export async function POST(request: NextRequest) {
       { message: "Invalid request. Provide tripId (for auth users) or enquiryId." },
       { status: 400 }
     );
-
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { message: "Invalid review fields", details: error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
     console.error("Error submitting review:", error);
     return NextResponse.json(
-      {
-        err:
-          error instanceof z.ZodError
-            ? JSON.stringify(error.errors)
-            : "Internal Server Error",
-      },
-      { status: 400 }
+      { message: "Internal Server Error" },
+      { status: 500 }
     );
   }
 }
 
 export async function DELETE(request: Request) {
   try {
-    const { userId } = await auth();
-    const session = await getServerSession(authOptions);
-    if (!userId && !session) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
+
     const { id } = await request.json();
-    if (!id)
+    if (!id || typeof id !== "string") {
       return NextResponse.json(
         { error: "Review ID is required" },
         { status: 400 }
       );
+    }
 
     await db.collection("reviews").doc(id).delete();
 
@@ -256,47 +260,46 @@ export async function DELETE(request: Request) {
       { message: "Review deleted successfully" },
       { status: 200 }
     );
-  } catch (error: unknown) {
+  } catch (error) {
+    console.error("Error deleting review:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Internal Server Error" },
-      {
-        status: 400,
-      }
+      { error: "Failed to delete review" },
+      { status: 500 }
     );
   }
 }
 
 export async function PUT(request: Request) {
   try {
-    const { userId } = await auth();
-    const session = await getServerSession(authOptions);
-    if (!userId && !session) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
+
     const { id, status } = await request.json();
-    if (!id || !["pending", "approved", "rejected"].includes(status))
+    if (!id || typeof id !== "string" || !["pending", "approved", "rejected"].includes(status)) {
       return NextResponse.json(
         { error: "Invalid id or status" },
         { status: 400 }
       );
-    const reviews = await db.collection("reviews").doc(id).get();
-    if (reviews.exists === false) {
+    }
+    const reviewRef = db.collection("reviews").doc(id);
+    const reviewDoc = await reviewRef.get();
+    if (!reviewDoc.exists) {
       return NextResponse.json(
         { error: "Review not found" },
         { status: 404 }
       );
     }
 
-    // Update all matching documents (should be only one)
-    await db.collection("reviews").doc(id).update({ status });
+    await reviewRef.update({ status });
     return NextResponse.json(
       { message: "Review status updated" },
       { status: 200 }
     );
-  } catch (error: unknown) {
+  } catch (error) {
+    console.error("Error updating review:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Internal Server Error" },
-      { status: 400 }
+      { error: "Failed to update review" },
+      { status: 500 }
     );
   }
 }

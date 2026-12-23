@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
+import { requireAdmin } from "@/lib/auth-guards";
 
 // GET: List all ambassador applications sorted by appliedAt desc
 export async function GET() {
   try {
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
+
     const applicationsRef = db.collection("ambassadorApplications");
-    const snapshot = await applicationsRef.orderBy("appliedAt", "desc").get();
+    const snapshot = await applicationsRef.orderBy("appliedAt", "desc").limit(500).get();
 
     const applications = snapshot.docs.map((doc) => ({
       id: doc.id,

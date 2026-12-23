@@ -1,39 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
+import { requireAdmin } from "@/lib/auth-guards";
 
-// GET /api/dashboard/trips - Get trips for dashboard (with auth check)
+// GET /api/dashboard/trips - Get trips for dashboard (Admin only)
 export async function GET(request: NextRequest) {
     try {
-        // Check authentication
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const { searchParams } = new URL(request.url);
         const category = searchParams.get("category");
         const status = searchParams.get("status");
 
         // Build Firestore query
-        let query = db.collection("trips").orderBy("createdAt", "desc");
+        let query: FirebaseFirestore.Query = db.collection("trips");
 
-        // Apply filters if provided
         if (category && category !== "all") {
-            query = query.where("category", "==", category) as any;
+            query = query.where("category", "==", category);
         }
         if (status && status !== "all") {
-            query = query.where("status", "==", status) as any;
+            query = query.where("status", "==", status);
         }
 
-        // Execute query
-        const snapshot = await query.get();
+        const snapshot = await query.orderBy("createdAt", "desc").limit(200).get();
 
         // Map documents to array
         const trips = snapshot.docs.map((doc) => ({

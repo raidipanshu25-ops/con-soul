@@ -1,18 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
+import {
+  ASSIGNABLE_ADMIN_ROLES,
+  requireAdmin,
+  sanitizeUserForClient,
+} from "@/lib/auth-guards";
+import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
 
-const ADMIN_ROLES = ["super_admin", "trip_manager", "ambassador_coordinator", "support", "ambassador"];
+const ALLOWED_ROLES = ASSIGNABLE_ADMIN_ROLES as readonly string[];
 
-// GET: List all users with admin roles
+// GET: List all users with admin/ambassador roles (sensitive fields stripped)
 export async function GET() {
   try {
-    const usersRef = db.collection("users");
-    const snapshot = await usersRef.where("role", "in", ADMIN_ROLES).get();
+    const authCheck = await requireAdmin();
+    if (!authCheck.ok) return authCheck.response;
 
-    const members = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    const snapshot = await db
+      .collection("users")
+      .where("role", "in", [...ALLOWED_ROLES])
+      .get();
+
+    const members = snapshot.docs.map((doc) =>
+      sanitizeUserForClient(doc.id, doc.data())
+    );
 
     return NextResponse.json({ members }, { status: 200 });
   } catch (error) {
@@ -24,37 +34,37 @@ export async function GET() {
   }
 }
 
-// POST: Grant admin access — update a user's role by email
+// POST: Grant admin/ambassador access — update a user's role by email
 export async function POST(req: NextRequest) {
   try {
+    const authCheck = await requireAdmin();
+    if (!authCheck.ok) return authCheck.response;
+
     const { email, role } = await req.json();
 
-    if (!email || !role) {
+    if (typeof email !== "string" || typeof role !== "string" || !email.trim() || !role.trim()) {
       return NextResponse.json(
         { error: "Email and role are required" },
         { status: 400 }
       );
     }
 
-    if (!ADMIN_ROLES.includes(role)) {
+    if (!ALLOWED_ROLES.includes(role)) {
       return NextResponse.json(
-        { error: `Invalid role. Must be one of: ${ADMIN_ROLES.join(", ")}` },
+        { error: `Invalid role. Must be one of: ${ALLOWED_ROLES.join(", ")}` },
         { status: 400 }
       );
     }
 
-    // Find user by email
-    const usersRef = db.collection("users");
-    const snapshot = await usersRef.where("email", "==", email.toLowerCase().trim()).get();
+    const userDoc = await findUserByEmail(normalizeEmail(email));
 
-    if (snapshot.empty) {
+    if (!userDoc) {
       return NextResponse.json(
         { error: "No user found with that email address" },
         { status: 404 }
       );
     }
 
-    const userDoc = snapshot.docs[0];
     await userDoc.ref.update({
       role,
       roleUpdatedAt: new Date().toISOString(),
@@ -62,8 +72,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        message: `Role updated to "${role}" for ${email}`,
-        user: { id: userDoc.id, ...userDoc.data(), role },
+        message: `Role updated to "${role}" for ${normalizeEmail(email)}`,
+        user: sanitizeUserForClient(userDoc.id, { ...userDoc.data(), role }),
       },
       { status: 200 }
     );
@@ -76,19 +86,22 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE: Revoke admin access — reset user's role to "customer"
+// DELETE: Revoke admin/ambassador access — reset user's role to "customer"
 export async function DELETE(req: NextRequest) {
   try {
+    const authCheck = await requireAdmin();
+    if (!authCheck.ok) return authCheck.response;
+
     const { userId } = await req.json();
 
-    if (!userId) {
+    if (typeof userId !== "string" || !userId.trim()) {
       return NextResponse.json(
         { error: "User ID is required" },
         { status: 400 }
       );
     }
 
-    const userRef = db.collection("users").doc(userId);
+    const userRef = db.collection("users").doc(userId.trim());
     const userDoc = await userRef.get();
 
     if (!userDoc.exists) {

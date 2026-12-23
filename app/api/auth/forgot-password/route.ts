@@ -1,28 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { z } from "zod";
 import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
 import { sendPasswordResetEmail } from "@/lib/email";
+
+const MAX_RESET_ATTEMPTS = 5;
+
+const requestResetSchema = z.object({
+    email: z.string().trim().email("Valid email is required").max(254),
+});
+
+const verifyResetSchema = z.object({
+    email: z.string().trim().email("Valid email is required").max(254),
+    code: z.string().trim().regex(/^\d{6}$/, "Invalid or expired reset code"),
+    newPassword: z.string().min(6, "Password must be at least 6 characters").max(128),
+});
+
+function hashResetCode(code: string): string {
+    return crypto.createHash("sha256").update(code).digest("hex");
+}
+
+function codesMatch(storedHash: string, candidateCode: string): boolean {
+    const a = Buffer.from(storedHash, "utf8");
+    const b = Buffer.from(hashResetCode(candidateCode), "utf8");
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+}
 
 // POST /api/auth/forgot-password — Send reset code to user
 export async function POST(request: NextRequest) {
     try {
-        const { email } = await request.json();
+        const body = await request.json();
+        const parsed = requestResetSchema.safeParse(body);
 
-        if (!email) {
+        if (!parsed.success) {
             return NextResponse.json(
-                { error: "Email is required" },
+                { error: "Valid email is required" },
                 { status: 400 }
             );
         }
 
-        const normalizedEmail = normalizeEmail(email);
+        const normalizedEmail = normalizeEmail(parsed.data.email);
 
         // Check if user exists
         const userDoc = await findUserByEmail(normalizedEmail);
 
         if (!userDoc) {
-            // Return success even if user not found (security best practice - don't reveal if email exists)
             return NextResponse.json({
                 message: "If this email is registered, a reset code has been generated.",
             });
@@ -30,27 +54,24 @@ export async function POST(request: NextRequest) {
 
         const recipientEmail = userDoc.data()?.email || normalizedEmail;
 
-        // Generate a 6-digit reset code
-        const resetCode = crypto.randomInt(100000, 999999).toString();
-        const resetCodeExpiry = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 minutes
+        // Generate a 6-digit reset code (upper bound exclusive -> 100000..999999)
+        const resetCode = crypto.randomInt(100000, 1000000).toString();
+        const resetCodeExpiry = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
-        // Store reset code in Firestore
+        // Store only the SHA-256 hash in Firestore and reset attempt counter
         await userDoc.ref.update({
-            resetCode,
+            resetCode: hashResetCode(resetCode),
             resetCodeExpiry,
+            resetCodeAttempts: 0,
         });
 
-        // Send email via unified mailer (Cloudflare Email Sending -> SMTP fallback)
         await sendPasswordResetEmail({
             email: recipientEmail,
             resetCode,
         });
 
-        console.log(`[Password Reset] Code for ${email} sent.`);
-
         return NextResponse.json({
             message: "If this email is registered, a reset code has been generated.",
-            // Remove this in production — only for development/testing
             ...(process.env.NODE_ENV === "development" && { devCode: resetCode }),
         });
     } catch (error) {
@@ -65,23 +86,18 @@ export async function POST(request: NextRequest) {
 // PUT /api/auth/forgot-password — Verify code and reset password
 export async function PUT(request: NextRequest) {
     try {
-        const { email, code, newPassword } = await request.json();
+        const body = await request.json();
+        const parsed = verifyResetSchema.safeParse(body);
 
-        if (!email || !code || !newPassword) {
+        if (!parsed.success) {
+            const firstErr = Object.values(parsed.error.flatten().fieldErrors).flat()[0];
             return NextResponse.json(
-                { error: "Email, code, and new password are required" },
+                { error: firstErr || "Invalid or expired reset code" },
                 { status: 400 }
             );
         }
 
-        if (newPassword.length < 6) {
-            return NextResponse.json(
-                { error: "Password must be at least 6 characters" },
-                { status: 400 }
-            );
-        }
-
-        // Find user
+        const { email, code, newPassword } = parsed.data;
         const userDoc = await findUserByEmail(email);
 
         if (!userDoc) {
@@ -91,31 +107,42 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        const userData = userDoc.data();
+        const userData = userDoc.data() || {};
+        const storedCode = typeof userData.resetCode === "string" ? userData.resetCode : "";
+        const attempts = Number(userData.resetCodeAttempts) || 0;
 
-        // Validate reset code
-        if (!userData.resetCode || userData.resetCode !== code) {
+        if (!storedCode || !userData.resetCodeExpiry || new Date(userData.resetCodeExpiry) < new Date() || attempts >= MAX_RESET_ATTEMPTS) {
+            await userDoc.ref.update({
+                resetCode: null,
+                resetCodeExpiry: null,
+                resetCodeAttempts: 0,
+            }).catch(() => undefined);
             return NextResponse.json(
-                { error: "Invalid reset code" },
+                { error: "Invalid or expired reset code" },
                 { status: 400 }
             );
         }
 
-        // Check if code has expired
-        if (!userData.resetCodeExpiry || new Date(userData.resetCodeExpiry) < new Date()) {
+        if (!codesMatch(storedCode, code)) {
+            const nextAttempts = attempts + 1;
+            await userDoc.ref.update(
+                nextAttempts >= MAX_RESET_ATTEMPTS
+                    ? { resetCode: null, resetCodeExpiry: null, resetCodeAttempts: 0 }
+                    : { resetCodeAttempts: nextAttempts }
+            ).catch(() => undefined);
             return NextResponse.json(
-                { error: "Reset code has expired. Please request a new one." },
+                { error: "Invalid or expired reset code" },
                 { status: 400 }
             );
         }
 
-        // Hash new password and update
         const hashedPassword = await bcrypt.hash(newPassword, 10);
 
         await userDoc.ref.update({
             password: hashedPassword,
             resetCode: null,
             resetCodeExpiry: null,
+            resetCodeAttempts: 0,
             updatedAt: new Date().toISOString(),
         });
 

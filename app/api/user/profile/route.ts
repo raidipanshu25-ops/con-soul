@@ -1,10 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
+import { z } from "zod";
 import { authOptions } from "@/lib/auth";
+import { findUserByEmail } from "@/lib/user-lookup";
+import { isSafeHttpsUrl } from "@/lib/auth-guards";
+
+const updateUserProfileSchema = z.object({
+    name: z.string().trim().min(1).max(120).optional(),
+    number: z.string().trim().max(25).optional(),
+    image: z
+        .string()
+        .trim()
+        .max(1000)
+        .refine((val) => val === "" || isSafeHttpsUrl(val), {
+            message: "Image URL must use https://",
+        })
+        .optional(),
+});
 
 // GET /api/user/profile - Get user profile
-export async function GET(request: NextRequest) {
+export async function GET() {
     try {
         const session = await getServerSession(authOptions);
 
@@ -15,28 +30,26 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        const usersRef = db.collection("users");
-        const snapshot = await usersRef.where("email", "==", session.user.email).limit(1).get();
+        const userDoc = await findUserByEmail(session.user.email);
 
-        if (snapshot.empty) {
+        if (!userDoc) {
             return NextResponse.json(
                 { error: "User not found" },
                 { status: 404 }
             );
         }
 
-        const userDoc = snapshot.docs[0];
-        const userData = userDoc.data();
+        const userData = userDoc.data() || {};
 
-        // Return safe user data (exclude password)
+        // Return safe user data (exclude password/reset secrets)
         const profile = {
             id: userDoc.id,
-            name: userData.name,
-            email: userData.email,
+            name: userData.name || "",
+            email: userData.email || "",
             number: userData.number || "",
             image: userData.image || "",
-            role: userData.role || "user",
-            createdAt: userData.createdAt
+            role: userData.role || "customer",
+            createdAt: userData.createdAt || null,
         };
 
         return NextResponse.json(profile);
@@ -62,32 +75,36 @@ export async function PUT(request: NextRequest) {
         }
 
         const body = await request.json();
-        const { name, number, image } = body;
+        const parsed = updateUserProfileSchema.safeParse(body);
+        if (!parsed.success) {
+            return NextResponse.json(
+                { error: "Invalid profile fields", details: parsed.error.flatten().fieldErrors },
+                { status: 400 }
+            );
+        }
 
-        const usersRef = db.collection("users");
-        const snapshot = await usersRef.where("email", "==", session.user.email).limit(1).get();
+        const userDoc = await findUserByEmail(session.user.email);
 
-        if (snapshot.empty) {
+        if (!userDoc) {
             return NextResponse.json(
                 { error: "User not found" },
                 { status: 404 }
             );
         }
 
-        const userDoc = snapshot.docs[0];
-
-        // Update fields
-        const updates: any = {};
-        if (name) updates.name = name;
-        if (number) updates.number = number;
-        if (image) updates.image = image;
-        updates.updatedAt = new Date().toISOString();
+        const { name, number, image } = parsed.data;
+        const updates: Record<string, string> = {
+            updatedAt: new Date().toISOString(),
+        };
+        if (name !== undefined) updates.name = name;
+        if (number !== undefined) updates.number = number;
+        if (image !== undefined) updates.image = image;
 
         await userDoc.ref.update(updates);
 
         return NextResponse.json({
             message: "Profile updated successfully",
-            updates
+            updates,
         });
     } catch (error) {
         console.error("Error updating profile:", error);

@@ -1,54 +1,41 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { auth } from "@clerk/nextjs/server";
+import { requireAdmin } from "@/lib/auth-guards";
 
 // GET /api/bookings/pending - Get all pending bookings (Admin only)
-export async function GET(request: NextRequest) {
+export async function GET() {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const bookingsRef = db.collection("bookings");
-        const snapshot = await bookingsRef.where("status", "in", ["pending", "registrationConfirmed", "admin_registered"]).orderBy("createdAt", "desc").get();
+        const snapshot = await bookingsRef
+            .where("status", "in", ["pending", "registrationConfirmed", "admin_registered"])
+            .orderBy("createdAt", "desc")
+            .limit(200)
+            .get();
 
-        const bookings = snapshot.docs.map(doc => ({
+        const bookings = snapshot.docs.map((doc) => ({
             id: doc.id,
-            ...doc.data()
+            ...doc.data(),
         }));
 
-        // Fetch trip details for each booking to show trip title
-        const tripIds = [...new Set(bookings.map((b: any) => b.tripId))];
-        const tripsMap = new Map();
+        // Fetch unique trip details in a single batch round-trip
+        const tripIds = [...new Set(bookings.map((b: any) => b.tripId).filter(Boolean))] as string[];
+        const tripsMap = new Map<string, FirebaseFirestore.DocumentData>();
 
         if (tripIds.length > 0) {
-            // Chunking for 'in' query limit (30)
-            const chunkSize = 30;
-            const chunks = [];
-            for (let i = 0; i < tripIds.length; i += chunkSize) {
-                chunks.push(tripIds.slice(i, i + chunkSize));
-            }
-
-            const { FieldPath } = require("firebase-admin/firestore");
-
-            await Promise.all(chunks.map(async (chunk) => {
-                const tripsSnapshot = await db.collection("trips")
-                    .where(FieldPath.documentId(), "in", chunk)
-                    .get();
-
-                tripsSnapshot.forEach(doc => {
-                    tripsMap.set(doc.id, doc.data());
-                });
-            }));
+            const tripSnaps = await db.getAll(...tripIds.map((id) => db.collection("trips").doc(id)));
+            tripSnaps.forEach((doc) => {
+                if (doc.exists) {
+                    tripsMap.set(doc.id, doc.data()!);
+                }
+            });
         }
 
         const enrichedBookings = bookings.map((booking: any) => ({
             ...booking,
-            tripTitle: tripsMap.get(booking.tripId)?.title || "Unknown Trip"
+            tripTitle: tripsMap.get(booking.tripId)?.title || "Unknown Trip",
         }));
 
         return NextResponse.json(enrichedBookings);

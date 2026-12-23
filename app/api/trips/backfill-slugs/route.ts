@@ -1,53 +1,45 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { generateSlug } from "@/lib/utils";
-import { auth } from "@clerk/nextjs/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth-guards";
 
 // POST /api/trips/backfill-slugs
 // One-time endpoint to add slug fields to all existing trips that don't have one.
-export async function POST(request: NextRequest) {
+export async function POST() {
     try {
-        // Only allow authenticated admin users
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-
-        if (!userId && !session) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const tripsSnapshot = await db.collection("trips").get();
         let updated = 0;
         let skipped = 0;
         const results: { id: string; title: string; slug: string }[] = [];
+        let batch = db.batch();
+        let batchOps = 0;
 
         for (const doc of tripsSnapshot.docs) {
             const data = doc.data();
 
-            // Skip if slug already exists
-            if (data.slug) {
-                skipped++;
-                continue;
-            }
-
-            if (!data.title) {
+            if (data.slug || !data.title) {
                 skipped++;
                 continue;
             }
 
             const slug = generateSlug(data.title);
-
-            await doc.ref.update({ slug });
+            batch.update(doc.ref, { slug });
+            batchOps++;
             updated++;
-            results.push({
-                id: doc.id,
-                title: data.title,
-                slug,
-            });
+            results.push({ id: doc.id, title: data.title, slug });
+
+            if (batchOps >= 400) {
+                await batch.commit();
+                batch = db.batch();
+                batchOps = 0;
+            }
+        }
+
+        if (batchOps > 0) {
+            await batch.commit();
         }
 
         return NextResponse.json({

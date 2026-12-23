@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { auth } from "@clerk/nextjs/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { sendTrainTicketEmail } from "@/lib/email";
+import { requireAdmin } from "@/lib/auth-guards";
 
 interface SeatAllotment {
     bookingId: string;
@@ -15,11 +13,8 @@ interface SeatAllotment {
 // POST /api/bookings/allot-seats — Allot seats from parsed ticket and send emails
 export async function POST(request: NextRequest) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const body = await request.json();
         const { tripId, allotments } = body as {
@@ -27,7 +22,7 @@ export async function POST(request: NextRequest) {
             allotments: SeatAllotment[];
         };
 
-        if (!tripId || !allotments || allotments.length === 0) {
+        if (!tripId || typeof tripId !== "string" || !Array.isArray(allotments) || allotments.length === 0) {
             return NextResponse.json(
                 { error: "tripId and allotments array are required" },
                 { status: 400 }
@@ -47,13 +42,27 @@ export async function POST(request: NextRequest) {
 
         // Process each allotment
         for (const allotment of allotments) {
+            const bookingId = typeof allotment?.bookingId === "string" ? allotment.bookingId.trim() : "";
+            const seatNumber = typeof allotment?.seatNumber === "string" ? allotment.seatNumber.trim() : "";
+            const passengerName = typeof allotment?.name === "string" ? allotment.name.trim() : "";
+            const passengerAge = Number(allotment?.age) || 0;
+
+            if (!bookingId || !seatNumber || !passengerName) {
+                results.push({
+                    bookingId: bookingId || "unknown",
+                    status: "error",
+                    error: "bookingId, seatNumber, and name are required",
+                });
+                continue;
+            }
+
             try {
-                const bookingRef = db.collection("bookings").doc(allotment.bookingId);
+                const bookingRef = db.collection("bookings").doc(bookingId);
                 const bookingDoc = await bookingRef.get();
 
                 if (!bookingDoc.exists) {
                     results.push({
-                        bookingId: allotment.bookingId,
+                        bookingId,
                         status: "error",
                         error: "Booking not found",
                     });
@@ -61,10 +70,18 @@ export async function POST(request: NextRequest) {
                 }
 
                 const booking = bookingDoc.data()!;
+                if (booking.tripId !== tripId) {
+                    results.push({
+                        bookingId,
+                        status: "error",
+                        error: "Booking does not belong to this trip",
+                    });
+                    continue;
+                }
 
                 // Update seat number and confirm
                 await bookingRef.update({
-                    seatNumber: allotment.seatNumber,
+                    seatNumber,
                     status: "confirmed",
                     updatedAt: new Date().toISOString(),
                 });
@@ -76,10 +93,10 @@ export async function POST(request: NextRequest) {
                         email: booking.email,
                         tripName,
                         tripDestination,
-                        passengerName: allotment.name,
-                        passengerAge: allotment.age,
-                        seatNumber: allotment.seatNumber,
-                        bookingId: allotment.bookingId,
+                        passengerName,
+                        passengerAge,
+                        seatNumber,
+                        bookingId,
                     });
                     await bookingRef
                         .update({
@@ -102,10 +119,10 @@ export async function POST(request: NextRequest) {
                     throw mailErr;
                 }
 
-                results.push({ bookingId: allotment.bookingId, status: "success" });
+                results.push({ bookingId, status: "success" });
             } catch (err: unknown) {
                 results.push({
-                    bookingId: allotment.bookingId,
+                    bookingId,
                     status: "error",
                     error: err instanceof Error ? err.message : "Unknown error",
                 });
@@ -122,7 +139,7 @@ export async function POST(request: NextRequest) {
     } catch (error: unknown) {
         console.error("Error allotting seats:", error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to allot seats" },
+            { error: "Failed to allot seats" },
             { status: 500 }
         );
     }

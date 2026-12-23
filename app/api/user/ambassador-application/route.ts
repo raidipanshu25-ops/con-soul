@@ -1,11 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { getServerSession } from "next-auth";
+import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { AmbassadorApplication, AmbassadorApplicationStatus } from "@/types/Ambassador";
+import { findUserByEmail, normalizeEmail } from "@/lib/user-lookup";
+import { isSafeHttpsUrl } from "@/lib/auth-guards";
+
+const ambassadorApplicationSchema = z.object({
+    fullName: z.string().trim().min(2).max(120),
+    phone: z.string().trim().min(10).max(25),
+    collegeName: z.string().trim().min(2).max(200),
+    degree: z.string().trim().min(1).max(100),
+    branch: z.string().trim().min(1).max(100),
+    graduationYear: z.union([z.string().trim().min(4).max(10), z.number().int().min(2000).max(2040)]),
+    studentIdUrl: z.string().trim().refine((u) => isSafeHttpsUrl(u), "Student ID URL must use https://"),
+    socialProfileUrl: z.string().trim().refine((u) => isSafeHttpsUrl(u), "Social profile URL must use https://"),
+    campusInfluence: z.string().trim().min(1).max(1000),
+    preferredPromoCode: z.string().trim().min(2).max(20),
+});
 
 // GET /api/user/ambassador-application - Get current user's ambassador application status
-export async function GET(request: NextRequest) {
+export async function GET() {
     try {
         const session = await getServerSession(authOptions);
 
@@ -16,24 +32,18 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        // Find user by email
-        const usersRef = db.collection("users");
-        const userSnapshot = await usersRef.where("email", "==", session.user.email).limit(1).get();
+        const userDoc = await findUserByEmail(session.user.email);
 
-        if (userSnapshot.empty) {
+        if (!userDoc) {
             return NextResponse.json(
                 { error: "User not found" },
                 { status: 404 }
             );
         }
 
-        const userDoc = userSnapshot.docs[0];
-        const userData = userDoc.data();
-
-        // Check if user already has ambassador role
+        const userData = userDoc.data() || {};
         const isAmbassador = userData.role === "ambassador";
 
-        // Check for existing application by userId
         const applicationsRef = db.collection("ambassadorApplications");
         const appSnapshot = await applicationsRef.where("userId", "==", userDoc.id).limit(1).get();
 
@@ -45,8 +55,6 @@ export async function GET(request: NextRequest) {
 
         const appDoc = appSnapshot.docs[0];
         const appData = appDoc.data() as AmbassadorApplication;
-
-        // If user has ambassador role, status is approved regardless
         const status: AmbassadorApplicationStatus = isAmbassador ? "approved" : appData.status;
 
         return NextResponse.json({
@@ -77,20 +85,15 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Find user by email
-        const usersRef = db.collection("users");
-        const userSnapshot = await usersRef.where("email", "==", session.user.email).limit(1).get();
+        const userDoc = await findUserByEmail(session.user.email);
 
-        if (userSnapshot.empty) {
+        if (!userDoc) {
             return NextResponse.json(
                 { error: "User not found" },
                 { status: 404 }
             );
         }
 
-        const userDoc = userSnapshot.docs[0];
-
-        // Check for existing application (prevent duplicates)
         const applicationsRef = db.collection("ambassadorApplications");
         const existingSnapshot = await applicationsRef.where("userId", "==", userDoc.id).limit(1).get();
 
@@ -102,6 +105,14 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
+        const parsed = ambassadorApplicationSchema.safeParse(body);
+        if (!parsed.success) {
+            return NextResponse.json(
+                { error: "Invalid application fields", details: parsed.error.flatten().fieldErrors },
+                { status: 400 }
+            );
+        }
+
         const {
             fullName,
             phone,
@@ -113,36 +124,17 @@ export async function POST(request: NextRequest) {
             socialProfileUrl,
             campusInfluence,
             preferredPromoCode,
-        } = body;
-
-        // Validate required fields
-        if (
-            !fullName ||
-            !phone ||
-            !collegeName ||
-            !degree ||
-            !branch ||
-            !graduationYear ||
-            !studentIdUrl ||
-            !socialProfileUrl ||
-            !campusInfluence ||
-            !preferredPromoCode
-        ) {
-            return NextResponse.json(
-                { error: "All fields are required" },
-                { status: 400 }
-            );
-        }
+        } = parsed.data;
 
         const application: AmbassadorApplication = {
             userId: userDoc.id,
-            email: session.user.email,
+            email: normalizeEmail(session.user.email),
             fullName,
             phone,
             collegeName,
             degree,
             branch,
-            graduationYear,
+            graduationYear: String(graduationYear),
             studentIdUrl,
             socialProfileUrl,
             campusInfluence,
@@ -153,7 +145,6 @@ export async function POST(request: NextRequest) {
 
         const docRef = await applicationsRef.add(application);
 
-        // Update user document with ambassador status
         await userDoc.ref.update({
             ambassadorStatus: "pending",
             updatedAt: new Date().toISOString(),

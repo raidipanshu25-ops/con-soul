@@ -42,6 +42,7 @@ export const db: Firestore = new Proxy({} as Firestore, {
     if (!_db) {
       const app = getFirebaseApp();
       _db = getFirestore(app);
+      _db.settings({ ignoreUndefinedProperties: true });
     }
     return Reflect.get(_db, prop, receiver);
   },

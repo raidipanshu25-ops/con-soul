@@ -1,25 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { requireAdmin } from "@/lib/auth-guards";
 
 // POST /api/trips/update-rating - Update trip rating when a review is approved
 export async function POST(request: NextRequest) {
     try {
-        // Check authentication
-        const { isAuthenticated } = await auth();
-        const user = await currentUser();
-
-        if (!isAuthenticated) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const body = await request.json();
         const { tripId, newRating } = body;
 
-        if (!tripId || typeof newRating !== 'number') {
+        if (!tripId || typeof tripId !== "string" || typeof newRating !== "number" || !Number.isFinite(newRating)) {
             return NextResponse.json(
                 { error: "Trip ID and rating are required" },
                 { status: 400 }
@@ -33,40 +25,39 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Get trip reference
         const tripRef = db.collection("trips").doc(tripId);
-        const tripDoc = await tripRef.get();
+        const result = await db.runTransaction(async (t) => {
+            const tripDoc = await t.get(tripRef);
+            if (!tripDoc.exists) {
+                return null;
+            }
 
-        if (!tripDoc.exists) {
+            const tripData = tripDoc.data() || {};
+            const currentRating = Number(tripData.rating) || 0;
+            const currentReviewCount = Number(tripData.reviewCount) || 0;
+
+            const newReviewCount = currentReviewCount + 1;
+            const updatedRating = Math.round((((currentRating * currentReviewCount) + newRating) / newReviewCount) * 10) / 10;
+
+            t.update(tripRef, {
+                rating: updatedRating,
+                reviewCount: newReviewCount,
+                updatedAt: new Date().toISOString(),
+            });
+
+            return { tripId, rating: updatedRating, reviewCount: newReviewCount };
+        });
+
+        if (!result) {
             return NextResponse.json(
                 { error: "Trip not found" },
                 { status: 404 }
             );
         }
 
-        const tripData = tripDoc.data();
-        const currentRating = tripData?.rating || 0;
-        const currentReviewCount = tripData?.reviewCount || 0;
-
-        // Calculate new average rating
-        const totalRating = (currentRating * currentReviewCount) + newRating;
-        const newReviewCount = currentReviewCount + 1;
-        const updatedRating = totalRating / newReviewCount;
-
-        // Update trip with new rating
-        await tripRef.update({
-            rating: Math.round(updatedRating * 10) / 10, // Round to 1 decimal place
-            reviewCount: newReviewCount,
-            updatedAt: new Date().toISOString(),
-        });
-
         return NextResponse.json({
             message: "Trip rating updated successfully",
-            data: {
-                tripId,
-                rating: Math.round(updatedRating * 10) / 10,
-                reviewCount: newReviewCount,
-            },
+            data: result,
         });
     } catch (error) {
         console.error("Error updating trip rating:", error);

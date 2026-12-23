@@ -89,6 +89,7 @@ export async function sendTransactionalEmail(
         cleanEnv(process.env.EMAIL_REPLY_TO) ||
         DEFAULT_CONTACT_EMAIL;
     const text = options.text?.trim() || htmlToPlainText(options.html);
+    const safeSubject = options.subject.replace(/[\r\n]+/g, " ").trim();
 
     const cfAccountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
     const cfToken = cleanEnv(process.env.CLOUDFLARE_EMAIL_API_TOKEN);
@@ -99,6 +100,7 @@ export async function sendTransactionalEmail(
             `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/email/sending/send`,
             {
                 method: "POST",
+                signal: AbortSignal.timeout(10000),
                 headers: {
                     Authorization: `Bearer ${cfToken}`,
                     "Content-Type": "application/json",
@@ -107,7 +109,7 @@ export async function sendTransactionalEmail(
                     from: { address: fromAddress, name: fromName },
                     to: recipients,
                     reply_to: replyTo,
-                    subject: options.subject,
+                    subject: safeSubject,
                     html: options.html,
                     text,
                 }),
@@ -142,7 +144,7 @@ export async function sendTransactionalEmail(
         from: `"${fromName}" <${smtp.user}>`,
         to: recipients.join(", "),
         replyTo,
-        subject: options.subject,
+        subject: safeSubject,
         html: options.html,
         text,
     });

@@ -90,11 +90,12 @@ export async function GET(request: NextRequest) {
             });
         }
 
-        // Fetch trip details for each booking
-        const tripIds = [...new Set(bookings.map((b) => b.tripId).filter(Boolean))];
-        const tripsSnapshots = await Promise.all(
-            tripIds.map((id) => db.collection("trips").doc(id as string).get())
-        );
+        // Fetch trip details for each booking in a single batch round-trip
+        const tripIds = [...new Set(bookings.map((b) => b.tripId).filter(Boolean))] as string[];
+        const tripsSnapshots =
+            tripIds.length > 0
+                ? await db.getAll(...tripIds.map((id) => db.collection("trips").doc(id)))
+                : [];
 
         const tripsMap = new Map();
         tripsSnapshots.forEach((doc) => {

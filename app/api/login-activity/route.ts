@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
-import { auth } from "@clerk/nextjs/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth-guards";
 import { normalizeEmail } from "@/lib/user-lookup";
 
 interface AggregatedTraveler {
@@ -29,23 +27,15 @@ function escapeCsvCell(value: unknown): string {
 
 export async function GET(request: NextRequest) {
   try {
-    const { userId } = await auth();
-    const session = await getServerSession(authOptions);
-    if (!userId && !session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdmin();
+    if (!authResult.ok) return authResult.response;
 
     const format = request.nextUrl.searchParams.get("format");
 
     if (format === "csv") {
-      // Exporting full user email lists requires admin Clerk authentication
-      if (!userId) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-
       const [loginSnap, usersSnap] = await Promise.all([
-        db.collection("loginActivity").get(),
-        db.collection("users").get(),
+        db.collection("loginActivity").orderBy("loginAt", "desc").limit(5000).get(),
+        db.collection("users").limit(5000).get(),
       ]);
 
       const byEmail = new Map<string, AggregatedTraveler>();

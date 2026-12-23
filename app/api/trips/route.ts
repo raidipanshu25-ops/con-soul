@@ -2,14 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateSlug, parseDateSafe } from "@/lib/utils";
 import { db } from "@/config/firebase";
 import {
-    createTripSchema,
     updateTripSchema,
     deleteTripSchema,
     listTripsSchema,
 } from "@/lib/validations/trip";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { auth } from '@clerk/nextjs/server';
+import { isCallerAdmin, requireAdmin } from "@/lib/auth-guards";
 
 // GET /api/trips - List all trips with optional filters
 export async function GET(request: NextRequest) {
@@ -32,6 +29,14 @@ export async function GET(request: NextRequest) {
         }
 
         const { category, status, page, limit, featured } = queryResult.data;
+        const isAdmin = await isCallerAdmin();
+
+        if (!isAdmin && status === "archived") {
+            return NextResponse.json({
+                data: [],
+                pagination: { page, limit, total: 0, totalPages: 0 },
+            });
+        }
 
         let query: FirebaseFirestore.Query = db.collection("trips");
 
@@ -44,53 +49,58 @@ export async function GET(request: NextRequest) {
             query = query.where("status", "==", status);
         }
 
+        if (featured === true) {
+            query = query.where("featured", "==", true);
+        }
+
         // Apply ordering after filters
         query = query.orderBy("createdAt", "desc");
-        // Get total count for pagination metadata
-        const countSnapshot = await query.count().get();
+        const offset = (page - 1) * limit;
+
+        // Run count and page query in parallel
+        const [countSnapshot, snapshot] = await Promise.all([
+            query.count().get(),
+            query.offset(offset).limit(limit).get(),
+        ]);
         const total = countSnapshot.data().count;
 
-        // Apply server-side pagination
-        const offset = (page - 1) * limit;
-        query = query.offset(offset).limit(limit);
-
-        // Execute query
-        const snapshot = await query.get();
         // Map documents to array with all fields including new ones
-        const trips = snapshot.docs.map((doc) => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                slug: data.slug || "",
-                title: data.title || "",
-                destination: data.destination || "",
-                category: data.category || "",
-                description: data.description || "",
-                content: data.content || "",
-                images: data.images || [],
-                status: data.status || "archived",
-                startDate: data.startDate || "",
-                endDate: data.endDate || "",
-                price: data.price || 0,
-                maxParticipants: data.maxParticipants || 0,
-                difficulty: data.difficulty || "",
-                duration: data.duration || "",
-                included: data.included || [],
-                notIncluded: data.notIncluded || [],
-                itinerary: data.itinerary || [],
-                mode: data.mode || "bus",
-                price_3ac: data.price_3ac || 0,
-                price_sleeper: data.price_sleeper || 0,
-                registrationAmount: data.registrationAmount || null,
-                travelRoute: data.travelRoute || [],
-                featured: data.featured || false,
-                rating: data.rating || 0,
-                reviewCount: data.reviewCount || 0,
-                createdAt: data.createdAt,
-                updatedAt: data.updatedAt,
-                currentParticipants: data.currentParticipants || 0,
-            };
-        });
+        const trips = snapshot.docs
+            .map((doc) => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    slug: data.slug || "",
+                    title: data.title || "",
+                    destination: data.destination || "",
+                    category: data.category || "",
+                    description: data.description || "",
+                    content: data.content || "",
+                    images: data.images || [],
+                    status: data.status || "archived",
+                    startDate: data.startDate || "",
+                    endDate: data.endDate || "",
+                    price: data.price || 0,
+                    maxParticipants: data.maxParticipants || 0,
+                    difficulty: data.difficulty || "",
+                    duration: data.duration || "",
+                    included: data.included || [],
+                    notIncluded: data.notIncluded || [],
+                    itinerary: data.itinerary || [],
+                    mode: data.mode || "bus",
+                    price_3ac: data.price_3ac || 0,
+                    price_sleeper: data.price_sleeper || 0,
+                    registrationAmount: data.registrationAmount || null,
+                    travelRoute: data.travelRoute || [],
+                    featured: data.featured || false,
+                    rating: data.rating || 0,
+                    reviewCount: data.reviewCount || 0,
+                    createdAt: data.createdAt,
+                    updatedAt: data.updatedAt,
+                    currentParticipants: data.currentParticipants || 0,
+                };
+            })
+            .filter((trip) => isAdmin || trip.status !== "archived");
 
         return NextResponse.json({
             data: trips,
@@ -115,15 +125,8 @@ export async function GET(request: NextRequest) {
 // POST /api/trips - Create a new trip
 export async function POST(request: NextRequest) {
     try {
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-
-        if (!userId && !session) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const body = await request.json();
 
@@ -212,7 +215,7 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         console.error("Error creating trip:", error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to create trip" },
+            { error: "Failed to create trip" },
             { status: 500 }
         );
     }
@@ -221,15 +224,8 @@ export async function POST(request: NextRequest) {
 // PUT /api/trips - Update an existing trip
 export async function PUT(request: NextRequest) {
     try {
-        // Check authentication
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
 
         const body = await request.json();
@@ -287,15 +283,8 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/trips - Delete a trip
 export async function DELETE(request: NextRequest) {
     try {
-        // Check authentication
-        const { userId } = await auth();
-        const session = await getServerSession(authOptions);
-        if (!userId && !session) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const authResult = await requireAdmin();
+        if (!authResult.ok) return authResult.response;
 
         const body = await request.json();
 

@@ -1,26 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/config/firebase";
 import { z } from "zod";
+import { isSafeHttpsUrl, requireAdmin } from "@/lib/auth-guards";
+
+const safeOptionalHttpsUrl = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || isSafeHttpsUrl(v), {
+    message: "URL must use https://",
+  })
+  .optional();
 
 const profileSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  bio: z.string().optional(),
-  photo: z.string().url("Invalid URL format").optional().or(z.literal("")),
-  phoneNumbers: z.array(z.string()).optional().default([]),
-  email: z.string().email("Invalid email format"),
-  address: z.string().optional(),
-  whatsapp: z.string().optional(),
-  experience: z.string().optional(),
-  workingHours: z.string().optional(),
-  description: z.string().optional(),
-  bankName: z.string().optional(),
-  accountNo: z.string().optional(),
-  ifscCode: z.string().optional(),
-  upiId: z.string().optional(),
-  upiQrCode: z.string().url("Invalid URL format").optional().or(z.literal("")),
+  name: z.string().min(1, "Name is required").max(120),
+  bio: z.string().max(1000).optional(),
+  photo: safeOptionalHttpsUrl,
+  phoneNumbers: z.array(z.string().max(30)).max(10).optional().default([]),
+  email: z.string().email("Invalid email format").max(200),
+  address: z.string().max(500).optional(),
+  whatsapp: z.string().max(30).optional(),
+  experience: z.string().max(100).optional(),
+  workingHours: z.string().max(200).optional(),
+  description: z.string().max(2000).optional(),
+  bankName: z.string().max(200).optional(),
+  accountNo: z.string().max(60).optional(),
+  ifscCode: z.string().max(30).optional(),
+  upiId: z.string().max(120).optional(),
+  upiQrCode: safeOptionalHttpsUrl,
 });
 
-const PROFILE_DOC_ID = "main"; // single profile document
+const PROFILE_DOC_ID = "main";
 
 export async function GET() {
   try {
@@ -33,6 +42,7 @@ export async function GET() {
     }
     return NextResponse.json(doc.data(), { status: 200 });
   } catch (error) {
+    console.error("Failed to fetch profile:", error);
     return NextResponse.json(
       { message: "Failed to fetch profile" },
       { status: 500 }
@@ -42,6 +52,9 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
+    const authCheck = await requireAdmin();
+    if (!authCheck.ok) return authCheck.response;
+
     const body = await request.json();
     const data = profileSchema.parse(body);
     await db
@@ -50,9 +63,16 @@ export async function PUT(request: NextRequest) {
       .set(data, { merge: true });
     return NextResponse.json({ message: "Profile updated" }, { status: 200 });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { message: "Invalid profile data", details: error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
+    console.error("Failed to update profile:", error);
     return NextResponse.json(
       { message: "Failed to update profile" },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }
