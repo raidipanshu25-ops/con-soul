@@ -3,9 +3,9 @@ import { JsonLd } from "@/frontend/components/seo/JsonLd";
 import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Upcoming Trips — Pan-India Group Travel, Youth & Verified Institute Expeditions",
+  title: "Upcoming Group Trips in India",
   description:
-    "Explore upcoming pan-India group trips, backpacking tours & verified institute expeditions by CONSOUL INDIA at consoulindia.social. Female-safe travel verified by university/institute ID cards to share culture, thoughts, ideas & careers.",
+    "Browse live upcoming CONSOUL INDIA group trips to Manali, Kasol, Himalayas & beyond. Campus-ID verified, female-safe youth travel from Bilaspur & Raipur.",
   keywords: [
     ...CORE_SEO_KEYWORDS,
     "upcoming trips India",
@@ -15,9 +15,9 @@ export const metadata: Metadata = {
     "Manali Sissu Kasol upcoming trip",
   ],
   openGraph: {
-    title: "Upcoming Trips | CONSOUL INDIA — Pan-India Youth & Institute Group Travel",
+    title: "Upcoming Group Trips in India | CONSOUL INDIA",
     description:
-      "Browse all live upcoming group travel departures by CONSOUL INDIA. University/institute ID verification keeps every trip female-safe and community-driven.",
+      "Browse live upcoming group travel departures by CONSOUL INDIA. University ID verification keeps every trip female-safe and community-driven.",
     type: "website",
     url: canonicalUrl("/upcoming-trips"),
     siteName: SITE_NAME,
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Upcoming Trips | CONSOUL INDIA",
+    title: "Upcoming Group Trips | CONSOUL INDIA",
     description: "Book upcoming pan-India youth and verified institute group expeditions on consoulindia.social.",
     images: ["/images/og-cover.jpg"],
   },
@@ -40,12 +40,12 @@ export default function UpcomingTripsLayout({ children }: { children: React.Reac
     "@type": "CollectionPage",
     "name": "Upcoming Group Trips — CONSOUL INDIA",
     "description":
-      "Live upcoming pan-India youth group travel & verified institute expeditions for cultural, thought, idea and career exchange.",
+      "Live upcoming pan-India youth group travel & verified institute expeditions.",
     "url": canonicalUrl("/upcoming-trips"),
     "isPartOf": {
       "@type": "WebSite",
       "name": SITE_NAME,
-      "url": SITE_URL,
+      "url": `${SITE_URL}/`,
     },
   };
 
@@ -53,7 +53,7 @@ export default function UpcomingTripsLayout({ children }: { children: React.Reac
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
       { "@type": "ListItem", "position": 2, "name": "Upcoming Trips", "item": canonicalUrl("/upcoming-trips") },
     ],
   };

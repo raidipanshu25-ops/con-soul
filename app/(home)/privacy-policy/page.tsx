@@ -3,19 +3,31 @@ import Header from '@/frontend/components/layout/Header';
 import Footer from '@/frontend/components/layout/Footer';
 import { Shield, Lock, Eye } from 'lucide-react';
 import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "Your privacy is paramount. Learn how CONSOUL INDIA protects your personal information and data when using consoulindia.social.",
   alternates: {
-    canonical: 'https://consoulindia.social/privacy-policy',
+    canonical: canonicalUrl('/privacy-policy'),
   },
 };
 
 export default function PrivacyPolicyPage() {
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Privacy Policy', item: canonicalUrl('/privacy-policy') },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <JsonLd data={breadcrumbJsonLd} />
       <Header />
 
       <div className="container mx-auto px-4 py-16 md:py-24">

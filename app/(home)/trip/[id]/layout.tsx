@@ -105,12 +105,6 @@ export default async function TripLayout({
           "name": SITE_NAME,
           "url": SITE_URL,
         },
-        ...(data?.startDate && {
-          "itinerary": {
-            "@type": "ItemList",
-            "name": `${data.title} Itinerary`,
-          },
-        }),
         ...(data?.price && {
           "offers": {
             "@type": "Offer",
@@ -120,7 +114,11 @@ export default async function TripLayout({
               ? "https://schema.org/InStock"
               : "https://schema.org/SoldOut",
             "url": tripUrl,
-            "validFrom": data?.createdAt || new Date().toISOString(),
+            ...(typeof data?.createdAt?.toDate === 'function'
+              ? { validFrom: data.createdAt.toDate().toISOString() }
+              : typeof data?.createdAt === 'string' && data.createdAt
+              ? { validFrom: data.createdAt }
+              : {}),
           },
         }),
       };
@@ -129,8 +127,8 @@ export default async function TripLayout({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
-          { "@type": "ListItem", "position": 2, "name": "Trips", "item": canonicalUrl('/trips') },
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
+          { "@type": "ListItem", "position": 2, "name": "Upcoming Trips", "item": canonicalUrl('/upcoming-trips') },
           { "@type": "ListItem", "position": 3, "name": data?.title || 'Trip', "item": tripUrl },
         ],
       };

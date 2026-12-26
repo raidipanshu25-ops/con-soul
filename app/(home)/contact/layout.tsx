@@ -3,8 +3,8 @@ import { JsonLd } from '@/frontend/components/seo/JsonLd';
 import { CORE_SEO_KEYWORDS, CONTACT_EMAIL, SITE_NAME, SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Contact Us — CONSOUL INDIA Travel',
-  description: 'Get in touch with CONSOUL INDIA (consoulindia.social) for pan-India group trip inquiries, university ID verification support, bookings, and campus queries. Based in Bilaspur, Chhattisgarh.',
+  title: 'Contact Us',
+  description: 'Contact CONSOUL INDIA in Bilaspur, Chhattisgarh for upcoming group trip bookings, university ID verification, and campus travel inquiries.',
   keywords: [
     ...CORE_SEO_KEYWORDS,
     'contact CONSOUL INDIA',
@@ -44,9 +44,19 @@ export default function ContactLayout({ children }: { children: React.ReactNode 
     }
   };
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "Contact", "item": canonicalUrl('/contact') },
+    ],
+  };
+
   return (
     <>
       <JsonLd data={contactJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
       {children}
     </>
   );

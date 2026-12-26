@@ -32,9 +32,10 @@ export default clerkMiddleware(async (auth, req) => {
 
 export const config = {
   matcher: [
-    // Skip Next.js internals, static files, AND NextAuth routes
-    "/((?!_next|api/auth|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Run for API routes EXCEPT /api/auth (NextAuth handles its own auth)
+    // Only invoke Clerk middleware on protected admin dashboard, sign-in, and non-NextAuth API routes.
+    // Leaving public marketing pages outside Clerk middleware enables true ISR / Edge caching (lower TTFB).
+    "/dashboard(.*)",
+    "/sign-in(.*)",
     "/(api(?!/auth)|trpc)(.*)",
   ],
 };

@@ -3,19 +3,31 @@ import Header from '@/frontend/components/layout/Header';
 import Footer from '@/frontend/components/layout/Footer';
 import { FileText, ShieldCheck, AlertCircle, Scale, Clock, Phone } from 'lucide-react';
 import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description: "Read CONSOUL INDIA Travel's terms and conditions, booking agreements, participant guidelines, and group travel policies on consoulindia.social.",
   alternates: {
-    canonical: 'https://consoulindia.social/terms',
+    canonical: canonicalUrl('/terms'),
   },
 };
 
 export default function TermsPage() {
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Terms & Conditions', item: canonicalUrl('/terms') },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <JsonLd data={breadcrumbJsonLd} />
       <Header />
 
       <div className="container mx-auto px-4 py-16 md:py-24">

@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { db } from '@/backend/config/firebase';
-import { SITE_NAME, canonicalUrl } from '@/frontend/lib/seo';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { SITE_NAME, SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -92,6 +93,50 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function PastTripLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+export default async function PastTripLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  let title = 'Past Trip Details & Reviews';
+  let canonicalSegment = id;
+
+  try {
+    let tripDoc = await db.collection('trips').doc(id).get();
+    if (!tripDoc.exists) {
+      const slugQuery = await db.collection('trips').where('slug', '==', id).limit(1).get();
+      if (!slugQuery.empty) tripDoc = slugQuery.docs[0];
+    }
+    if (!tripDoc.exists) {
+      const aliasQuery = await db.collection('trips').where('aliases', 'array-contains', id).limit(1).get();
+      if (!aliasQuery.empty) tripDoc = aliasQuery.docs[0];
+    }
+    if (tripDoc.exists) {
+      const data = tripDoc.data();
+      title = data?.title || title;
+      canonicalSegment = data?.slug || tripDoc.id;
+    }
+  } catch {
+    // Fallback to default breadcrumb title
+  }
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Past Trips', item: canonicalUrl('/past-trips') },
+      { '@type': 'ListItem', position: 3, name: title, item: canonicalUrl(`/past-trips/${canonicalSegment}`) },
+    ],
+  };
+
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd} />
+      {children}
+    </>
+  );
 }

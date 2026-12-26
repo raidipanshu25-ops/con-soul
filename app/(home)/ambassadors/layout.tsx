@@ -1,10 +1,11 @@
 import { Metadata } from "next";
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from "@/frontend/lib/seo";
+import { JsonLd } from "@/frontend/components/seo/JsonLd";
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Campus Ambassador & Pan-India Institute Travel Network",
+  title: "Campus Ambassador Program",
   description:
-    "Represent CONSOUL INDIA at your verified university or institute. Build pan-India student travel tribes focused on female safety, verified college IDs, and cultural, idea & career exchange.",
+    "Represent CONSOUL INDIA at your university or institute. Build a female-safe student travel community and earn rewards on group departures.",
   keywords: [
     ...CORE_SEO_KEYWORDS,
     "campus ambassador India",
@@ -26,5 +27,19 @@ export const metadata: Metadata = {
 };
 
 export default function AmbassadorsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "Campus Ambassadors", "item": canonicalUrl("/ambassadors") },
+    ],
+  };
+
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd} />
+      {children}
+    </>
+  );
 }

@@ -60,15 +60,15 @@ export function UpcomingTripsCatalog({
         <div className="absolute inset-0 bg-gradient-to-br from-orange-500/10 via-transparent to-emerald-500/5 pointer-events-none" />
         <div className="container mx-auto max-w-5xl text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/25 mb-5">
-            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
-            <span className="text-[11px] font-bold text-orange-500 uppercase tracking-[0.2em]">
+            <Sparkles className="w-3.5 h-3.5 text-orange-700 dark:text-orange-400" />
+            <span className="text-[11px] font-bold text-orange-700 dark:text-orange-400 uppercase tracking-[0.2em]">
               {badgeText}
             </span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[var(--color-ink)] leading-[0.95] mb-5">
             {headingWord1}{' '}
-            <span className="font-serif italic font-normal text-orange-500 lowercase">
+            <span className="font-serif italic font-normal text-orange-700 dark:text-orange-400 lowercase">
               {headingAccent}
             </span>
           </h1>
@@ -85,7 +85,7 @@ export function UpcomingTripsCatalog({
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                   selectedCategory === cat.id
-                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30 scale-105'
+                    ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30 scale-105'
                     : 'bg-foreground/[0.05] hover:bg-foreground/[0.08] text-[var(--color-ink-muted)] border border-[var(--color-border-subtle)]'
                 }`}
               >
@@ -111,7 +111,7 @@ export function UpcomingTripsCatalog({
           </div>
         ) : (
           <div className="max-w-md mx-auto text-center py-16 px-6 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)]">
-            <Compass className="w-10 h-10 text-orange-500 mx-auto mb-3 opacity-80" />
+            <Compass className="w-10 h-10 text-orange-700 dark:text-orange-400 mx-auto mb-3 opacity-80" />
             <h3 className="text-lg font-bold text-[var(--color-ink)] mb-2">
               No expeditions found in this category
             </h3>
@@ -121,7 +121,7 @@ export function UpcomingTripsCatalog({
             {selectedCategory !== 'all' && (
               <button
                 onClick={() => setSelectedCategory('all')}
-                className="text-xs font-bold text-orange-500 hover:underline cursor-pointer"
+                className="text-xs font-bold text-orange-700 dark:text-orange-400 hover:underline cursor-pointer"
               >
                 View All Expeditions &rarr;
               </button>

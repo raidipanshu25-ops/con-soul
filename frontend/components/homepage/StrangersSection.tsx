@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { ArrowRight, Sparkles, GraduationCap, Network, Users2 } from 'lucide-react';
 
 const pillars = [
@@ -27,7 +28,7 @@ export function StrangersSection() {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,460px)] lg:items-center lg:gap-16 mb-14">
           <div className="max-w-[920px]">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-foreground/5 border border-foreground/10 mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+              <Sparkles className="w-3.5 h-3.5 text-orange-700 dark:text-orange-400" />
               <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--color-ink-muted)]">
                 The Con-Soul Ecosystem
               </p>
@@ -59,13 +60,13 @@ export function StrangersSection() {
                 key={idx}
                 className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)] p-5"
               >
-                <div className="w-11 h-11 rounded-lg bg-foreground/5 flex items-center justify-center shrink-0 border border-foreground/10 text-orange-400">
+                <div className="w-11 h-11 rounded-lg bg-foreground/5 flex items-center justify-center shrink-0 border border-foreground/10 text-orange-700 dark:text-orange-400">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-[13px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink)]">
+                  <h3 className="text-[13px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink)]">
                     {item.label}
-                  </h4>
+                  </h3>
                   <p className="text-[12px] text-[var(--color-ink-muted)] mt-0.5">
                     {item.desc}
                   </p>
@@ -80,13 +81,13 @@ export function StrangersSection() {
           <p className="text-[13px] font-medium text-[var(--color-ink-muted)] mb-5 uppercase tracking-[0.15em]">
             50+ Colleges • 300+ Solo Travelers • Zero Awkwardness
           </p>
-          <a
-            href="/#trip-cards"
+          <Link
+            href="/upcoming-trips"
             className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-7 py-3 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--color-canvas)] transition-transform duration-300 hover:scale-[1.03]"
           >
             Explore Next Batches
             <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+          </Link>
         </div>
       </div>
     </section>

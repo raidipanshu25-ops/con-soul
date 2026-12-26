@@ -5,15 +5,16 @@ import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
 import { Users, Shield, Sparkles, Heart, MapPin, Mountain, Star, Compass, Calendar, Phone, Instagram, Mail } from 'lucide-react';
 import Link from 'next/link';
 
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/frontend/lib/seo';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 
 export const metadata: Metadata = {
-  title: "About CONSOUL INDIA — India's Pan-India Youth Group Travel Platform",
-  description: "CONSOUL INDIA organises curated, female-safe youth group trips across India — from Himalayas to Goa, Rajasthan to Kerala. Verified university & institute ID onboarding helps 300+ young travelers share culture, thoughts, ideas & careers.",
+  title: "About CONSOUL INDIA — Youth Group Travel Community",
+  description: "Learn how CONSOUL INDIA curates female-safe, small-group youth expeditions across India from Bilaspur, CG for 300+ verified campus travelers.",
   keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "About CONSOUL INDIA — India's Pan-India Youth Group Travel Platform",
-    description: "Making pan-India group travel safe for female travelers and unforgettable for verified university/institute students exchanging culture, thoughts, ideas & careers.",
+    title: "About CONSOUL INDIA — Youth Group Travel Community",
+    description: "Small-group, female-safe youth expeditions across India for verified university and institute travelers.",
     url: canonicalUrl('/about'),
     siteName: SITE_NAME,
     images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'About CONSOUL INDIA' }],
@@ -24,6 +25,14 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "About", "item": canonicalUrl('/about') },
+    ],
+  };
   const stats = [
     { number: "300+", label: "Happy Travelers" },
     { number: "15+", label: "Trips Completed" },
@@ -67,6 +76,7 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-16 md:pb-0">
+      <JsonLd data={breadcrumbJsonLd} />
       <Header />
 
       {/* Hero Section */}
@@ -196,7 +206,7 @@ export default function AboutPage() {
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
-                href="/"
+                href="/upcoming-trips"
                 className="inline-flex items-center justify-center gap-2 bg-foreground text-background text-sm font-bold py-3.5 px-8 rounded-full transition-all duration-300 hover:opacity-90 active:scale-95 shadow-md"
               >
                 <Calendar className="h-4 w-4" />

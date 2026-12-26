@@ -6,7 +6,11 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: "Dashboard - CONSOUL INDIA",
-  description: "dashboard for managing CONSOUL INDIA services and content",
+  description: "Admin dashboard for managing CONSOUL INDIA trips, bookings, and content.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function DashboardLayout({

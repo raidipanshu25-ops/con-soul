@@ -31,14 +31,14 @@ export function UpcomingTrips({ trips }: UpcomingTripsProps) {
         {/* Editorial Section Header in Blueprint Style */}
         <div className="mb-12 md:mb-16 text-center max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/25 mb-4">
-            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
-            <span className="text-[11px] font-bold text-orange-500 uppercase tracking-[0.2em]">
+            <Sparkles className="w-3.5 h-3.5 text-orange-700 dark:text-orange-400" />
+            <span className="text-[11px] font-bold text-orange-700 dark:text-orange-400 uppercase tracking-[0.2em]">
               Next Departures &bull; 85% Travel Solo
             </span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-[var(--color-ink)] leading-[0.95] mb-4">
-            Upcoming <span className="font-serif italic font-normal text-orange-500 lowercase">expeditions</span>
+            Upcoming <span className="font-serif italic font-normal text-orange-700 dark:text-orange-400 lowercase">expeditions</span>
           </h2>
 
           <p className="text-sm md:text-base text-[var(--color-ink-muted)] max-w-2xl mx-auto leading-relaxed">
@@ -57,7 +57,7 @@ export function UpcomingTrips({ trips }: UpcomingTripsProps) {
             <div className="mt-10 text-center">
               <Link
                 href="/upcoming-trips"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[var(--color-border-hover)] hover:border-orange-500/50 bg-[var(--color-canvas-raised)] text-sm font-bold text-[var(--color-ink)] hover:text-orange-500 transition-all shadow-sm"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[var(--color-border-hover)] hover:border-orange-500/50 bg-[var(--color-canvas-raised)] text-sm font-bold text-[var(--color-ink)] hover:text-orange-700 dark:hover:text-orange-400 transition-all shadow-sm"
               >
                 Explore All Upcoming Trips
                 <ArrowRight className="w-4 h-4" />
@@ -66,7 +66,7 @@ export function UpcomingTrips({ trips }: UpcomingTripsProps) {
           </>
         ) : (
           <div className="max-w-md mx-auto text-center py-14 px-6 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)] shadow-sm">
-            <Compass className="w-12 h-12 text-orange-500 mx-auto mb-4 opacity-80" />
+            <Compass className="w-12 h-12 text-orange-700 dark:text-orange-400 mx-auto mb-4 opacity-80" />
             <h3 className="text-xl font-bold text-[var(--color-ink)] mb-2 uppercase tracking-tight">New Expeditions Dropping Soon</h3>
             <p className="text-sm text-[var(--color-ink-muted)] mb-6 leading-relaxed">
               Our team is curating the next batch of youth departures across the Himalayas and coastal trails.

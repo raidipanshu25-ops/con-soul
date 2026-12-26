@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "@/components/ui/toaster";
+import { ThemeProvider } from "@/frontend/components/theme-provider";
+import { Toaster } from "@/frontend/components/ui/toaster";
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
-import { JsonLd } from "@/components/seo/JsonLd";
-import { GoogleAnalytics } from "@/components/seo/GoogleAnalytics";
+import { JsonLd } from "@/frontend/components/seo/JsonLd";
+import { GoogleAnalytics } from "@/frontend/components/seo/GoogleAnalytics";
 import {
   SITE_URL,
   SITE_NAME,
   CORE_SEO_KEYWORDS,
   CONTACT_EMAIL,
   INSTAGRAM_URL,
-} from "@/lib/seo";
+} from "@/frontend/lib/seo";
 import NextTopLoader from 'nextjs-toploader';
 import localFont from 'next/font/local';
 import "./globals.css";
@@ -39,10 +39,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "CONSOUL INDIA — Youth Group Travel India | Himalayas, Goa & More",
+    default: "CONSOUL INDIA — Youth Group Travel & Expeditions in India",
     template: "%s | CONSOUL INDIA"
   },
-  description: "CONSOUL INDIA is India's pan-India youth group travel platform. Curated trips to Himalayas, Goa, Rajasthan & Kerala — starting from Bilaspur, CG. Female-safe travel verified by university & institute ID cards to exchange culture, thoughts, ideas & careers. Join 300+ young travelers.",
+  description: "Curated, female-safe youth group trips across India — Himalayas, Goa, Rajasthan & Kerala. University ID-verified community for culture & idea exchange.",
   applicationName: SITE_NAME,
   keywords: CORE_SEO_KEYWORDS,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
@@ -140,7 +140,7 @@ export default function RootLayout({
       "email": CONTACT_EMAIL,
       "contactType": "customer service",
       "areaServed": "IN",
-      "availableLanguage": ["English","Hindi"]
+      "availableLanguage": ["English", "Hindi"]
     }
   };
 
@@ -161,21 +161,12 @@ export default function RootLayout({
       "addressCountry": "IN"
     },
     "priceRange": "₹₹",
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "300",
-      "bestRating": "5"
-    },
     "sameAs": [INSTAGRAM_URL]
   };
 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Preconnect to external domains */}
-        <link rel="preconnect" href="https://www.google-analytics.com" />
-
         {/* Manifest and PWA */}
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="msapplication-TileColor" content="#0A0A0A" />
@@ -186,7 +177,7 @@ export default function RootLayout({
 
         {/* Structured Data - Organization */}
         <JsonLd data={organizationJsonLd} />
-        
+
         {/* Structured Data - TravelAgency */}
         <JsonLd data={travelAgencyJsonLd} />
 

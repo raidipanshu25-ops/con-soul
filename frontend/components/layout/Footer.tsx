@@ -15,10 +15,13 @@ export default function Footer() {
   ];
 
   const company = [
+    { name: "Home", href: "/" },
     { name: "About Us", href: "/about" },
     { name: "Upcoming Trips", href: "/upcoming-trips" },
     { name: "Past Trips", href: "/past-trips" },
     { name: "All Trips", href: "/trips" },
+    { name: "Captains", href: "/captains" },
+    { name: "Campus Ambassadors", href: "/ambassadors" },
     { name: "Contact", href: "/contact" },
   ];
 
@@ -174,7 +177,7 @@ export default function Footer() {
             <span className="w-8 h-8 rounded-full bg-white p-0.5 border border-black/15 dark:border-white/30 overflow-hidden inline-flex items-center justify-center shrink-0">
               <Image src={logo} alt="CONSOUL INDIA logo" width={28} height={28} className="w-full h-full object-contain rounded-full" />
             </span>
-            <span>© {currentYear} CONSOUL INDIA</span>
+            <span suppressHydrationWarning>© {currentYear} CONSOUL INDIA</span>
           </div>
           <span>consoulindia.social</span>
           <div className="flex items-center gap-3">

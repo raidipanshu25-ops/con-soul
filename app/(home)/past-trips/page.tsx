@@ -7,11 +7,12 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/frontend/components
 import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
 import { db } from '@/backend/config/firebase';
 
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from '@/frontend/lib/seo';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 
 export const metadata: Metadata = {
-    title: 'Past Trips & Verified Community Reviews',
-    description: 'Explore completed pan-India travel, youth travel & verified institute trips on consoulindia.social. Read stories from female travelers & university peers on culture, ideas, safety & memories.',
+    title: 'Past Trips & Traveler Reviews',
+    description: 'Browse completed CONSOUL INDIA group trips across India and read verified reviews from young travelers on safety, community, and itineraries.',
     keywords: [
         ...CORE_SEO_KEYWORDS,
         'consoul reviews',
@@ -20,8 +21,8 @@ export const metadata: Metadata = {
         'verified college student travel reviews',
     ],
     openGraph: {
-        title: 'Past Trips & Community Reviews | CONSOUL INDIA',
-        description: 'Verified reviews from pan-India youth & institute travelers on safety, cultural exchange, ideas & unforgettable journeys.',
+        title: 'Past Trips & Traveler Reviews | CONSOUL INDIA',
+        description: 'Completed youth group trips across India with verified traveler reviews on safety, itineraries, and community.',
         url: canonicalUrl('/past-trips'),
         siteName: SITE_NAME,
         type: 'website',
@@ -121,8 +122,18 @@ async function getPastTrips(): Promise<Trip[]> {
 export default async function PastTripsPage() {
     const pastTrips = await getPastTrips();
 
+    const breadcrumbJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Past Trips', item: canonicalUrl('/past-trips') },
+        ],
+    };
+
     return (
         <div className="min-h-screen bg-background text-foreground pb-16 md:pb-0">
+            <JsonLd data={breadcrumbJsonLd} />
             <Header />
 
             {/* Hero Section */}
@@ -170,7 +181,7 @@ export default async function PastTripsPage() {
                                 </div>
 
                                 <CardHeader className="pb-3">
-                                    <h3 className="text-xl font-bold text-foreground line-clamp-2 group-hover:text-orange-500 transition-colors">
+                                    <h3 className="text-xl font-bold text-foreground line-clamp-2 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors">
                                         {trip.title}
                                     </h3>
                                     <p className="text-sm text-muted-foreground line-clamp-2 mt-2">
@@ -214,7 +225,8 @@ export default async function PastTripsPage() {
                                                 Completed: {new Date(trip.endDate).toLocaleDateString('en-US', {
                                                     year: 'numeric',
                                                     month: 'short',
-                                                    day: 'numeric'
+                                                    day: 'numeric',
+                                                    timeZone: 'Asia/Kolkata',
                                                 })}
                                             </span>
                                         </div>
@@ -230,7 +242,7 @@ export default async function PastTripsPage() {
 
                                 <CardFooter className='flex justify-center p-[1.5rem]'>
                                     <Link href={`/past-trips/${trip.slug || trip.id}`} className="w-full">
-                                        <button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 group shadow-sm cursor-pointer">
+                                        <button className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 group shadow-sm cursor-pointer">
                                             {trip.reviewCount && trip.reviewCount > 0
                                                 ? `View Trip & ${trip.reviewCount} Review${trip.reviewCount === 1 ? '' : 's'}`
                                                 : 'View Details & Reviews'}
@@ -242,6 +254,22 @@ export default async function PastTripsPage() {
                         ))}
                     </div>
                 )}
+
+                <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+                    <Link
+                        href="/upcoming-trips"
+                        className="inline-flex items-center gap-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs uppercase tracking-wider px-6 py-3 transition-colors"
+                    >
+                        Explore Upcoming Trips
+                        <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                        href="/"
+                        className="inline-flex items-center gap-2 rounded-full border border-border text-foreground font-bold text-xs uppercase tracking-wider px-6 py-3 hover:bg-foreground/5 transition-colors"
+                    >
+                        Back to Home
+                    </Link>
+                </div>
             </div>
             <BottomTabBar />
 

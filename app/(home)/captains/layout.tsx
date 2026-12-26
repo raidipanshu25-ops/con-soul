@@ -1,10 +1,11 @@
 import { Metadata } from "next";
-import { CORE_SEO_KEYWORDS, SITE_NAME, canonicalUrl } from "@/frontend/lib/seo";
+import { JsonLd } from "@/frontend/components/seo/JsonLd";
+import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL, canonicalUrl } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Trip Captains — Lead Safe Pan-India Youth & Institute Expeditions",
+  title: "Trip Captains — Lead Group Expeditions",
   description:
-    "Become a CONSOUL INDIA expedition Captain. Guide female-safe, institute-ID-verified pan-India travel squads built for cultural, thought, idea & career exchange.",
+    "Become a CONSOUL INDIA Trip Captain and lead curated, female-safe youth expeditions for verified campus groups across India.",
   keywords: [
     ...CORE_SEO_KEYWORDS,
     "CONSOUL trip captain",
@@ -26,5 +27,19 @@ export const metadata: Metadata = {
 };
 
 export default function CaptainsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "Trip Captains", "item": canonicalUrl("/captains") },
+    ],
+  };
+
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd} />
+      {children}
+    </>
+  );
 }

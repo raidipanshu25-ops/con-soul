@@ -3,19 +3,31 @@ import Header from '@/frontend/components/layout/Header';
 import Footer from '@/frontend/components/layout/Footer';
 import { ShieldAlert, Calendar, Clock, RotateCcw, HelpCircle } from 'lucide-react';
 import BottomTabBar from '@/frontend/components/layout/BottomTabBar';
+import { JsonLd } from '@/frontend/components/seo/JsonLd';
+import { SITE_URL, canonicalUrl } from '@/frontend/lib/seo';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: "Cancellation & Refund Policy",
   description: "Understand CONSOUL INDIA's booking cancellation and refund policy on consoulindia.social. Learn about the 15-day non-refundable registration timeline and refund terms.",
   alternates: {
-    canonical: 'https://consoulindia.social/refund-policy',
+    canonical: canonicalUrl('/refund-policy'),
   },
 };
 
 export default function RefundPolicyPage() {
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Cancellation & Refund Policy', item: canonicalUrl('/refund-policy') },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <JsonLd data={breadcrumbJsonLd} />
       <Header />
 
       <div className="container mx-auto px-4 py-16 md:py-24">

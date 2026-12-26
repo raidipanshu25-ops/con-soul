@@ -1,7 +1,27 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Calendar, MapPin, ArrowRight, ShieldCheck, Star } from 'lucide-react';
+import Image from 'next/image';
+import { Calendar, MapPin, ArrowRight, ShieldCheck, Star, Mountain } from 'lucide-react';
+
+const OPTIMIZABLE_HOSTS = new Set([
+  'i.ibb.co',
+  'img.clerk.com',
+  'lh3.googleusercontent.com',
+  'images.unsplash.com',
+]);
+
+function canOptimizeImage(url?: string): boolean {
+  if (!url) return false;
+  if (url.startsWith('/')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && OPTIMIZABLE_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
 
 interface TripRowItemProps {
   trip: any;
@@ -10,11 +30,17 @@ interface TripRowItemProps {
 }
 
 export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowItemProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
     const date = new Date(dateStr);
     if (isNaN(date.getTime())) return dateStr;
-    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+    return date.toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'Asia/Kolkata',
+    });
   };
 
   const startDateFormatted = formatDate(trip.startDate);
@@ -44,13 +70,24 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
     <div className="w-full max-w-5xl mx-auto rounded-2xl overflow-hidden border border-[var(--color-border-subtle)] bg-[var(--color-canvas-raised)] hover:border-orange-500/40 transition-all duration-300 shadow-sm hover:shadow-xl group">
       <div className="flex flex-col lg:flex-row lg:h-[270px]">
         {/* ── Left: Image — balanced horizontal strip on desktop ── */}
-        <div className="relative w-full h-56 sm:h-60 lg:h-full lg:w-[360px] shrink-0 overflow-hidden bg-black/20">
-          <img
-            src={trip.images?.[0]?.url || '/placeholder-trip.jpg'}
-            alt={trip.title}
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
+        <div className="relative w-full h-56 sm:h-60 lg:h-full lg:w-[360px] shrink-0 overflow-hidden bg-zinc-900">
+          {trip.images?.[0]?.url && !imageFailed ? (
+            <Image
+              src={trip.images[0].url}
+              alt={trip.title}
+              fill
+              sizes="(max-width: 1024px) 100vw, 360px"
+              quality={75}
+              priority={index === 0}
+              unoptimized={!canOptimizeImage(trip.images[0].url)}
+              onError={() => setImageFailed(true)}
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+          ) : (
+            <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-zinc-800 via-zinc-900 to-black">
+              <Mountain className="w-10 h-10 text-white/30" />
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
           {/* Overlays */}
@@ -59,7 +96,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
               {trip.category || 'Group Tour'}
             </span>
             {registrationDeposit && (
-              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-500 text-white shadow-md shadow-orange-500/25">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-600 text-white shadow-md shadow-orange-600/25">
                 ₹{registrationDeposit} Token
               </span>
             )}
@@ -78,7 +115,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
           <div className="space-y-2 min-w-0">
             {/* Route + Departure Dates */}
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-orange-500 uppercase tracking-wider min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-orange-700 dark:text-orange-400 uppercase tracking-wider min-w-0">
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{routeStops.length > 1 ? routeStops.join(' → ') : routeString}</span>
               </div>
@@ -89,7 +126,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
             </div>
 
             {/* Title */}
-            <h3 className="text-xl sm:text-2xl font-black text-[var(--color-ink)] leading-tight tracking-tight uppercase group-hover:text-orange-500 transition-colors line-clamp-2">
+            <h3 className="text-xl sm:text-2xl font-black text-[var(--color-ink)] leading-tight tracking-tight uppercase group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors line-clamp-2">
               {trip.title}
             </h3>
 
@@ -101,7 +138,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
               <span className="text-[var(--color-border-subtle)]">·</span>
               <span><strong className="text-[var(--color-ink)]">{citiesCount}</strong> Stops</span>
               <span className="text-[var(--color-border-subtle)]">·</span>
-              <span className="text-orange-500 font-bold">{transitMode}</span>
+              <span className="text-orange-700 dark:text-orange-400 font-bold">{transitMode}</span>
             </div>
 
             {/* Campus Tribe strip */}
@@ -129,7 +166,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
                 <span className="text-xs line-through text-[var(--color-ink-faint)]">₹{Number(trip.originalPrice).toLocaleString('en-IN')}</span>
               )}
               {registrationDeposit && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 ml-1">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 ml-1">
                   <ShieldCheck className="w-3.5 h-3.5" /> Reserve for ₹{registrationDeposit}
                 </span>
               )}
@@ -143,7 +180,7 @@ export function TripRowItem({ trip, index, detailBasePath = '/trip' }: TripRowIt
               </Link>
               <Link
                 href={`/trip/${trip.id}/join`}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold py-2.5 px-4 sm:px-5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-sm shadow-orange-500/20 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-800 text-white font-bold py-2.5 px-4 sm:px-5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-sm shadow-orange-600/20 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
               >
                 Book Now <ArrowRight className="w-3.5 h-3.5" />
               </Link>

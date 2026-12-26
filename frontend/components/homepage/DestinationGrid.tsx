@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   MapPin,
   Mountain,
@@ -46,6 +47,7 @@ interface Destination extends DestinationBase {
 
 interface DestinationGridProps {
   tripData?: { destination: string; startDate: string; endDate: string; status: string }[];
+  serverNowIso?: string;
 }
 
 // Destination cards with verified active images (local high-res assets replace previously 404 external photos)
@@ -191,8 +193,11 @@ const destinationData: DestinationBase[] = [
  * - If a destination has past (completed) trips -> "completed" with count
  * - Otherwise -> "explore"
  */
-function computeDestinations(tripData?: DestinationGridProps['tripData']): Destination[] {
-  const now = new Date();
+function computeDestinations(
+  tripData?: DestinationGridProps['tripData'],
+  serverNowIso?: string,
+): Destination[] {
+  const now = serverNowIso ? new Date(serverNowIso) : new Date(0);
 
   return destinationData.map((dest) => {
     if (!tripData || tripData.length === 0) {
@@ -227,7 +232,7 @@ function computeDestinations(tripData?: DestinationGridProps['tripData']): Desti
   });
 }
 
-export function DestinationGrid({ tripData }: DestinationGridProps) {
+export function DestinationGrid({ tripData, serverNowIso }: DestinationGridProps) {
   const [selectedDest, setSelectedDest] = useState<Destination | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -237,7 +242,7 @@ export function DestinationGrid({ tripData }: DestinationGridProps) {
   const [errorMsg, setErrorMsg] = useState("");
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  const destinations = computeDestinations(tripData);
+  const destinations = computeDestinations(tripData, serverNowIso);
 
   // Sort: upcoming first, then completed, then explore
   const sortedDestinations = [...destinations].sort((a, b) => {
@@ -321,13 +326,15 @@ export function DestinationGrid({ tripData }: DestinationGridProps) {
               >
                 {/* Background Image with graceful fallback */}
                 <div className="absolute inset-0">
-                  {!imgBroken ? (
-                    <img
+                  {dest.imageUrl && !imgBroken ? (
+                    <Image
                       src={dest.imageUrl}
-                      alt={dest.name}
+                      alt={`${dest.name} — ${dest.subtitle}`}
+                      fill
+                      sizes="(max-width: 768px) 160px, 200px"
+                      quality={75}
                       onError={() => setFailedImages((prev) => ({ ...prev, [dest.id]: true }))}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                      loading="lazy"
+                      className="object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                   ) : (
                     <div className="h-full w-full bg-gradient-to-br from-zinc-800 via-zinc-900 to-black flex items-center justify-center">
@@ -378,7 +385,7 @@ export function DestinationGrid({ tripData }: DestinationGridProps) {
           <DialogContent className="sm:max-w-md bg-card border-border">
             <DialogHeader>
               <DialogTitle className="text-2xl font-bold text-foreground">
-                Suggest a Trip to <span className="text-orange-500">{selectedDest?.name}</span>
+                Suggest a Trip to <span className="text-orange-700 dark:text-orange-400">{selectedDest?.name}</span>
               </DialogTitle>
               <DialogDescription className="text-muted-foreground">
                 Share your trip idea for {selectedDest?.name}. Your request goes straight to our planning team so we can build the right itinerary for you!
@@ -391,7 +398,7 @@ export function DestinationGrid({ tripData }: DestinationGridProps) {
                 <Link
                   href="#upcoming-trips"
                   onClick={() => setSelectedDest(null)}
-                  className="inline-flex items-center gap-1 font-bold text-orange-500 hover:underline shrink-0"
+                  className="inline-flex items-center gap-1 font-bold text-orange-700 dark:text-orange-400 hover:underline shrink-0"
                 >
                   View Trips <ArrowRight className="w-3 h-3" />
                 </Link>
@@ -457,7 +464,7 @@ export function DestinationGrid({ tripData }: DestinationGridProps) {
                 <button
                   type="submit"
                   disabled={status === "loading"}
-                  className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition-all active:scale-95 disabled:opacity-70 disabled:active:scale-100 flex justify-center items-center gap-2 text-sm"
+                  className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl transition-all active:scale-95 disabled:opacity-70 disabled:active:scale-100 flex justify-center items-center gap-2 text-sm"
                 >
                   {status === "loading" ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

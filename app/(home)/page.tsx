@@ -18,26 +18,26 @@ import { CORE_SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/frontend/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "CONSOUL INDIA | Youth Group Travel India — Himalayas, Goa, Rajasthan & More",
+    absolute: "CONSOUL INDIA — Youth Group Travel & Expeditions in India",
   },
-  description: "CONSOUL INDIA is India's #1 pan-India youth & institute group travel platform. Join 300+ young travelers on curated, female-safe, university ID-verified trips to Himalayas, Goa, Rajasthan, Kerala & more — exchanging culture, thoughts, ideas & careers. Book your next adventure at consoulindia.social.",
+  description: "Join 300+ young travelers on curated, female-safe, university ID-verified group trips across India — Himalayas, Goa, Rajasthan, Kerala & beyond.",
   keywords: CORE_SEO_KEYWORDS,
   openGraph: {
-    title: "CONSOUL INDIA | Youth Group Travel India",
-    description: "India's pan-India youth group travel platform. Join 300+ verified campus & solo travelers across Himalayas, Goa, Rajasthan & Kerala — safe for female travelers to exchange culture, thoughts, ideas & careers.",
+    title: "CONSOUL INDIA — Youth Group Travel & Expeditions in India",
+    description: "Curated, female-safe group trips across the Himalayas, Goa, Rajasthan & Kerala for verified campus and solo young travelers.",
     type: 'website',
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     siteName: SITE_NAME,
     images: [{ url: '/images/og-cover.jpg', width: 1200, height: 630, alt: 'CONSOUL INDIA — Youth Group Travel & Verified Campus Community' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CONSOUL INDIA — Youth Group Travel India',
-    description: 'Female-safe pan-India group trips to Himalayas, Goa, Rajasthan & Kerala — verified by university/institute ID cards for culture, idea & career exchange.',
+    title: 'CONSOUL INDIA — Youth Group Travel & Expeditions in India',
+    description: 'Curated, female-safe group trips across India — verified by university & institute ID cards.',
     images: ['/images/og-cover.jpg'],
   },
   alternates: {
-    canonical: SITE_URL,
+    canonical: `${SITE_URL}/`,
   },
 };
 
@@ -108,16 +108,22 @@ export default async function HomePage() {
     "name": SITE_NAME,
     "alternateName": ["CONSOUL", "CONSOUL INDIA", "consoulindia.social"],
     "url": `${SITE_URL}/`,
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": { "@type": "EntryPoint", "urlTemplate": `${SITE_URL}/trips?q={search_term_string}` },
-      "query-input": "required name=search_term_string",
-    },
   };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_URL}/` },
+    ],
+  };
+
+  const serverNowIso = new Date().toISOString();
 
   return (
     <main className="relative min-h-screen bg-background">
       <JsonLd data={websiteJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
 
       <Header />
 
@@ -149,7 +155,7 @@ export default async function HomePage() {
           </div>
 
           {/* 3. Destination Grid */}
-          <DestinationGrid tripData={allTrips} />
+          <DestinationGrid tripData={allTrips} serverNowIso={serverNowIso} />
 
           {/* 5. Why CONSOUL — Brand Differentiators */}
           <WhyConsoul />
